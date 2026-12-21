@@ -10,6 +10,7 @@ Para una paleta nueva, agrega un tema a THEMES y vuelve a correr el script.
 import json
 import pathlib
 import io
+import re
 
 import cairosvg
 from PIL import Image
@@ -214,6 +215,57 @@ def fit(fragment, bbox, theme, aspect=None, fill=0.92, bg=False, desc="Logo de R
     ), vw / vh
 
 
+ANDROID_RES = ROOT.parent.parent / "apps/android/app/src/main/res/drawable"
+
+
+def android_vector(theme, comment):
+    """Capa de icono adaptable de Android (108 dp) con el logo completo dentro de la zona segura.
+
+    Android recorta el icono con la forma del celular y solo garantiza visibles los 66 dp del
+    centro; el logo, con sus rayitas, ocupa el 58 % del ancho para quedar dentro.
+    """
+    side = FW / 0.58
+    x0, y0 = FCX - side / 2, FCY - side / 2
+    groups = []
+    for layer in ORDER:
+        color = theme[layer]
+        if color is None:
+            continue
+        paths = "".join(
+            f'\n      <path android:fillColor="{color}" android:pathData="{d}" />' for d in LAYERS[layer]
+        )
+        if layer == "marks":
+            tx, ty, s = re.match(r"translate\((\S+) (\S+)\) scale\((\S+)\)", DATA["marks_transform"]).groups()
+            paths = (
+                f'\n      <group android:translateX="{tx}" android:translateY="{ty}" '
+                f'android:scaleX="{s}" android:scaleY="{s}">{paths}\n      </group>'
+            )
+        groups.append(paths)
+    return (
+        f'<?xml version="1.0" encoding="utf-8"?>\n<!-- {comment} Generado por docs/brand/tools/build_brand.py. -->\n'
+        f'<!-- Los trazados son largos, pero el sistema dibuja el icono una sola vez y lo guarda. -->\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '  xmlns:tools="http://schemas.android.com/tools"\n'
+        '  android:width="108dp"\n  android:height="108dp"\n'
+        '  tools:ignore="VectorPath"\n'
+        f'  android:viewportWidth="{side:.0f}"\n  android:viewportHeight="{side:.0f}">\n'
+        f'  <group android:translateX="{-x0:.0f}" android:translateY="{-y0:.0f}">'
+        + "".join(groups)
+        + "\n  </group>\n</vector>\n"
+    )
+
+
+def android_icons():
+    """Capas del icono adaptable de la app de Android (tema principal y monocroma)."""
+    ANDROID_RES.mkdir(parents=True, exist_ok=True)
+    (ANDROID_RES / "ic_launcher_foreground.xml").write_text(
+        android_vector(THEMES[MAIN], f"Logo del icono de la app, tema {MAIN}.")
+    )
+    (ANDROID_RES / "ic_launcher_monochrome.xml").write_text(
+        android_vector(THEMES["mono-white"], "Logo monocromo para los iconos temáticos de Android.")
+    )
+
+
 def clean():
     import shutil
     for d in ("logo", "app", "web", "repo", "colors"):
@@ -289,6 +341,8 @@ def main():
     for n in COLOR_THEMES:
         css += [f'[data-theme="{n}"] {{'] + [f"  --rt-{k}: {v};" for k, v in tokens[n].items()] + ["}", ""]
     (ROOT / "colors/palette.css").write_text("\n".join(css))
+    # --- Icono adaptable de la app de Android ---
+    android_icons()
 
 
 if __name__ == "__main__":

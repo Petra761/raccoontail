@@ -55,16 +55,14 @@ Datos aportados por el usuario:
 17. Un libro aprobado sin conexión se consulta igual cuando vuelve internet, y el resultado llega como **sugerencia** que el usuario acepta o descarta. Nada aprobado cambia sin su permiso.
 18. En "Continúa leyendo", al terminar un tomo **la tarjeta avanza al siguiente** si el usuario lo tiene. Si no lo tiene, la serie sale y vuelve sola cuando se importe.
 19. Nada de lo propuesto se descarta: el MVP solo define qué llega primero.
+20. **Versión mínima: Android 14** (nivel 34), la del celular del usuario. Se puede bajar si algún día se publica en Google Play (confirmado por el usuario el 20-12-2026, en la sesión del esqueleto).
+21. El código Kotlin se formatea y revisa con **ktlint**, a través de Spotless, con el estilo de Android Studio. Además corre Android Lint (decidido por el usuario el 20-12-2026).
 
 Decisiones de construcción tomadas por Claude, sin objeción del usuario (otras más pequeñas están marcadas como "decisión de Claude" en su sección):
 
 - Los nombres dentro del código van en **inglés**; la documentación sigue en español.
 - Las consultas por internet se hacen con **Ktor**, que también sirve en Kotlin Multiplatform.
 - Las piezas se conectan con **Hilt**, solo en los módulos de Android. El núcleo recibe sus piezas de forma simple, sin Hilt.
-
-Propuesta pendiente de la revisión del usuario:
-
-- **Versión mínima: Android 14** (nivel 34), la del celular del usuario. Se puede bajar si algún día se publica en Google Play.
 
 ## Conceptos en lenguaje llano
 
@@ -462,7 +460,7 @@ Las herramientas concretas de prueba se eligen al planificar la construcción.
 | Sin internet             | Todo salvo consultas nuevas; cola automática y respuestas guardadas                                                            |
 | Pruebas                  | Núcleo, catálogos y base de datos en CI; pantallas en local; lista manual en el celular                                        |
 | Varios archivos por tomo | Selector al abrir el tomo, con el español por defecto (adelantado al MVP)                                                      |
-| Versión mínima           | Android 14 (propuesta)                                                                                                         |
+| Versión mínima           | Android 14                                                                                                                     |
 
 Llega después, sin descartarse:
 
@@ -490,7 +488,6 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 - Falta confirmar con un celular real que Android conserva el permiso duradero de las carpetas tras reiniciar y actualizar la app.
 - Room 3.0, que añade soporte web, está en versión de prueba desde marzo de 2026. No afecta al MVP.
 - Falta definir cómo se modelan los libros que no pertenecen a una serie. Propuesta: una serie de un solo tomo. Queda pendiente de [Biblioteca y estantes](./biblioteca-y-estantes.md).
-- Falta confirmar la versión mínima de Android (propuesta: Android 14).
 - AniList y MangaUpdates dan una portada por serie, no por tomo. Los tomos sin portada propia mostrarían la misma imagen. Decisión de Claude para el MVP: se acepta, porque la portada del EPUB va primero y casi siempre existe. Buscar portadas por tomo en otra fuente queda pendiente.
 - Siguen pendientes, heredados de [Biblioteca y estantes](./biblioteca-y-estantes.md), los límites de uso gratuito de AniList, MangaUpdates y Open Library.
 

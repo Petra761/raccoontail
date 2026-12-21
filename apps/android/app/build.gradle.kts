@@ -1,0 +1,35 @@
+// App: pantallas, navegación y unión de todas las piezas (ver docs/arquitectura.md).
+
+plugins {
+    id("raccoontail.android.application")
+    id("raccoontail.android.compose")
+    // Permite guardar la navegación al cerrar la app (las rutas se serializan).
+    id("org.jetbrains.kotlin.plugin.serialization")
+}
+
+android {
+    namespace = "app.raccoontail"
+    defaultConfig {
+        applicationId = "app.raccoontail"
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+}
+
+dependencies {
+    implementation(project(":reader"))
+    implementation(project(":voice"))
+    implementation(project(":importing"))
+    implementation(project(":folders"))
+    implementation(project(":data"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.kotlinx.serialization.core)
+}

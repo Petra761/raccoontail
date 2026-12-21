@@ -63,6 +63,10 @@ El nombre va en DynaPuff Bold, con "Raccoon" en el color de texto del tema y "Ta
 
 La tipografía DynaPuff es de Google Fonts con licencia SIL Open Font License; el texto de la licencia está en [OFL.txt](./tools/fonts/OFL.txt). La fuente solo se usa para el nombre del logo, no para la interfaz.
 
+## Icono de la app de Android
+
+El script también genera las capas del icono adaptable de Android en `apps/android/app/src/main/res/drawable/`: `ic_launcher_foreground.xml` (tema `tinta`) y `ic_launcher_monochrome.xml` (para los iconos con el color del sistema). El logo completo, con sus rayitas, ocupa el 58 % del ancho para quedar dentro de la zona que Android nunca recorta. El fondo es el color `background` de `tinta`, definido en `colors.xml` de la app.
+
 ## Regenerar los archivos
 
 Hay que cambiar o agregar un tema en `THEMES`, dentro de [build_brand.py](./tools/build_brand.py), y volver a ejecutarlo. El script borra y recrea `logo/`, `app/`, `web/`, `repo/` y `colors/`. Desde esta carpeta:
@@ -74,7 +78,7 @@ python3 -m venv .venv && .venv/bin/pip install cairosvg pillow fonttools uharfbu
 
 ## Pendiente
 
-- Iconos específicos de la plataforma de la app (adaptativos de Android, `.icns`, `.ico` de escritorio): dependen de la tecnología que se elija. Para eso sirven los de `app/`.
+- Iconos de escritorio (`.icns`, `.ico`): dependen de la tecnología que se elija. Para eso sirven los de `app/`.
 - A 16 px el logo pierde detalle; si molesta en la pestaña del navegador, conviene un favicon simplificado.
 - `web/` usa solo el tema principal.
 - El nombre usa el kerning de la fuente sin ajustes manuales; si alguna pareja de letras se ve separada, hay que retocarla.

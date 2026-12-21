@@ -1,0 +1,65 @@
+package app.raccoontail.ui.theme
+
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+
+// Cómo se reparten los colores de marca entre los papeles de Material 3:
+// - primary: las tapas del libro, el color principal.
+// - secondary: el lomo.
+// - background y surface: el fondo del tema.
+// - onBackground y onSurface (texto): la tinta en claro y el crema en oscuro,
+//   igual que el nombre del logo.
+
+private val TintaLightColors =
+    lightColorScheme(
+        primary = TintaCover,
+        onPrimary = Paper,
+        secondary = TintaSpine,
+        onSecondary = Paper,
+        secondaryContainer = TintaSecondaryContainer,
+        onSecondaryContainer = TintaSpine,
+        background = TintaBackground,
+        onBackground = TintaInk,
+        surface = TintaBackground,
+        onSurface = TintaInk,
+        surfaceContainer = TintaSurfaceContainer,
+        onSurfaceVariant = TintaOnSurfaceVariant,
+        outline = TintaOutline
+    )
+
+private val TintaDarkColors =
+    darkColorScheme(
+        primary = TintaDarkCover,
+        onPrimary = TintaDarkBackground,
+        // En oscuro el lomo queda poco legible como texto sobre el fondo: el
+        // texto destacado usa las tapas y el lomo pasa a ser fondo de
+        // indicadores (por ejemplo, la pestaña elegida de la barra inferior).
+        secondary = TintaDarkCover,
+        onSecondary = TintaDarkBackground,
+        secondaryContainer = TintaDarkSpine,
+        onSecondaryContainer = Paper,
+        background = TintaDarkBackground,
+        onBackground = Paper,
+        surface = TintaDarkBackground,
+        onSurface = Paper,
+        surfaceContainer = TintaDarkSurfaceContainer,
+        onSurfaceVariant = TintaDarkOnSurfaceVariant,
+        outline = TintaDarkOutline
+    )
+
+/**
+ * Tema visual de la app: tinta claro u oscuro según el modo del celular.
+ *
+ * No usa los colores dinámicos de Android 12+ (los que salen del fondo de
+ * pantalla) para que la app siempre se vea con su marca.
+ */
+@Composable
+fun RaccoonTailTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = if (darkTheme) TintaDarkColors else TintaLightColors,
+        content = content
+    )
+}

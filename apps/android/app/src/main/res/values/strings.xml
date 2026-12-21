@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name" translatable="false">RaccoonTail</string>
+
+  <!-- Barra inferior -->
+  <string name="nav_home">Inicio</string>
+  <string name="nav_books">Libros</string>
+  <string name="nav_more">Más</string>
+
+  <!-- Pantallas vacías del esqueleto -->
+  <string name="home_empty">Aquí aparecerá lo que estás leyendo.</string>
+  <string name="books_empty">Aquí aparecerán tus libros.</string>
+  <string name="more_empty">Aquí estarán las carpetas y los ajustes.</string>
+</resources>

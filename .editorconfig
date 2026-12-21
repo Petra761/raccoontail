@@ -16,3 +16,9 @@ trim_trailing_whitespace = false
 
 [*.{bat,cmd}]
 end_of_line = crlf
+
+# Kotlin: reglas de ktlint (se aplican con ./gradlew spotlessApply en apps/android/).
+[*.{kt,kts}]
+ktlint_code_style = android_studio
+# Las funciones @Composable se escriben con mayúscula inicial, como manda Compose.
+ktlint_function_naming_ignore_when_annotated_with = Composable

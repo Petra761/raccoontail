@@ -1,0 +1,13 @@
+# Temporales
+tmp/
+
+# Skills de terceros: se instalan y actualizan con `npx skills`, no se editan
+.claude/skills/
+skills-lock.json
+
+# Generado por docs/brand/tools/build_brand.py
+docs/brand/tools/logo-paths.json
+docs/brand/colors/
+
+# Código de las apps: Kotlin usa su propio formateador
+apps/

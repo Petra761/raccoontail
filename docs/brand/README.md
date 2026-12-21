@@ -1,0 +1,80 @@
+# Brand
+
+Fecha de redacción: 20-12-2026
+
+Kit de identidad visual de RaccoonTail: logo, iconos, portadas y paleta. El logo se vectorizó a partir de [la imagen original](./source/logo-original.webp) y se agregaron las rayitas de curiosidad junto a la cola.
+
+Estos archivos no usan la licencia del código: ver la [Licencia del kit de marca](./LICENSE.md).
+
+## Contenido
+
+```text
+docs/brand/
+├── logo/          Logo suelto en SVG y PNG, con fondo transparente
+│   └── with-text/ Logo con el nombre, apilado y horizontal
+├── app/           Icono de la app en 1024 px y SVG maestro, una carpeta por tema
+├── web/           Favicon, iconos PWA, apple-touch-icon e imágenes para redes (tema principal)
+├── repo/          Portada (2:1) y banner (4:1) para el README, una por tema
+├── colors/        Paleta en JSON y en variables CSS
+├── explorations/  Hojas comparativas de paletas descartadas o pendientes
+├── source/        Imagen original de la que se trazó el logo
+└── tools/         Script, geometría del logo y la fuente DynaPuff con su licencia
+```
+
+## Temas
+
+El tema principal de la primera versión es `tinta`. Los demás son variantes que la app podrá ofrecer. Cada tema de color tiene versión clara y oscura.
+
+| Tema           | Papel             | Tapas     | Lomo      | Cola      | Fondo     |
+| -------------- | ----------------- | --------- | --------- | --------- | --------- |
+| `tinta`        | Principal         | `#3E5C8E` | `#2C4470` | `#2B2F3E` | `#E6ECF4` |
+| `tinta-dark`   | Principal, oscuro | `#6F93D1` | `#4D6FAE` | `#6B7597` | `#141A26` |
+| `violeta`      | Variante          | `#6C52A3` | `#50397F` | `#2E2840` | `#ECE8F5` |
+| `violeta-dark` | Variante, oscuro  | `#9A82D6` | `#7A60B8` | `#756D9A` | `#1A1626` |
+| `sakura`       | Variante          | `#CD5F80` | `#B7466A` | `#4D3343` | `#FDE3E9` |
+| `sakura-dark`  | Variante, oscuro  | `#D9688C` | `#B04D72` | `#76607F` | `#1E1620` |
+
+Todos comparten el crema del contorno, las páginas y los anillos de la cola (`paper`) y el tono de las páginas traseras (`page-back`). Las rayitas de curiosidad usan el color de las tapas. Los valores completos están en [palette.json](./colors/palette.json) y [palette.css](./colors/palette.css), con un bloque `[data-theme="..."]` por tema.
+
+En los temas oscuros la cola se aclara para que no se pierda contra el fondo: su contraste con el fondo es de 3,1 o más.
+
+## Variantes del logo
+
+| Archivo                                | Cuándo usarlo                                  |
+| -------------------------------------- | ---------------------------------------------- |
+| `logo/raccoontail-logo.svg`            | Logo principal (`tinta`), sobre fondos claros  |
+| `logo/raccoontail-logo-<tema>.svg`     | El mismo logo en cada tema                     |
+| `logo/raccoontail-logo-mono-ink.svg`   | Una sola tinta sobre claro (sellos, impresión) |
+| `logo/raccoontail-logo-mono-white.svg` | Una sola tinta blanca sobre oscuro             |
+
+> **Limitación:** las versiones con fondo transparente tienen partes crema. Sobre blanco puro se pierde el borde de la cola y de las páginas, así que conviene ponerlas sobre el fondo del tema o usar los iconos, que ya traen fondo.
+
+## Logo con nombre
+
+El nombre va en DynaPuff Bold, con "Raccoon" en el color de texto del tema y "Tail" en el color de las tapas. En los temas oscuros "Raccoon" va en crema. Las letras están convertidas a trazados, así que los SVG no necesitan la fuente instalada.
+
+| Archivo                                               | Uso                                                                   |
+| ----------------------------------------------------- | --------------------------------------------------------------------- |
+| `logo/with-text/raccoontail-stacked.svg`              | Símbolo arriba y nombre abajo; para portadas, splash y redes          |
+| `logo/with-text/raccoontail-horizontal.svg`           | Símbolo a la izquierda y nombre a la derecha; para cabeceras y barras |
+| `logo/with-text/raccoontail-<disposición>-<tema>.svg` | Lo mismo en cada tema y en las versiones de una tinta                 |
+| `repo/hero-<tema>-1280x640.png`                       | Portada del README y vista previa social de GitHub                    |
+| `repo/banner-<tema>-1280x320.png`                     | Banner ancho para el README                                           |
+
+La tipografía DynaPuff es de Google Fonts con licencia SIL Open Font License; el texto de la licencia está en [OFL.txt](./tools/fonts/OFL.txt). La fuente solo se usa para el nombre del logo, no para la interfaz.
+
+## Regenerar los archivos
+
+Hay que cambiar o agregar un tema en `THEMES`, dentro de [build_brand.py](./tools/build_brand.py), y volver a ejecutarlo. El script borra y recrea `logo/`, `app/`, `web/`, `repo/` y `colors/`. Desde esta carpeta:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install cairosvg pillow fonttools uharfbuzz
+.venv/bin/python tools/build_brand.py
+```
+
+## Pendiente
+
+- Iconos específicos de la plataforma de la app (adaptativos de Android, `.icns`, `.ico` de escritorio): dependen de la tecnología que se elija. Para eso sirven los de `app/`.
+- A 16 px el logo pierde detalle; si molesta en la pestaña del navegador, conviene un favicon simplificado.
+- `web/` usa solo el tema principal.
+- El nombre usa el kerning de la fuente sin ajustes manuales; si alguna pareja de letras se ve separada, hay que retocarla.

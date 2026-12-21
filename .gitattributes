@@ -1,0 +1,21 @@
+# Saltos de línea: LF en todo el repositorio
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binarios
+*.png binary
+*.webp binary
+*.jpg binary
+*.ico binary
+*.ttf binary
+*.jar binary
+
+# Estadísticas de lenguajes de GitHub (Linguist): solo cuenta el código de apps/.
+# Todo lo demás (docs, marca, scripts, skills) se marca como ajeno.
+* linguist-vendored
+apps/** -linguist-vendored
+# Dentro de apps/, el wrapper de Gradle tampoco es código del proyecto
+apps/**/gradlew linguist-vendored
+apps/**/gradlew.bat linguist-vendored
+apps/**/gradle/wrapper/** linguist-vendored

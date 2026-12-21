@@ -1,0 +1,75 @@
+/* Paleta de marca de RaccoonTail. Generada por tools/build_brand.py */
+/* Por defecto: tinta; con modo oscuro del sistema: tinta-dark. */
+:root {
+  --rt-background: #E6ECF4;
+  --rt-paper: #F7F2EA;
+  --rt-page-back: #E3D3BE;
+  --rt-cover: #3E5C8E;
+  --rt-spine: #2C4470;
+  --rt-ink: #2B2F3E;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --rt-background: #141A26;
+    --rt-paper: #F7F2EA;
+    --rt-page-back: #E3D3BE;
+    --rt-cover: #6F93D1;
+    --rt-spine: #4D6FAE;
+    --rt-ink: #6B7597;
+  }
+}
+
+[data-theme="tinta"] {
+  --rt-background: #E6ECF4;
+  --rt-paper: #F7F2EA;
+  --rt-page-back: #E3D3BE;
+  --rt-cover: #3E5C8E;
+  --rt-spine: #2C4470;
+  --rt-ink: #2B2F3E;
+}
+
+[data-theme="tinta-dark"] {
+  --rt-background: #141A26;
+  --rt-paper: #F7F2EA;
+  --rt-page-back: #E3D3BE;
+  --rt-cover: #6F93D1;
+  --rt-spine: #4D6FAE;
+  --rt-ink: #6B7597;
+}
+
+[data-theme="violeta"] {
+  --rt-background: #ECE8F5;
+  --rt-paper: #F8F3EE;
+  --rt-page-back: #E5D5C9;
+  --rt-cover: #6C52A3;
+  --rt-spine: #50397F;
+  --rt-ink: #2E2840;
+}
+
+[data-theme="violeta-dark"] {
+  --rt-background: #1A1626;
+  --rt-paper: #F8F3EE;
+  --rt-page-back: #E5D5C9;
+  --rt-cover: #9A82D6;
+  --rt-spine: #7A60B8;
+  --rt-ink: #756D9A;
+}
+
+[data-theme="sakura"] {
+  --rt-background: #FDE3E9;
+  --rt-paper: #FDF0E9;
+  --rt-page-back: #F6CDBD;
+  --rt-cover: #CD5F80;
+  --rt-spine: #B7466A;
+  --rt-ink: #4D3343;
+}
+
+[data-theme="sakura-dark"] {
+  --rt-background: #1E1620;
+  --rt-paper: #FDF0E9;
+  --rt-page-back: #F6CDBD;
+  --rt-cover: #D9688C;
+  --rt-spine: #B04D72;
+  --rt-ink: #76607F;
+}

@@ -1,0 +1,109 @@
+{
+  "version": "4.0.0",
+  "darkMode": true,
+  "gridEnabling": false,
+  "currentViewName": null,
+  "defaultView": {
+    "detailLevel": "All",
+    "relationshipMode": "All",
+    "tablePositions": [
+      {
+        "name": "watched_folder",
+        "schemaName": "public",
+        "x": 1468.1039685117046,
+        "y": -766.3606611340273
+      },
+      {
+        "name": "book_file",
+        "schemaName": "public",
+        "x": 1605.2018809786603,
+        "y": -173.4701419635873
+      },
+      {
+        "name": "review_item",
+        "schemaName": "public",
+        "x": 2106.863042844668,
+        "y": -115.96121668519126
+      },
+      {
+        "name": "review_match",
+        "schemaName": "public",
+        "x": 2528.6094021551476,
+        "y": -69.63294738722723
+      },
+      {
+        "name": "catalog_entry",
+        "schemaName": "public",
+        "x": 2493.2619124443263,
+        "y": 456.34346140407206
+      },
+      {
+        "name": "series",
+        "schemaName": "public",
+        "x": 1605.2018809786603,
+        "y": 523.9304309482063
+      },
+      {
+        "name": "series_title",
+        "schemaName": "public",
+        "x": 1104.6162109375,
+        "y": 74
+      },
+      {
+        "name": "author",
+        "schemaName": "public",
+        "x": 991.5953686467268,
+        "y": 931.4146365549437
+      },
+      {
+        "name": "series_author",
+        "schemaName": "public",
+        "x": 1248.8976993428319,
+        "y": 781.8592557973341
+      },
+      {
+        "name": "volume",
+        "schemaName": "public",
+        "x": 1015.3895010026238,
+        "y": -301.19632572266045
+      },
+      {
+        "name": "reading_progress",
+        "schemaName": "public",
+        "x": 2031.8917353726642,
+        "y": -617.5645829097416
+      },
+      {
+        "name": "bookmark",
+        "schemaName": "public",
+        "x": 2031.8917353726642,
+        "y": -367.9004482607596
+      },
+      {
+        "name": "collection",
+        "schemaName": "public",
+        "x": 1114.994010046024,
+        "y": -582.0255988325482
+      },
+      {
+        "name": "collection_item",
+        "schemaName": "public",
+        "x": 1621.5585704317853,
+        "y": -454.8456697903041
+      },
+      {
+        "name": "series_link",
+        "schemaName": "public",
+        "x": 1078.0380420207284,
+        "y": 536.3434614040721
+      }
+    ],
+    "tableGroupCollapseStates": [],
+    "stickyNoteLayouts": [],
+    "referencePaths": [],
+    "elementPositions": [],
+    "groupCollapseStates": [],
+    "linkPaths": []
+  },
+  "views": {}
+}

@@ -1,0 +1,243 @@
+// Base de datos de la colección de RaccoonTail (Room sobre SQLite).
+// Explicación tabla por tabla en docs/arquitectura.md, sección "Datos de la colección".
+//
+// Convenciones:
+// - El tipo de cada columna es el que guarda SQLite: integer, text o real.
+// - La nota de cada columna da el tipo de Kotlin que se usa en el código.
+// - Fechas: integer con milisegundos desde 1970 (Kotlin: Instant).
+// - Booleanos: integer 0 o 1 (Kotlin: Boolean).
+// - Valores fijos (estados, tipos): text con el nombre del valor (Kotlin: enum class).
+// - Las tablas marcadas "Después del MVP" ya están decididas, pero no se crean en el MVP.
+
+Project raccoontail {
+  database_type: 'SQLite'
+  Note: 'Colección de RaccoonTail. Nunca se guarda nada dentro de los archivos del usuario.'
+}
+
+// ---------------------------------------------------------------
+// Carpetas y archivos
+// ---------------------------------------------------------------
+
+Table watched_folder {
+  id integer [pk, increment, note: 'Long']
+  tree_uri text [not null, unique, note: 'String. Dirección de la carpeta que da el selector de Android, con permiso de lectura duradero']
+  display_name text [not null, note: 'String. Nombre visible de la carpeta']
+  has_access integer [not null, default: 1, note: 'Boolean. 0 si Android retiró el permiso y hay que volver a elegir la carpeta']
+  added_at integer [not null, note: 'Instant']
+  last_scanned_at integer [note: 'Instant?. Última revisión completa']
+
+  Note: 'Carpetas que el usuario eligió para vigilar.'
+}
+
+Table book_file {
+  id integer [pk, increment, note: 'Long']
+  folder_id integer [not null, ref: > watched_folder.id, note: 'Long']
+  volume_id integer [ref: > volume.id, note: 'Long?. Vacío hasta que el usuario aprueba el archivo en la revisión']
+  document_uri text [not null, unique, note: 'String. Dirección del archivo dentro de la carpeta']
+  relative_path text [not null, note: 'String. Ruta dentro de la carpeta vigilada; sirve como pista para reconocerlo']
+  file_name text [not null, note: 'String. Nombre real del archivo, por ejemplo m4k3ine001.epub']
+  format text [not null, note: 'BookFormat: EPUB (MVP), PDF, CBZ']
+  size_bytes integer [not null, note: 'Long']
+  last_modified_at integer [not null, note: 'Instant. Fecha de modificación que informa Android']
+  fingerprint text [not null, note: 'String. Huella: tamaño más un resumen del contenido. Reconoce el archivo aunque se mueva o se renombre']
+  presence text [not null, default: 'PRESENT', note: 'FilePresence: PRESENT, MISSING ("archivo no encontrado")']
+  missing_since integer [note: 'Instant?. Cuándo se dejó de encontrar']
+  language text [note: 'String?. Código de idioma, por ejemplo es o en']
+  embedded_title text [note: 'String?. Título que trae el archivo por dentro']
+  embedded_author text [note: 'String?. Autor que trae el archivo por dentro']
+  embedded_series text [note: 'String?. Serie que trae el archivo por dentro']
+  embedded_volume_number real [note: 'Double?. Tomo que trae el archivo por dentro']
+  added_at integer [not null, note: 'Instant']
+
+  Indexes {
+    fingerprint
+    folder_id
+    volume_id
+  }
+
+  Note: 'Cada archivo encontrado en una carpeta vigilada. Un tomo puede tener varios archivos (idiomas o formatos); en el MVP, uno.'
+}
+
+// ---------------------------------------------------------------
+// Importación y revisión
+// ---------------------------------------------------------------
+
+Table review_item {
+  id integer [pk, increment, note: 'Long']
+  file_id integer [not null, unique, ref: - book_file.id, note: 'Long']
+  status text [not null, note: 'ReviewStatus: PENDING_LOOKUP (espera conexión), READY (propuesta lista), NO_MATCH (el catálogo no encontró nada), LOOKUP_FAILED (falló tras varios intentos), POSTPONED (el usuario lo dejó para después), APPROVED, SUGGESTION (libro ya aprobado sin conexión con una sugerencia nueva del catálogo), DISMISSED (sugerencia descartada)']
+  approved_offline integer [not null, default: 0, note: 'Boolean. 1 si se aprobó sin consultar el catálogo; la consulta sigue pendiente para sugerir']
+  proposal_source text [not null, note: 'ProposalSource: FILE_ONLY (sin internet), CATALOG']
+  proposed_kind text [note: 'SeriesKind?: LIGHT_NOVEL, MANGA, OTHER']
+  proposed_title text [note: 'String?. Título propuesto']
+  proposed_volume_number real [note: 'Double?. Tomo propuesto']
+  proposed_cover_path text [note: 'String?. Portada propuesta, en la carpeta privada de la app']
+  target_series_id integer [ref: > series.id, note: 'Long?. Serie ya existente a la que se uniría, por ejemplo el tomo 2 con el tomo 1']
+  duplicate_of_file_id integer [ref: > book_file.id, note: 'Long?. Archivo presente con la misma huella (posible duplicado)']
+  chosen_catalog_entry_id integer [ref: > catalog_entry.id, note: 'Long?. Coincidencia elegida, si la hay']
+  lookup_attempts integer [not null, default: 0, note: 'Int. Intentos de consulta al catálogo']
+  last_lookup_at integer [note: 'Instant?']
+  created_at integer [not null, note: 'Instant']
+  updated_at integer [not null, note: 'Instant']
+
+  Indexes {
+    status
+  }
+
+  Note: 'Lista de revisión. La cola automática de consultas pendientes son las filas con status PENDING_LOOKUP.'
+}
+
+Table review_match {
+  id integer [pk, increment, note: 'Long']
+  review_item_id integer [not null, ref: > review_item.id, note: 'Long']
+  catalog_entry_id integer [not null, ref: > catalog_entry.id, note: 'Long']
+  score real [not null, note: 'Double. Qué tan probable es la coincidencia, de 0 a 1']
+
+  Indexes {
+    (review_item_id, catalog_entry_id) [unique]
+  }
+
+  Note: 'Coincidencias encontradas cuando hay varias, para que el usuario elija.'
+}
+
+// ---------------------------------------------------------------
+// Catálogos en línea (respuestas guardadas)
+// ---------------------------------------------------------------
+
+Table catalog_entry {
+  id integer [pk, increment, note: 'Long']
+  source text [not null, note: 'CatalogSource: ANILIST, MANGAUPDATES, OPEN_LIBRARY']
+  external_id text [not null, note: 'String. Identificador de la obra en ese catálogo']
+  kind text [not null, note: 'SeriesKind: LIGHT_NOVEL, MANGA, OTHER']
+  payload_json text [not null, note: 'String. Respuesta del catálogo guardada tal cual (títulos, autores, año, portada)']
+  cover_path text [note: 'String?. Portada descargada, en la carpeta privada de la app']
+  fetched_at integer [not null, note: 'Instant']
+
+  Indexes {
+    (source, external_id) [unique]
+  }
+
+  Note: 'Respuestas de AniList, MangaUpdates y Open Library guardadas para usarlas sin conexión y no repetir consultas.'
+}
+
+// ---------------------------------------------------------------
+// Colección: series, tomos y autores
+// ---------------------------------------------------------------
+
+Table series {
+  id integer [pk, increment, note: 'Long']
+  kind text [not null, note: 'SeriesKind: LIGHT_NOVEL, MANGA, OTHER']
+  primary_title text [not null, note: 'String. Título principal: japonés romanizado, u original si no es japonés']
+  catalog_entry_id integer [ref: > catalog_entry.id, note: 'Long?. Obra del catálogo con la que se identificó']
+  created_at integer [not null, note: 'Instant']
+
+  Note: 'Una obra en un formato. La light novel y el manga de una misma obra son dos series.'
+}
+
+Table series_title {
+  id integer [pk, increment, note: 'Long']
+  series_id integer [not null, ref: > series.id, note: 'Long']
+  title text [not null, note: 'String']
+  title_type text [not null, note: 'TitleType: ROMAJI, NATIVE, ENGLISH, SPANISH_OFFICIAL, SPANISH_FAN, FILE_NAME, OTHER']
+  language text [note: 'String?. Código de idioma']
+
+  Indexes {
+    title
+    series_id
+  }
+
+  Note: 'Todos los títulos conocidos de una serie. La búsqueda encuentra la obra por cualquiera de ellos.'
+}
+
+Table author {
+  id integer [pk, increment, note: 'Long']
+  name text [not null, unique, note: 'String']
+}
+
+Table series_author {
+  series_id integer [not null, ref: > series.id, note: 'Long']
+  author_id integer [not null, ref: > author.id, note: 'Long']
+
+  Indexes {
+    (series_id, author_id) [pk]
+  }
+
+  Note: 'Se guarda desde el MVP; el filtro por autor llega después.'
+}
+
+Table volume {
+  id integer [pk, increment, note: 'Long']
+  series_id integer [not null, ref: > series.id, note: 'Long']
+  number real [note: 'Double?. Número de tomo; real para admitir tomos como 1.5']
+  title text [note: 'String?. Título propio del tomo, si lo tiene']
+  cover_path text [note: 'String?. Portada elegida, en la carpeta privada de la app']
+  cover_source text [note: 'CoverSource?: FILE, CATALOG, USER']
+  reading_status text [not null, default: 'PENDING', note: 'ReadingStatus: PENDING, READING, FINISHED']
+  status_set_manually integer [not null, default: 0, note: 'Boolean. 1 si el usuario cambió el estado a mano']
+  last_read_file_id integer [ref: > book_file.id, note: 'Long?. Archivo cuyo progreso muestra el tomo']
+  created_at integer [not null, note: 'Instant']
+
+  Indexes {
+    (series_id, number)
+  }
+
+  Note: 'Un tomo de una serie, tal como se ve en el estante.'
+}
+
+// ---------------------------------------------------------------
+// Lectura
+// ---------------------------------------------------------------
+
+Table reading_progress {
+  file_id integer [pk, ref: - book_file.id, note: 'Long. El progreso es por archivo']
+  locator_json text [not null, note: 'String. Posición exacta en el formato de Readium (Locator)']
+  progression real [not null, note: 'Double. Avance total, de 0 a 1']
+  updated_at integer [not null, note: 'Instant']
+
+  Note: 'Posición actual en cada archivo. La escriben el lector y la voz.'
+}
+
+Table bookmark {
+  id integer [pk, increment, note: 'Long']
+  file_id integer [not null, ref: > book_file.id, note: 'Long']
+  locator_json text [not null, note: 'String. Posición en el formato de Readium (Locator)']
+  label text [note: 'String?. Texto o nombre del marcador']
+  created_at integer [not null, note: 'Instant']
+
+  Indexes {
+    file_id
+  }
+}
+
+// ---------------------------------------------------------------
+// Después del MVP
+// ---------------------------------------------------------------
+
+Table collection {
+  id integer [pk, increment, note: 'Long']
+  name text [not null, note: 'String. Por ejemplo "favoritos" o "para releer"']
+  created_at integer [not null, note: 'Instant']
+
+  Note: 'Después del MVP. Colecciones propias del usuario.'
+}
+
+Table collection_item {
+  id integer [pk, increment, note: 'Long']
+  collection_id integer [not null, ref: > collection.id, note: 'Long']
+  series_id integer [ref: > series.id, note: 'Long?. Una serie entera...']
+  volume_id integer [ref: > volume.id, note: 'Long?. ...o un tomo suelto; uno de los dos']
+  added_at integer [not null, note: 'Instant']
+
+  Note: 'Después del MVP. Puede mezclar libros y manga.'
+}
+
+Table series_link {
+  series_id integer [not null, ref: > series.id, note: 'Long. Por ejemplo, la light novel']
+  linked_series_id integer [not null, ref: > series.id, note: 'Long. Por ejemplo, el manga']
+
+  Indexes {
+    (series_id, linked_series_id) [pk]
+  }
+
+  Note: 'Después del MVP, con la sección Manga. Enlace "también en manga" o "también en novela".'
+}

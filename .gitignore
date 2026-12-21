@@ -1,0 +1,28 @@
+# Temporales del usuario y de Claude
+tmp/
+
+# Gradle y Kotlin
+.gradle/
+build/
+.kotlin/
+local.properties
+
+# Android Studio e IntelliJ
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Firma de la app: nunca al repositorio
+*.jks
+*.keystore
+keystore.properties
+
+# Python (scripts de docs/brand/tools)
+.venv/
+__pycache__/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

@@ -1,0 +1,53 @@
+{
+  "main": "tinta",
+  "themes": {
+    "tinta": {
+      "background": "#E6ECF4",
+      "paper": "#F7F2EA",
+      "page-back": "#E3D3BE",
+      "cover": "#3E5C8E",
+      "spine": "#2C4470",
+      "ink": "#2B2F3E"
+    },
+    "tinta-dark": {
+      "background": "#141A26",
+      "paper": "#F7F2EA",
+      "page-back": "#E3D3BE",
+      "cover": "#6F93D1",
+      "spine": "#4D6FAE",
+      "ink": "#6B7597"
+    },
+    "violeta": {
+      "background": "#ECE8F5",
+      "paper": "#F8F3EE",
+      "page-back": "#E5D5C9",
+      "cover": "#6C52A3",
+      "spine": "#50397F",
+      "ink": "#2E2840"
+    },
+    "violeta-dark": {
+      "background": "#1A1626",
+      "paper": "#F8F3EE",
+      "page-back": "#E5D5C9",
+      "cover": "#9A82D6",
+      "spine": "#7A60B8",
+      "ink": "#756D9A"
+    },
+    "sakura": {
+      "background": "#FDE3E9",
+      "paper": "#FDF0E9",
+      "page-back": "#F6CDBD",
+      "cover": "#CD5F80",
+      "spine": "#B7466A",
+      "ink": "#4D3343"
+    },
+    "sakura-dark": {
+      "background": "#1E1620",
+      "paper": "#FDF0E9",
+      "page-back": "#F6CDBD",
+      "cover": "#D9688C",
+      "spine": "#B04D72",
+      "ink": "#76607F"
+    }
+  }
+}

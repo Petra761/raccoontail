@@ -1,0 +1,67 @@
+# Android
+
+Fecha de redacción: 21-12-2026
+
+App nativa de Android de RaccoonTail, en Kotlin con Jetpack Compose. Las decisiones de cómo se organiza están en [Arquitectura](../../docs/arquitectura.md).
+
+## Requisitos
+
+- JDK 17. Si no está, Gradle lo descarga solo.
+- Android SDK con la plataforma 37.2 (`android sdk install platforms/android-37.2`). Compose 1.13 pide compilar contra 37.1 o posterior.
+- La variable `ANDROID_HOME` apuntando al SDK, o un `local.properties` con `sdk.dir`.
+
+## Comandos
+
+Desde esta carpeta:
+
+| Comando                   | Qué hace                                                 |
+| ------------------------- | -------------------------------------------------------- |
+| `./gradlew build`         | Compila todo, pasa Android Lint y ejecuta las pruebas    |
+| `./gradlew spotlessApply` | Da formato al código Kotlin y a los scripts de Gradle    |
+| `./gradlew spotlessCheck` | Solo revisa el formato, sin cambiar nada (lo usa el CI)  |
+| `./gradlew installDebug`  | Instala la versión de depuración en el celular conectado |
+
+## Estructura
+
+```text
+apps/android/
+├── app/            pantallas, navegación y unión de todo (paquete app.raccoontail)
+├── core-domain/    núcleo en Kotlin puro
+├── core-catalog/   catálogos en Kotlin puro
+├── data/           base de datos, ajustes y portadas
+├── folders/        carpetas vigiladas
+├── importing/      importación y cola de consultas
+├── reader/         lector
+├── voice/          voz en segundo plano
+├── build-logic/    plugins de convención
+└── gradle/         catálogo de versiones y wrapper de Gradle
+```
+
+Los módulos sin código todavía están vacíos, pero ya declaran de quién dependen según el diagrama de [Arquitectura](../../docs/arquitectura.md#quién-usa-a-quién).
+
+## Cómo está armada la compilación
+
+- **Catálogo de versiones** (`gradle/libs.versions.toml`): el único lugar donde se escriben versiones. Los módulos piden cada biblioteca por nombre, como `libs.androidx.compose.material3`.
+- **Plugins de convención** (`build-logic/src/main/kotlin/`): reglas comunes que cada módulo aplica con una línea. Hay cuatro:
+
+| Plugin                            | Para qué módulos                                  | Qué configura                                         |
+| --------------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
+| `raccoontail.jvm.library`         | `core-domain`, `core-catalog`                     | Kotlin puro, Java 17, Android Lint y formato          |
+| `raccoontail.android.library`     | `data`, `folders`, `importing`, `reader`, `voice` | Versiones de Android, Java 17, lint y formato         |
+| `raccoontail.android.application` | `app`                                             | Lo mismo, más la versión para la que se prueba la app |
+| `raccoontail.android.compose`     | `app` (y los módulos con pantallas)               | Activa Compose y agrega sus bibliotecas base          |
+
+- Las versiones de Android están en `build-logic/src/main/kotlin/AndroidSdk.kt`: mínima 34 (Android 14), objetivo 37 y compilación 37.2.
+- AGP 9 ya trae Kotlin incluido, por eso los módulos de Android no aplican el plugin `kotlin-android`.
+- El proyecto raíz no aplica Spotless: con la caché de configuración de Gradle, su tarea hacía fallar a ktlint de forma intermitente. `build-logic/` se da formato a sí mismo y la raíz solo engancha esas tareas. Por eso `settings.gradle.kts` y `build.gradle.kts` de la raíz no se revisan solos.
+
+## Tema e icono
+
+- Los colores de `ui/theme/Color.kt` salen de [la paleta de marca](../../docs/brand/colors/palette.json). Los tonos intermedios que Material 3 necesita y la paleta no trae (fondo de la barra inferior, textos secundarios) son mezclas de esos colores.
+- La app no usa los colores dinámicos de Android 12+, para verse siempre con su marca.
+- Las capas del icono adaptable las genera el script de la marca: ver [Brand](../../docs/brand/README.md#icono-de-la-app-de-android).
+
+## Pendientes
+
+- `applicationId` es `app.raccoontail`. Cambiarlo más adelante obliga a reinstalar la app y se pierden sus datos, así que conviene confirmarlo antes de guardar datos reales.
+- No hay pruebas todavía: las herramientas se eligen al planificar la construcción, como dice [Arquitectura](../../docs/arquitectura.md#pruebas). El paso de pruebas del CI corre, pero hoy no encuentra ninguna.

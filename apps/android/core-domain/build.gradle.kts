@@ -3,3 +3,7 @@
 plugins {
     id("raccoontail.jvm.library")
 }
+
+dependencies {
+    testImplementation(libs.junit)
+}

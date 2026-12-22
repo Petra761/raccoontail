@@ -14,7 +14,8 @@ import io
 import cairosvg
 from PIL import Image
 
-from logo_geometry import MONO_PIECES, PIECES
+from logo_animation import STYLE, TOP, animate
+from logo_geometry import MONO_PIECES, OUTLINE, PIECES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BBOX = [582, 733, 3184, 3036]  # cuerpo (libro y cola)
@@ -108,9 +109,9 @@ def pieces_of(theme):
     return MONO_PIECES if theme["sil"] is None else PIECES
 
 
-def logo_group(theme, marks=True):
+def logo_group(theme, marks=True, animated=False):
     pieces = pieces_of(theme)
-    out = []
+    out = [STYLE] if animated else []
     for group, parts in GROUPS:
         if group == "marks" and not marks:
             continue
@@ -120,11 +121,11 @@ def logo_group(theme, marks=True):
             if theme.get(role) and piece in pieces
         )
         if paths:
-            out.append(f'<g id="{group}">{paths}</g>')
+            out.append(f'<g id="{group}">{animate(group, theme, paths) if animated else paths}</g>')
     return "".join(out)
 
 
-def svg(theme, vb_w, vb_h, bg=False, rx=0, px_w=None, px_h=None, desc="Logo de RaccoonTail", cx=None, cy=None, marks=True):
+def svg(theme, vb_w, vb_h, bg=False, rx=0, px_w=None, px_h=None, desc="Logo de RaccoonTail", cx=None, cy=None, marks=True, animated=False):
     x = (CX if cx is None else cx) - vb_w / 2
     y = (CY if cy is None else cy) - vb_h / 2
     size = f' width="{px_w}" height="{px_h}"' if px_w else ""
@@ -136,7 +137,7 @@ def svg(theme, vb_w, vb_h, bg=False, rx=0, px_w=None, px_h=None, desc="Logo de R
         )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x:.0f} {y:.0f} {vb_w:.0f} {vb_h:.0f}"{size} '
-        f'role="img"><title>{desc}</title>{rect}{logo_group(theme, marks)}</svg>'
+        f'role="img"><title>{desc}</title>{rect}{logo_group(theme, marks, animated)}</svg>'
     )
 
 
@@ -202,7 +203,7 @@ def _text_geometry():
     return _TEXT_CACHE["v"]
 
 
-def lockup(theme, layout):
+def lockup(theme, layout, animated=False):
     """Símbolo y nombre juntos. Devuelve (fragmento SVG, (x0, y0, x1, y1))."""
     (d1, d2), (minx, miny, maxx, maxy) = _text_geometry()
     tw, th = maxx - minx, maxy - miny
@@ -222,7 +223,7 @@ def lockup(theme, layout):
         f'<g transform="translate({tx:.1f} {ty:.1f}) scale({s:.5f})">'
         f'<path fill="{c1}" d="{d1}"/><path fill="{c2}" d="{d2}"/></g>'
     )
-    return logo_group(theme) + text, bbox
+    return logo_group(theme, animated=animated) + text, bbox
 
 
 def fit(fragment, bbox, theme, aspect=None, fill=0.92, bg=False, desc="Logo de RaccoonTail"):
@@ -287,7 +288,7 @@ def android_icons():
 
 def clean():
     import shutil
-    for d in ("logo", "app", "web", "repo", "colors"):
+    for d in ("logo", "app", "web", "repo", "colors", "animated"):
         shutil.rmtree(ROOT / d, ignore_errors=True)
 
 
@@ -301,6 +302,12 @@ def main():
         write(f"logo/raccoontail-logo-{name}.svg", s)
         png(s, f"logo/png/raccoontail-logo-{name}-1024.png", 1024, round(1024 * FH / FW))
     write("logo/raccoontail-logo.svg", (ROOT / f"logo/raccoontail-logo-{MAIN}.svg").read_text())
+    # --- Logo animado, con espacio arriba para la cola en vertical ---
+    for name in COLOR_THEMES:
+        top = TOP - OUTLINE
+        s = svg(t[name], FW * pad, (FULL[3] - top) + FH * (pad - 1), cx=FCX, cy=(top + FULL[3]) / 2,
+                desc="Logo animado de RaccoonTail", animated=True)
+        write(f"animated/raccoontail-logo-{name}.svg", s)
     # --- Iconos de app, uno por tema de color ---
     for name in COLOR_THEMES:
         app_icon = icon(icon_theme(name), 0.82)
@@ -341,6 +348,9 @@ def main():
         s, _ = fit(frag, bb, t[name], aspect=2, fill=0.74, bg=True)
         write(f"repo/hero-{name}.svg", s)
         png(s, f"repo/hero-{name}-1280x640.png", 1280, 640)
+        frag, bb = lockup(t[name], "stacked", animated=True)
+        s, _ = fit(frag, bb, t[name], aspect=2, fill=0.74, bg=True, desc="Logo animado de RaccoonTail")
+        write(f"repo/hero-{name}-animated.svg", s)
         frag, bb = lockup(t[name], "horizontal")
         s, _ = fit(frag, bb, t[name], aspect=4, fill=0.7, bg=True)
         write(f"repo/banner-{name}.svg", s)

@@ -12,13 +12,14 @@ Estos archivos no usan la licencia del código: ver la [Licencia del kit de marc
 docs/brand/
 ├── logo/          Logo suelto en SVG y PNG, con fondo transparente
 │   └── with-text/ Logo con el nombre, apilado y horizontal
+├── animated/      Logo animado en SVG, con fondo transparente, uno por tema
 ├── app/           Icono de la app en 1024 px y SVG maestro, una carpeta por tema
 ├── web/           Favicon, iconos PWA, apple-touch-icon e imágenes para redes (tema principal)
-├── repo/          Portada (2:1) y banner (4:1) para el README, una por tema
+├── repo/          Portada (2:1) y banner (4:1) para el README, una por tema; la portada también animada
 ├── colors/        Paleta en JSON y en variables CSS
 ├── explorations/  Hojas comparativas de paletas descartadas o pendientes
-├── source/        Imagen original en la que se basa el logo
-└── tools/         Script, dibujo del logo y la fuente DynaPuff con su licencia
+├── source/        Imagen original del logo y GIF de referencia de la animación
+└── tools/         Script, dibujo del logo, posturas de la cola y la fuente DynaPuff con su licencia
 ```
 
 ## Temas
@@ -74,9 +75,39 @@ El nombre va en DynaPuff Bold, con "Raccoon" en el color de texto del tema y "Ta
 | `logo/with-text/raccoontail-horizontal.svg`           | Símbolo a la izquierda y nombre a la derecha; para cabeceras y barras |
 | `logo/with-text/raccoontail-<disposición>-<tema>.svg` | Lo mismo en cada tema y en las versiones de una tinta                 |
 | `repo/hero-<tema>-1280x640.png`                       | Portada del README y vista previa social de GitHub                    |
+| `repo/hero-<tema>-animated.svg`                       | Portada con el logo animado                                           |
 | `repo/banner-<tema>-1280x320.png`                     | Banner ancho para el README                                           |
 
 La tipografía DynaPuff es de Google Fonts con licencia SIL Open Font License; el texto de la licencia está en [OFL.txt](./tools/fonts/OFL.txt). La fuente solo se usa para el nombre del logo, no para la interfaz.
+
+## Logo animado
+
+La cola va de un lado al otro y vuelve por el mismo camino, en un bucle de 3 segundos sin corte. Las rayitas se apagan y vuelven a crecer desde su punta. El libro no se mueve. El movimiento sigue, cuadro a cuadro, el [GIF de referencia](./source/logo-animated-reference.gif), pero con las formas y los colores del kit.
+
+| Archivo                                | Uso                                                |
+| -------------------------------------- | -------------------------------------------------- |
+| `animated/raccoontail-logo-<tema>.svg` | Logo animado suelto, con fondo transparente        |
+| `repo/hero-<tema>-animated.svg`        | Portada animada, con el nombre y el fondo del tema |
+
+Existe en los seis temas de color. Las versiones de una tinta no tienen animación.
+
+El logo suelto deja espacio arriba, porque la cola en vertical sube más que en el logo quieto. La portada animada tiene el mismo encuadre que la quieta, así que se pueden intercambiar.
+
+### Reducir movimiento
+
+Cada SVG trae dentro el logo quieto y lo muestra solo si la persona pidió reducir el movimiento. Eso funciona con el SVG puesto directo en la página o con `<object>`. Con `<img>`, el navegador puede no pasarle ese ajuste a la imagen, así que hay que ofrecerle la portada quieta:
+
+```html
+<picture>
+  <source
+    media="(prefers-reduced-motion: reduce)"
+    srcset="repo/hero-tinta.svg"
+  />
+  <img src="repo/hero-tinta-animated.svg" alt="RaccoonTail" />
+</picture>
+```
+
+> **Limitación:** Android no reproduce estos SVG. Para la pantalla de carga de la app hay que convertir las mismas posturas a un dibujo animado de Android.
 
 ## Icono de la app de Android
 
@@ -86,7 +117,9 @@ El fondo es un celeste vivo (`#8DB8F5`), definido en `colors.xml` de la app: el 
 
 ## Regenerar los archivos
 
-Hay que cambiar o agregar un tema en `THEMES`, dentro de [build_brand.py](./tools/build_brand.py), y volver a ejecutarlo. Las formas del logo están en [logo_geometry.py](./tools/logo_geometry.py). El script borra y recrea `logo/`, `app/`, `web/`, `repo/` y `colors/`. Desde esta carpeta:
+Hay que cambiar o agregar un tema en `THEMES`, dentro de [build_brand.py](./tools/build_brand.py), y volver a ejecutarlo. Las formas del logo están en [logo_geometry.py](./tools/logo_geometry.py). La animación está en [logo_animation.py](./tools/logo_animation.py) y las posturas de la cola en [tail_poses.json](./tools/tail_poses.json); los colores salen del tema, así que un tema nuevo ya sale animado. Si cambia el dibujo de la cola, el script se detiene y avisa que hay que rehacer las posturas.
+
+El script borra y recrea `logo/`, `animated/`, `app/`, `web/`, `repo/` y `colors/`. Desde esta carpeta:
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install cairosvg pillow fonttools uharfbuzz skia-pathops
@@ -95,6 +128,7 @@ python3 -m venv .venv && .venv/bin/pip install cairosvg pillow fonttools uharfbu
 
 ## Pendiente
 
+- Logo animado para la app de Android.
 - Iconos de escritorio (`.icns`, `.ico`): dependen de la tecnología que se elija. Para eso sirven los de `app/`.
 - A 16 px el logo pierde detalle; si molesta en la pestaña del navegador, conviene un favicon simplificado.
 - `web/` usa solo el tema principal.

@@ -11,8 +11,8 @@ internal val TintaSpine = Color(0xFF2C4470)
 internal val TintaInk = Color(0xFF2B2F3E)
 
 internal val TintaDarkBackground = Color(0xFF141A26)
-internal val TintaDarkCover = Color(0xFF6F93D1)
-internal val TintaDarkSpine = Color(0xFF4D6FAE)
+internal val TintaDarkCover = Color(0xFF5B8DEB)
+internal val TintaDarkSpine = Color(0xFF3A66C2)
 
 /** Crema de las páginas del logo; igual en claro y en oscuro. */
 internal val Paper = Color(0xFFF7F2EA)

@@ -38,6 +38,30 @@ class RaccoonTailDatabaseTest {
     }
 
     @Test
+    fun `la huella de un archivo suelto caduca si el archivo cambia`() = runBlocking {
+        files.insert(fileRow().copy(fingerprint = "huella"))
+
+        files.updateLooseDetails("content://libro-1", "libro.epub", 100, null, null)
+        assertEquals("huella", files.byUri("content://libro-1")?.fingerprint)
+
+        files.updateLooseDetails("content://libro-1", "libro.epub", 101, null, null)
+        assertNull(files.byUri("content://libro-1")?.fingerprint)
+    }
+
+    @Test
+    fun `abrir un archivo de una carpeta no oculta a la revision que cambio`() = runBlocking {
+        sql.execSQL(
+            "INSERT INTO watched_folder (id, tree_uri, display_name, added_at) " +
+                "VALUES (7, 'content://carpeta', 'Novelas', 1)"
+        )
+        files.insert(fileRow().copy(folderId = 7))
+
+        files.updateLooseDetails("content://libro-1", "libro.epub", 999, null, null)
+
+        assertEquals(100L, files.byUri("content://libro-1")?.sizeBytes)
+    }
+
+    @Test
     fun `quitar una serie conserva sus archivos`() = runBlocking {
         val seriesId = database.seriesDao().insert(seriesRow())
         val volumeId = database.seriesDao().insert(volumeRow(seriesId, 1.0))

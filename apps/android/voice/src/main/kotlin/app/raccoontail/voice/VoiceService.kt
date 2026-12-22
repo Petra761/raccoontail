@@ -13,6 +13,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import app.raccoontail.data.book.BookFinder
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.toLocator
 import app.raccoontail.data.reading.ReadingPositionRepository
@@ -66,6 +67,8 @@ class VoiceService : MediaSessionService() {
     @Inject lateinit var positions: ReadingPositionRepository
 
     @Inject lateinit var settings: VoiceSettingsRepository
+
+    @Inject lateinit var bookFinder: BookFinder
 
     @Inject lateinit var bookOpener: BookOpener
 
@@ -135,9 +138,11 @@ class VoiceService : MediaSessionService() {
                 publish(bookUri, from)
                 settings.saveBookUri(bookUri)
 
+                // El archivo pudo moverse desde que se guardó esta dirección.
+                val readableUri = bookFinder.find(bookUri)
                 val newReader =
                     BookReader
-                        .open(application, bookOpener, bookUri, from, player.playback.speed)
+                        .open(application, bookOpener, readableUri, from, player.playback.speed)
                         .getOrElse { failure ->
                             stopReading(failure)
                             return@launch

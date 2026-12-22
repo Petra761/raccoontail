@@ -64,6 +64,17 @@ Table book_file {
   Note: 'Cada archivo encontrado en una carpeta vigilada o abierto suelto. Un tomo puede tener varios archivos (idiomas o formatos), también en el MVP: se elige cuál leer la primera vez que se abre.'
 }
 
+Table previous_address {
+  document_uri text [pk, note: 'String. Dirección por la que se conoció el archivo: la que tenía antes de moverse o la que dio "Abrir EPUB"']
+  file_id integer [not null, ref: > book_file.id, note: 'Long. Se borra con el archivo']
+
+  Indexes {
+    file_id
+  }
+
+  Note: 'Otras direcciones de cada archivo. Un lector o una voz que ya lo tenían abierto solo conocen una de estas y siguen guardando su progreso en el mismo registro.'
+}
+
 // ---------------------------------------------------------------
 // Importación y revisión
 // ---------------------------------------------------------------

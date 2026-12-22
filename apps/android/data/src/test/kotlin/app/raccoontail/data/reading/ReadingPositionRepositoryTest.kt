@@ -224,6 +224,36 @@ class ReadingPositionRepositoryTest {
         }
     }
 
+    @Test
+    fun `un libro que se mudo guarda su posicion en el mismo archivo`() = runBlocking {
+        val fileId = insertMoved(from = BOOK_1, to = BOOK_2)
+
+        // El lector que ya estaba abierto solo conoce la dirección anterior.
+        repository.savePosition(BOOK_1, page(0.7))
+
+        assertEquals(page(0.7), repository.position(BOOK_2))
+        assertEquals(0.7, database.readingProgressDao().byFile(fileId)?.progression)
+    }
+
+    @Test
+    fun `la direccion actual manda sobre la anterior`() = runBlocking {
+        insertMoved(from = BOOK_1, to = BOOK_2)
+        // Otro libro ocupa ahora la dirección que dejó el primero.
+        database.bookFileDao().insert(fileRow(BOOK_1))
+
+        repository.savePosition(BOOK_1, page(0.1))
+        repository.savePosition(BOOK_2, page(0.2))
+
+        assertEquals(page(0.1), repository.position(BOOK_1))
+        assertEquals(page(0.2), repository.position(BOOK_2))
+    }
+
+    private suspend fun insertMoved(from: String, to: String): Long {
+        val fileId = database.bookFileDao().insert(fileRow(from))
+        database.bookFileDao().move(fileRow(from).copy(id = fileId), newUri = to)
+        return fileId
+    }
+
     private suspend fun savedProgress(bookUri: String) =
         database.bookFileDao().byUri(bookUri)?.let { database.readingProgressDao().byFile(it.id) }
 

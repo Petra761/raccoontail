@@ -29,7 +29,7 @@ apps/android/
 ├── core-domain/    núcleo en Kotlin puro
 ├── core-catalog/   catálogos en Kotlin puro
 ├── data/           base de datos, ajustes, portadas y apertura de los EPUB
-├── folders/        carpetas vigiladas
+├── folders/        carpetas vigiladas: permiso, revisión y huella
 ├── importing/      importación y cola de consultas
 ├── reader/         lector
 ├── voice/          voz en segundo plano
@@ -37,7 +37,7 @@ apps/android/
 └── gradle/         catálogo de versiones y wrapper de Gradle
 ```
 
-Los módulos sin código todavía están vacíos, pero ya declaran de quién dependen según el diagrama de [Arquitectura](../../docs/arquitectura.md#quién-usa-a-quién).
+`core-catalog` e `importing` todavía están vacíos, pero ya declaran de quién dependen según el diagrama de [Arquitectura](../../docs/arquitectura.md#quién-usa-a-quién).
 
 ## Cómo está armada la compilación
 
@@ -50,7 +50,7 @@ Los módulos sin código todavía están vacíos, pero ya declaran de quién dep
 | `raccoontail.android.library`     | `data`, `folders`, `importing`, `reader`, `voice` | Versiones de Android, Java 17, lint y formato         |
 | `raccoontail.android.application` | `app`                                             | Lo mismo, más la versión para la que se prueba la app |
 | `raccoontail.android.compose`     | `app` (y los módulos con pantallas)               | Activa Compose y agrega sus bibliotecas base          |
-| `raccoontail.android.hilt`        | `app`, `data`, `reader`, `voice`                  | Activa Hilt, que entrega a cada pieza lo que necesita |
+| `raccoontail.android.hilt`        | `app`, `data`, `folders`, `reader`, `voice`       | Activa Hilt, que entrega a cada pieza lo que necesita |
 
 - Las versiones de Android están en `build-logic/src/main/kotlin/AndroidSdk.kt`: mínima 34 (Android 14), objetivo 37 y compilación 37.2.
 - AGP 9 ya trae Kotlin incluido, por eso los módulos de Android no aplican el plugin `kotlin-android`.
@@ -64,10 +64,10 @@ Los módulos sin código todavía están vacíos, pero ya declaran de quién dep
 
 ## Logo animado
 
-`AnimatedLogo` (en `ui/components/`) es el indicador para las esperas de pantalla completa. Todavía no lo usa ninguna pantalla: llegará con la primera que tenga que esperar.
+`AnimatedLogo` (en `ui/components/`) es el indicador para las esperas de pantalla completa. Lo usa la pantalla principal durante la primera revisión de carpetas.
 
 - Con "Quitar animaciones" activado en el celular muestra el logo quieto, y cambia al momento si se modifica con la app abierta.
-- No espera por su cuenta: aparecer después de 1 segundo y quedarse al menos medio, como pide [Interfaz y navegación](../../docs/interfaz-y-navegacion.md#cargas-y-estados-vacíos), le toca a la pantalla que lo use.
+- No espera por su cuenta: aparecer después de 1 segundo y quedarse al menos medio, como pide [Interfaz y navegación](../../docs/interfaz-y-navegacion.md#cargas-y-estados-vacíos), le toca a la pantalla que lo use. En la principal lo hace `withoutFlicker`, en `MainUiState.kt`.
 - Los trazados de `res/values/logo_paths.xml` los genera el script de la marca y no se editan a mano: ver [Brand](../../docs/brand/README.md#en-la-app-de-android).
 
 ## Lector
@@ -78,13 +78,25 @@ El módulo `reader` abre los EPUB con [Readium](https://github.com/readium/kotli
 - `EpubPages` es el puente entre Compose y las páginas de Readium, que son un _fragment_ (una pieza de pantalla anterior a Compose). Por eso `MainActivity` es una `FragmentActivity`.
 - `ReaderViewModel` guarda la posición en cada cambio de página, con el repositorio del módulo `data`.
 
+## Carpetas
+
+El módulo `folders` encuentra los EPUB de las carpetas elegidas. Solo lee: la app no pide permiso de escritura. El diseño está en [Diseño de las carpetas del usuario](../../docs/superpowers/specs/2026-12-22-carpetas-del-usuario-design.md) y el método de la huella, en [Arquitectura](../../docs/arquitectura.md#huella).
+
+- `FolderChooser` agrega, quita y vuelve a elegir carpetas, y toma o suelta el permiso de cada una.
+- `FolderScanner` hace la revisión: `FolderReader` lista los archivos y `FileFingerprinter`, del módulo `data`, calcula la huella de los nuevos.
+- `FolderScans` decide cuándo se revisa. La revisión corre en `ScanWorker`, una tarea de WorkManager, para que siga aunque se cierre la app.
+- Qué archivo es nuevo y cuál se mudó lo decide `FolderFilesRepository`, en el módulo `data`.
+- Al abrir un libro, `BookFinder` (también en `data`) lo reconoce por su huella aunque llegue con otra dirección. El lector y la voz lo llaman antes de leer la posición guardada.
+- WorkManager no arranca solo: lo configura `RaccoonTailApplication`, para que Hilt pueda crear sus tareas. Por eso el manifiesto quita su inicio automático.
+- WorkManager agrega permisos normales a la app, que Android concede sin preguntar: saber si hay red, arrancar con el celular, mantenerlo despierto mientras trabaja y servicios en primer plano.
+
 ## Base de datos
 
 La colección se guarda con Room en `collection.db`, dentro de la zona privada de la app. El diagrama está en [coleccion.dbml](../../docs/diagramas/base-de-datos/coleccion.dbml) y el diseño, en [Diseño del núcleo y la base de datos](../../docs/superpowers/specs/2026-12-22-nucleo-y-base-de-datos-design.md).
 
 - Las tablas y consultas están en el paquete `database` del módulo `data`. Las demás partes no las usan directamente: pasan por un repositorio, como `SeriesRepository` o `ReadingPositionRepository`.
 - `data/schemas/` guarda cómo son las tablas en cada versión. Lo genera Room al compilar y se sube a git.
-- **Al cambiar una tabla:** subir `version` en `RaccoonTailDatabase`, escribir la migración y probar que conserva los datos. Sin migración, la app falla al abrir la base de datos.
+- **Al cambiar una tabla:** subir `version` en `RaccoonTailDatabase`, escribir la migración (Room genera sola las sencillas, como añadir una columna o una tabla) y probar en `MigrationTest` que conserva los datos. Sin migración, la app falla al abrir la base de datos.
 - `LegacyPositions` pasa a la base de datos las posiciones que guardaba la versión 0.1.0, una sola vez.
 
 ## Pruebas
@@ -94,4 +106,4 @@ La colección se guarda con Room en `collection.db`, dentro de la zona privada d
 ## Pendientes
 
 - `applicationId` es `app.raccoontail`. Cambiarlo más adelante obliga a reinstalar la app y se pierden sus datos, así que conviene confirmarlo antes de guardar datos reales.
-- Los botones "Abrir EPUB" y "Seguir leyendo" son provisionales, hasta que exista la biblioteca.
+- Los botones "Abrir EPUB" y "Seguir leyendo" y la lista de Revisión son provisionales, hasta que exista la biblioteca.

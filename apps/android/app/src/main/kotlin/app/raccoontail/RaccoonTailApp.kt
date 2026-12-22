@@ -1,8 +1,10 @@
 package app.raccoontail
 
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -10,10 +12,13 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.raccoontail.folders.FolderResultMessage
+import app.raccoontail.folders.FoldersScreen
+import app.raccoontail.folders.rememberFolderPicker
 import app.raccoontail.main.MainScreen
 import app.raccoontail.main.MainViewModel
 import app.raccoontail.main.rememberBookPicker
-import app.raccoontail.main.sampleMainUiState
+import app.raccoontail.navigation.FoldersRoute
 import app.raccoontail.navigation.MainRoute
 import app.raccoontail.navigation.ReaderRoute
 import app.raccoontail.navigation.ReviewRoute
@@ -70,9 +75,17 @@ fun RaccoonTailApp(
                     val pickBook =
                         rememberBookPicker { bookUri -> backStack.open(ReaderRoute(bookUri)) }
 
+                    val content by viewModel.content.collectAsStateWithLifecycle()
+                    val folderResult by viewModel.folderResult.collectAsStateWithLifecycle()
+                    val snackbar = remember { SnackbarHostState() }
+                    FolderResultMessage(folderResult, snackbar, viewModel::onFolderResultShown)
+
                     MainScreen(
-                        state = sampleMainUiState(),
+                        content = content,
                         lastBookTitle = lastBook?.title,
+                        snackbar = snackbar,
+                        onChooseFolderClick = rememberFolderPicker(viewModel::onFolderPicked),
+                        onFoldersClick = { backStack.open(FoldersRoute) },
                         onOpenBookClick = pickBook,
                         onLastBookClick = {
                             lastBook?.let { book -> backStack.open(ReaderRoute(book.uri)) }
@@ -92,8 +105,19 @@ fun RaccoonTailApp(
                         onBack = { backStack.goBack() }
                     )
                 }
-                entry<ReviewRoute> { ReviewScreen(onBack = { backStack.goBack() }) }
-                entry<SettingsRoute> { SettingsScreen(onBack = { backStack.goBack() }) }
+                entry<ReviewRoute> {
+                    ReviewScreen(
+                        onBack = { backStack.goBack() },
+                        onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) }
+                    )
+                }
+                entry<SettingsRoute> {
+                    SettingsScreen(
+                        onBack = { backStack.goBack() },
+                        onFoldersClick = { backStack.open(FoldersRoute) }
+                    )
+                }
+                entry<FoldersRoute> { FoldersScreen(onBack = { backStack.goBack() }) }
             }
     )
 }

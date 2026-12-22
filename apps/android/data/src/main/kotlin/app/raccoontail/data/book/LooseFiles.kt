@@ -18,11 +18,12 @@ import kotlinx.coroutines.withContext
 
 /**
  * Registra en la colección los libros que se abren sueltos, uno por uno. No tienen
- * carpeta vigilada ni huella: las pondrá la revisión de carpetas si los encuentra.
+ * carpeta vigilada: la pondrá la revisión de carpetas si los encuentra.
  */
 class LooseFiles @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val database: RaccoonTailDatabase,
+    private val fingerprinter: FileFingerprinter,
     private val clock: Clock
 ) {
     private val dao = database.bookFileDao()
@@ -36,13 +37,20 @@ class LooseFiles @Inject constructor(
     }
 
     /**
-     * Completa el nombre, el tamaño y la fecha del archivo con lo que diga Android. Va
-     * aparte porque responde la app que guarda el archivo, y puede tardar: una nube, por
-     * ejemplo. Lo que no conteste se queda como estaba.
+     * Completa el nombre, el tamaño y la fecha del archivo con lo que diga Android, y
+     * calcula su huella: así se le reconoce si se mueve a una carpeta. Va aparte porque
+     * responde la app que guarda el archivo, y puede tardar: una nube, por ejemplo. Lo que
+     * no conteste se queda como estaba.
      */
     suspend fun updateDetails(bookUri: String) {
-        val details = withContext(Dispatchers.IO) { queryDetails(bookUri.toUri()) } ?: return
-        dao.updateDetails(bookUri, details.name, details.sizeBytes, details.modifiedAt)
+        val details = withContext(Dispatchers.IO) { queryDetails(bookUri.toUri()) }
+        dao.updateLooseDetails(
+            documentUri = bookUri,
+            name = details?.name,
+            sizeBytes = details?.sizeBytes,
+            modifiedAt = details?.modifiedAt,
+            fingerprint = fingerprinter.fingerprint(bookUri)
+        )
     }
 
     private fun newFile(bookUri: String): BookFileEntity {

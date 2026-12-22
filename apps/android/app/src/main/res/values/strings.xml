@@ -4,6 +4,7 @@
 
   <!-- Común a varias pantallas -->
   <string name="action_back">Volver</string>
+  <string name="action_cancel">Cancelar</string>
 
   <!-- Pantalla principal -->
   <string name="main_search">Buscar</string>
@@ -19,19 +20,68 @@
   <!-- %1$d es el número de tomo; %2$s, el progreso ya con formato ("60 %"). -->
   <string name="main_volume_progress">Tomo %1$d · %2$s</string>
   <string name="main_shelf">Tu estante</string>
+  <string name="main_shelf_empty">Tus series aparecerán aquí cuando apruebes los libros nuevos.</string>
+  <string name="main_no_access_notice">No se puede leer la carpeta «%1$s»</string>
+  <string name="main_no_folders_title">Elige dónde guardas tus libros</string>
+  <string name="main_no_folders">RaccoonTail lee tus EPUB desde esa carpeta sin moverlos ni cambiarles el nombre.</string>
+  <string name="main_choose_folder">Elegir carpeta</string>
+  <string name="main_first_scan_title">Revisando «%1$s»</string>
+  <string name="main_first_scan">Puedes salir: sigue en segundo plano.</string>
+  <!-- %1$d son los ya revisados; %2$d, todos. -->
+  <plurals name="main_first_scan_count">
+    <item quantity="one">%1$d de %2$d libro</item>
+    <item quantity="other">%1$d de %2$d libros</item>
+  </plurals>
+  <string name="main_no_books_title">No encontramos EPUB en «%1$s»</string>
+  <string name="main_no_books_title_several">No encontramos EPUB en tus carpetas</string>
+  <string name="main_no_books">Por ahora RaccoonTail abre EPUB. PDF y CBZ llegan después.</string>
+  <string name="main_choose_other_folder">Elegir otra carpeta</string>
 
   <!-- Pantallas todavía vacías -->
   <string name="series_title">Ficha de serie</string>
   <string name="series_empty">Aquí aparecerán los tomos de la serie.</string>
-  <string name="review_title">Revisión</string>
-  <string name="review_empty">Aquí aparecerán los libros nuevos por aprobar.</string>
   <string name="search_title">Buscar</string>
   <string name="search_empty">Aquí podrás buscar en tu biblioteca.</string>
-  <string name="settings_title">Ajustes</string>
-  <string name="settings_empty">Aquí estarán las carpetas y los ajustes.</string>
 
-  <!-- Datos de ejemplo: se borran cuando exista la biblioteca real -->
-  <string name="sample_series_a">Serie de ejemplo A</string>
-  <string name="sample_series_b">Serie de ejemplo B</string>
-  <string name="sample_series_c">Serie de ejemplo C</string>
+  <!-- Revisión -->
+  <string name="review_title">Revisión</string>
+  <string name="review_empty_title">Todo revisado</string>
+  <string name="review_empty">Los libros nuevos de tus carpetas aparecerán aquí.</string>
+
+  <!-- Ajustes -->
+  <string name="settings_title">Ajustes</string>
+  <string name="settings_library">Biblioteca</string>
+  <string name="settings_no_folders">Agrega una carpeta para encontrar tus libros</string>
+  <plurals name="settings_folder_count">
+    <item quantity="one">%d carpeta</item>
+    <item quantity="other">%d carpetas</item>
+  </plurals>
+  <string name="settings_search_now">Buscar libros nuevos ahora</string>
+  <string name="settings_searching">Buscando…</string>
+  <string name="settings_nothing_new">No hay libros nuevos</string>
+  <string name="settings_search_failed">No se pudo buscar. Inténtalo otra vez.</string>
+  <plurals name="settings_new_books">
+    <item quantity="one">%d libro nuevo</item>
+    <item quantity="other">%d libros nuevos</item>
+  </plurals>
+
+  <!-- Carpetas -->
+  <string name="folders_title">Carpetas</string>
+  <string name="folders_add">Agregar carpeta</string>
+  <string name="folders_help">Android no deja elegir la carpeta de descargas entera, pero sí una carpeta dentro de ella.</string>
+  <plurals name="folders_books">
+    <item quantity="one">%d libro</item>
+    <item quantity="other">%d libros</item>
+  </plurals>
+  <!-- %1$s es "124 libros"; %2$s, la fecha: "hoy, 9:40". -->
+  <string name="folders_status">%1$s · revisada: %2$s</string>
+  <string name="folders_scanning">Revisando…</string>
+  <string name="folders_no_access">Sin acceso: la carpeta ya no está o Android retiró el permiso</string>
+  <string name="folders_choose_again">Volver a elegir</string>
+  <string name="folders_options">Opciones de «%1$s»</string>
+  <string name="folders_remove">Quitar</string>
+  <string name="folders_remove_title">¿Quitar «%1$s»?</string>
+  <string name="folders_remove_message">Sus libros quedarán como «archivo no encontrado» y conservarán su progreso. Los archivos siguen en la carpeta.</string>
+  <string name="folders_already_included">Esa carpeta ya está incluida en «%1$s»</string>
+  <string name="folders_no_permission">Android no deja leer esa carpeta. Elige otra.</string>
 </resources>

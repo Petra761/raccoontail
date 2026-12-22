@@ -220,10 +220,13 @@ erDiagram
 Reglas que el modelo refleja de documentos aprobados:
 
 - Un archivo no pertenece a ningún tomo hasta que el usuario lo aprueba en la revisión.
+- Un libro que no pertenece a una serie es una serie de un solo tomo **sin número**. Con número sería una serie de la que solo se tiene ese tomo.
+- Un archivo puede no tener carpeta ni huella (decidido por el usuario el 22-12-2026): son los que se abren sueltos con "Abrir EPUB". La revisión de carpetas calculará la huella que falta y unirá el archivo suelto con el de la carpeta, sin perder el progreso.
+- Quitar una serie borra sus tomos, pero sus archivos quedan registrados. Quitar una carpeta no borra archivos ni progreso.
 - El progreso se guarda **por archivo**, y el tomo muestra el del último archivo leído.
 - Un tomo puede tener varios archivos, por ejemplo el mismo tomo en español y en inglés. **El selector de archivo entra en el MVP** (decidido por el usuario, adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después). Al aprobar un archivo de un tomo que ya está en el estante, se une a ese tomo. Al abrir por primera vez un tomo con varios archivos, el usuario elige cuál leer, con el español marcado por defecto; después se abre el último leído. Los archivos ignorados y "Quitar de la biblioteca" se describen en [Interfaz y navegación](./interfaz-y-navegacion.md).
 - Un archivo no encontrado conserva su tomo, su progreso y sus marcadores.
-- El estado de lectura cambia solo y se puede cambiar a mano. `status_set_manually` evita que el cambio automático pise lo que eligió el usuario.
+- El estado de lectura cambia solo y se puede cambiar a mano. El cambio automático solo avanza, nunca retrocede (decisión 23 de [Interfaz y navegación](./interfaz-y-navegacion.md)); `status_set_manually` anota si el estado actual lo eligió el usuario.
 
 Qué series aparecen en "Continúa leyendo" (decidido por el usuario). No se guarda un estado por serie: se calcula a partir de sus tomos.
 
@@ -487,7 +490,6 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 - Falta medir cuánto tarda y cuánta batería gasta la revisión de carpetas con una colección grande. La revisión diaria solo mientras carga busca evitar el gasto.
 - Falta confirmar con un celular real que Android conserva el permiso duradero de las carpetas tras reiniciar y actualizar la app.
 - Room 3.0, que añade soporte web, está en versión de prueba desde marzo de 2026. No afecta al MVP.
-- Falta definir cómo se modelan los libros que no pertenecen a una serie. Propuesta: una serie de un solo tomo. Queda pendiente de [Biblioteca y estantes](./biblioteca-y-estantes.md).
 - AniList y MangaUpdates dan una portada por serie, no por tomo. Los tomos sin portada propia mostrarían la misma imagen. Decisión de Claude para el MVP: se acepta, porque la portada del EPUB va primero y casi siempre existe. Buscar portadas por tomo en otra fuente queda pendiente.
 - Siguen pendientes, heredados de [Biblioteca y estantes](./biblioteca-y-estantes.md), los límites de uso gratuito de AniList, MangaUpdates y Open Library.
 

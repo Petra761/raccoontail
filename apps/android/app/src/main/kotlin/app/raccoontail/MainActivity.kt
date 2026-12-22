@@ -11,11 +11,13 @@ import androidx.fragment.app.FragmentActivity
 import app.raccoontail.data.voice.VoiceContract
 import app.raccoontail.reader.discardRestoredPages
 import app.raccoontail.ui.theme.RaccoonTailTheme
+import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * Única actividad de la app: todas las pantallas son de Compose. Es una
  * FragmentActivity porque las páginas del lector de Readium son un fragment.
  */
+@AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     /** Se tocó la notificación de la voz: falta abrir el libro que lee. */
     private var openVoiceBook by mutableStateOf(false)

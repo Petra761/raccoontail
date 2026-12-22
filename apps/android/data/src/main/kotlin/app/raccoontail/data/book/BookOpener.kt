@@ -2,7 +2,9 @@ package app.raccoontail.data.book
 
 import android.content.Context
 import android.net.Uri
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.readium.r2.shared.publication.Publication
@@ -36,7 +38,7 @@ sealed interface OpenBookResult {
 }
 
 /** Abre archivos EPUB con Readium. */
-class BookOpener(private val context: Context) {
+class BookOpener @Inject constructor(@param:ApplicationContext private val context: Context) {
     suspend fun open(uri: Uri): OpenBookResult = withContext(Dispatchers.IO) {
         val url =
             uri.toAbsoluteUrl()

@@ -13,12 +13,16 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import app.raccoontail.data.book.BookOpener
+import app.raccoontail.data.book.toLocator
 import app.raccoontail.data.reading.ReadingPositionRepository
 import app.raccoontail.data.voice.VoiceContract
 import app.raccoontail.data.voice.VoiceSettingsRepository
 import app.raccoontail.data.voice.nextVoiceSpeed
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -37,7 +41,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.util.getOrElse
 
@@ -56,11 +59,18 @@ private val WAKE_LIMIT = 10.minutes
  *
  * El lector lo maneja a distancia, como la notificación: ver [VoiceContract].
  */
+@AndroidEntryPoint
 @OptIn(UnstableApi::class)
 class VoiceService : MediaSessionService() {
+    // Hilt las entrega al crear el servicio.
+    @Inject lateinit var positions: ReadingPositionRepository
+
+    @Inject lateinit var settings: VoiceSettingsRepository
+
+    @Inject lateinit var bookOpener: BookOpener
+
     private val scope = MainScope()
-    private lateinit var positions: ReadingPositionRepository
-    private lateinit var settings: VoiceSettingsRepository
+    private lateinit var positionSaver: VoicePositionSaver
     private lateinit var audioFocus: VoiceAudioFocus
     private lateinit var wakeLock: PowerManager.WakeLock
     private lateinit var player: VoicePlayer
@@ -74,8 +84,7 @@ class VoiceService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        positions = ReadingPositionRepository.create(this)
-        settings = VoiceSettingsRepository.create(this)
+        positionSaver = VoicePositionSaver(positions)
         audioFocus =
             VoiceAudioFocus(
                 context = this,
@@ -128,7 +137,7 @@ class VoiceService : MediaSessionService() {
 
                 val newReader =
                     BookReader
-                        .open(application, bookUri, from, player.playback.speed)
+                        .open(application, bookOpener, bookUri, from, player.playback.speed)
                         .getOrElse { failure ->
                             stopReading(failure)
                             return@launch
@@ -234,7 +243,7 @@ class VoiceService : MediaSessionService() {
         val sentence = reader?.currentSentence ?: return
         val bookUri = player.playback.bookUri ?: return
         withContext(NonCancellable) {
-            positions.savePosition(bookUri, sentence.toJSON().toString())
+            positionSaver.save(bookUri, sentence)
         }
     }
 
@@ -340,7 +349,3 @@ class VoiceService : MediaSessionService() {
         }
     }
 }
-
-/** Si el texto no se entiende, se lee desde el principio. */
-private fun String.toLocator(): Locator? =
-    runCatching { Locator.fromJSON(JSONObject(this)) }.getOrNull()

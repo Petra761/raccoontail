@@ -42,7 +42,7 @@ Los módulos sin código todavía están vacíos, pero ya declaran de quién dep
 ## Cómo está armada la compilación
 
 - **Catálogo de versiones** (`gradle/libs.versions.toml`): el único lugar donde se escriben versiones. Los módulos piden cada biblioteca por nombre, como `libs.androidx.compose.material3`.
-- **Plugins de convención** (`build-logic/src/main/kotlin/`): reglas comunes que cada módulo aplica con una línea. Hay cuatro:
+- **Plugins de convención** (`build-logic/src/main/kotlin/`): reglas comunes que cada módulo aplica con una línea. Hay cinco:
 
 | Plugin                            | Para qué módulos                                  | Qué configura                                         |
 | --------------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
@@ -50,6 +50,7 @@ Los módulos sin código todavía están vacíos, pero ya declaran de quién dep
 | `raccoontail.android.library`     | `data`, `folders`, `importing`, `reader`, `voice` | Versiones de Android, Java 17, lint y formato         |
 | `raccoontail.android.application` | `app`                                             | Lo mismo, más la versión para la que se prueba la app |
 | `raccoontail.android.compose`     | `app` (y los módulos con pantallas)               | Activa Compose y agrega sus bibliotecas base          |
+| `raccoontail.android.hilt`        | `app`, `data`, `reader`, `voice`                  | Activa Hilt, que entrega a cada pieza lo que necesita |
 
 - Las versiones de Android están en `build-logic/src/main/kotlin/AndroidSdk.kt`: mínima 34 (Android 14), objetivo 37 y compilación 37.2.
 - AGP 9 ya trae Kotlin incluido, por eso los módulos de Android no aplican el plugin `kotlin-android`.
@@ -77,6 +78,15 @@ El módulo `reader` abre los EPUB con [Readium](https://github.com/readium/kotli
 - `EpubPages` es el puente entre Compose y las páginas de Readium, que son un _fragment_ (una pieza de pantalla anterior a Compose). Por eso `MainActivity` es una `FragmentActivity`.
 - `ReaderViewModel` guarda la posición en cada cambio de página, con el repositorio del módulo `data`.
 
+## Base de datos
+
+La colección se guarda con Room en `collection.db`, dentro de la zona privada de la app. El diagrama está en [coleccion.dbml](../../docs/diagramas/base-de-datos/coleccion.dbml) y el diseño, en [Diseño del núcleo y la base de datos](../../docs/superpowers/specs/2026-12-22-nucleo-y-base-de-datos-design.md).
+
+- Las tablas y consultas están en el paquete `database` del módulo `data`. Las demás partes no las usan directamente: pasan por un repositorio, como `SeriesRepository` o `ReadingPositionRepository`.
+- `data/schemas/` guarda cómo son las tablas en cada versión. Lo genera Room al compilar y se sube a git.
+- **Al cambiar una tabla:** subir `version` en `RaccoonTailDatabase`, escribir la migración y probar que conserva los datos. Sin migración, la app falla al abrir la base de datos.
+- `LegacyPositions` pasa a la base de datos las posiciones que guardaba la versión 0.1.0, una sola vez.
+
 ## Pruebas
 
 `./gradlew test` las corre en la PC, sin celular. Las que necesitan algo de Android usan Robolectric, que lo imita; está fijado en Android 14 porque las versiones más nuevas piden Java 21.
@@ -84,5 +94,4 @@ El módulo `reader` abre los EPUB con [Readium](https://github.com/readium/kotli
 ## Pendientes
 
 - `applicationId` es `app.raccoontail`. Cambiarlo más adelante obliga a reinstalar la app y se pierden sus datos, así que conviene confirmarlo antes de guardar datos reales.
-- El lector guarda la posición en DataStore. En la sesión 4 pasa a Room, y con ella entra Hilt: hoy el repositorio se crea a mano.
 - Los botones "Abrir EPUB" y "Seguir leyendo" son provisionales, hasta que exista la biblioteca.

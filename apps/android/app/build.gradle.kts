@@ -3,6 +3,7 @@
 plugins {
     id("raccoontail.android.application")
     id("raccoontail.android.compose")
+    id("raccoontail.android.hilt")
     // Permite guardar la navegación al cerrar la app (las rutas se serializan).
     id("org.jetbrains.kotlin.plugin.serialization")
 }
@@ -30,6 +31,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)

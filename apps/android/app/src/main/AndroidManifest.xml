@@ -5,6 +5,7 @@
        docs/sincronizacion-y-respaldo.md. Qué datos entran se ajusta en la
        sesión de respaldo. -->
   <application
+    android:name=".RaccoonTailApplication"
     android:icon="@mipmap/ic_launcher"
     android:label="@string/app_name"
     android:roundIcon="@mipmap/ic_launcher"

@@ -1,0 +1,45 @@
+package app.raccoontail.data.di
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStore
+import androidx.room.Room
+import app.raccoontail.data.database.RaccoonTailDatabase
+import app.raccoontail.data.reading.LegacyReadingStorage
+import app.raccoontail.data.voice.VoiceSettingsStorage
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+import kotlin.time.Clock
+
+/** Le dice a Hilt cómo crear lo que no puede crear solo. */
+@Module
+@InstallIn(SingletonComponent::class)
+internal object DataModule {
+    /** Singleton: toda la app comparte una sola base de datos abierta. */
+    @Provides
+    @Singleton
+    fun database(@ApplicationContext context: Context): RaccoonTailDatabase =
+        Room.databaseBuilder(context, RaccoonTailDatabase::class.java, "collection.db").build()
+
+    @Provides
+    @LegacyReadingStorage
+    fun legacyReadingStorage(@ApplicationContext context: Context): DataStore<Preferences> =
+        context.legacyReadingDataStore
+
+    @Provides
+    @VoiceSettingsStorage
+    fun voiceSettingsStorage(@ApplicationContext context: Context): DataStore<Preferences> =
+        context.voiceDataStore
+
+    @Provides
+    fun clock(): Clock = Clock.System
+}
+
+// Fuera del módulo porque solo puede existir un DataStore por archivo.
+private val Context.legacyReadingDataStore by preferencesDataStore(name = "reading")
+private val Context.voiceDataStore by preferencesDataStore(name = "voice")

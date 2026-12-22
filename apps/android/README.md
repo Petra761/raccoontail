@@ -57,7 +57,7 @@ Los módulos sin código todavía están vacíos, pero ya declaran de quién dep
 
 ## Tema e icono
 
-- Los colores de `ui/theme/Color.kt` salen de [la paleta de marca](../../docs/brand/colors/palette.json). Los tonos intermedios que Material 3 necesita y la paleta no trae (fondo de la barra inferior, textos secundarios) son mezclas de esos colores.
+- Los colores de `ui/theme/Color.kt` salen de [la paleta de marca](../../docs/brand/colors/palette.json). Los tonos intermedios que Material 3 necesita y la paleta no trae (fondo de tarjetas, textos secundarios) son mezclas de esos colores.
 - La app no usa los colores dinámicos de Android 12+, para verse siempre con su marca.
 - Las capas del icono adaptable las genera el script de la marca: ver [Brand](../../docs/brand/README.md#icono-de-la-app-de-android).
 

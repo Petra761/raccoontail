@@ -36,7 +36,7 @@ private val TintaDarkColors =
         onPrimary = TintaDarkBackground,
         // En oscuro el lomo queda poco legible como texto sobre el fondo: el
         // texto destacado usa las tapas y el lomo pasa a ser fondo de
-        // indicadores (por ejemplo, la pestaña elegida de la barra inferior).
+        // avisos (por ejemplo, el de libros nuevos para revisar).
         secondary = TintaDarkCover,
         onSecondary = TintaDarkBackground,
         secondaryContainer = TintaDarkSpine,

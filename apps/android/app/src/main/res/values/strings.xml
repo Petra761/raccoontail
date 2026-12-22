@@ -2,13 +2,33 @@
 <resources>
   <string name="app_name" translatable="false">RaccoonTail</string>
 
-  <!-- Barra inferior -->
-  <string name="nav_home">Inicio</string>
-  <string name="nav_books">Libros</string>
-  <string name="nav_more">Más</string>
+  <!-- Común a varias pantallas -->
+  <string name="action_back">Volver</string>
 
-  <!-- Pantallas vacías del esqueleto -->
-  <string name="home_empty">Aquí aparecerá lo que estás leyendo.</string>
-  <string name="books_empty">Aquí aparecerán tus libros.</string>
-  <string name="more_empty">Aquí estarán las carpetas y los ajustes.</string>
+  <!-- Pantalla principal -->
+  <string name="main_search">Buscar</string>
+  <string name="main_settings">Ajustes</string>
+  <plurals name="main_review_notice">
+    <item quantity="one">%d libro nuevo para revisar</item>
+    <item quantity="other">%d libros nuevos para revisar</item>
+  </plurals>
+  <string name="main_continue_reading">Continúa leyendo</string>
+  <!-- %1$d es el número de tomo; %2$s, el progreso ya con formato ("60 %"). -->
+  <string name="main_volume_progress">Tomo %1$d · %2$s</string>
+  <string name="main_shelf">Tu estante</string>
+
+  <!-- Pantallas todavía vacías -->
+  <string name="series_title">Ficha de serie</string>
+  <string name="series_empty">Aquí aparecerán los tomos de la serie.</string>
+  <string name="review_title">Revisión</string>
+  <string name="review_empty">Aquí aparecerán los libros nuevos por aprobar.</string>
+  <string name="search_title">Buscar</string>
+  <string name="search_empty">Aquí podrás buscar en tu biblioteca.</string>
+  <string name="settings_title">Ajustes</string>
+  <string name="settings_empty">Aquí estarán las carpetas y los ajustes.</string>
+
+  <!-- Datos de ejemplo: se borran cuando exista la biblioteca real -->
+  <string name="sample_series_a">Serie de ejemplo A</string>
+  <string name="sample_series_b">Serie de ejemplo B</string>
+  <string name="sample_series_c">Serie de ejemplo C</string>
 </resources>

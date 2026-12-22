@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Colores del tema tinta (docs/brand/colors/palette.json) que Android
+       necesita antes de que arranque Compose: fondo de la ventana e icono. -->
+  <color name="tinta_background">#E6ECF4</color>
+  <color name="tinta_dark_background">#141A26</color>
+  <color name="ic_launcher_background">#8DB8F5</color>
+</resources>

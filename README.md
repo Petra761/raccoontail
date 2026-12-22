@@ -1,7 +1,9 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/brand/repo/hero-tinta-dark-1280x640.png" />
-    <img src="./docs/brand/repo/hero-tinta-1280x640.png" alt="RaccoonTail" width="640" />
+    <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="./docs/brand/repo/hero-tinta-dark-1280x640.png" />
+    <source media="(prefers-reduced-motion: reduce)" srcset="./docs/brand/repo/hero-tinta-1280x640.png" />
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/brand/repo/hero-tinta-dark-animated.svg" />
+    <img src="./docs/brand/repo/hero-tinta-animated.svg" alt="RaccoonTail" width="640" />
   </picture>
 
   <p><strong>Lector de libros digitales con lectura en voz alta, pensado para light novels.</strong></p>

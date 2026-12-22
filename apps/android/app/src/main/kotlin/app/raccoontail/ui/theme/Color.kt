@@ -1,0 +1,34 @@
+package app.raccoontail.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Colores de marca del tema tinta, tal como están en
+// docs/brand/colors/palette.json.
+
+internal val TintaBackground = Color(0xFFE6ECF4)
+internal val TintaCover = Color(0xFF3E5C8E)
+internal val TintaSpine = Color(0xFF2C4470)
+internal val TintaInk = Color(0xFF2B2F3E)
+
+internal val TintaDarkBackground = Color(0xFF141A26)
+internal val TintaDarkCover = Color(0xFF5B8DEB)
+internal val TintaDarkSpine = Color(0xFF3A66C2)
+internal val TintaDarkInk = Color(0xFF2B3350)
+
+/** Crema de las páginas del logo; igual en claro y en oscuro. */
+internal val Paper = Color(0xFFF7F2EA)
+
+/** Páginas traseras del logo; igual en claro y en oscuro. */
+internal val PageBack = Color(0xFFE3D3BE)
+
+// Tonos intermedios que la paleta no trae y Material 3 necesita (tarjetas,
+// textos secundarios). Salen de mezclar los colores de marca.
+
+internal val TintaSurfaceContainer = Color(0xFFDAE2EE)
+internal val TintaSecondaryContainer = Color(0xFFC5D3EA)
+internal val TintaOnSurfaceVariant = Color(0xFF4A5164)
+internal val TintaOutline = Color(0xFF767D90)
+
+internal val TintaDarkSurfaceContainer = Color(0xFF1D2433)
+internal val TintaDarkOnSurfaceVariant = Color(0xFFB4BCCF)
+internal val TintaDarkOutline = Color(0xFF8A93A8)

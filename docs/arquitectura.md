@@ -51,20 +51,18 @@ Datos aportados por el usuario:
 13. Las pruebas siguen el modelo de **muchas pruebas rápidas abajo y pocas arriba**, más una lista corta de pruebas a mano en el celular (opción A).
 14. Las pantallas se hacen con **Jetpack Compose** y el lector se apoya en **Readium** (confirmadas las dos propuestas de [Plataforma](./plataforma.md)).
 15. Si la voz suena y el usuario pasa páginas, **la voz no se mueve** y aparece un botón "leer desde aquí". Si se abre otro libro, la voz sigue con el suyo hasta que el usuario la detenga.
-16. **El selector de archivo de un tomo entra en el MVP**: un tomo en español y en inglés es un solo tomo, y al abrirlo se elige cuál leer, con el español por defecto. Adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después del MVP.
+16. **El selector de archivo de un tomo entra en el MVP**: un tomo en español y en inglés es un solo tomo, y al abrirlo se elige cuál leer, con el español por defecto. Adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después del MVP. Precisado el 21-12-2026 en [Interfaz y navegación](./interfaz-y-navegacion.md): se pregunta solo la primera vez; después se abre el último archivo leído.
 17. Un libro aprobado sin conexión se consulta igual cuando vuelve internet, y el resultado llega como **sugerencia** que el usuario acepta o descarta. Nada aprobado cambia sin su permiso.
 18. En "Continúa leyendo", al terminar un tomo **la tarjeta avanza al siguiente** si el usuario lo tiene. Si no lo tiene, la serie sale y vuelve sola cuando se importe.
 19. Nada de lo propuesto se descarta: el MVP solo define qué llega primero.
+20. **Versión mínima: Android 14** (nivel 34), la del celular del usuario. Se puede bajar si algún día se publica en Google Play (confirmado por el usuario el 20-12-2026, en la sesión del esqueleto).
+21. El código Kotlin se formatea y revisa con **ktlint**, a través de Spotless, con el estilo de Android Studio. Además corre Android Lint (decidido por el usuario el 20-12-2026).
 
 Decisiones de construcción tomadas por Claude, sin objeción del usuario (otras más pequeñas están marcadas como "decisión de Claude" en su sección):
 
 - Los nombres dentro del código van en **inglés**; la documentación sigue en español.
 - Las consultas por internet se hacen con **Ktor**, que también sirve en Kotlin Multiplatform.
 - Las piezas se conectan con **Hilt**, solo en los módulos de Android. El núcleo recibe sus piezas de forma simple, sin Hilt.
-
-Propuesta pendiente de la revisión del usuario:
-
-- **Versión mínima: Android 14** (nivel 34), la del celular del usuario. Se puede bajar si algún día se publica en Google Play.
 
 ## Conceptos en lenguaje llano
 
@@ -112,12 +110,12 @@ raccoontail/
 | ------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- | ----------- |
 | `core-domain`       | Núcleo      | Modelos de la colección (serie, tomo, archivo, estado), sus reglas y la deducción de obra y tomo a partir de las pistas | Kotlin puro |
 | `core-catalog`      | Catálogos   | Consultas a AniList, MangaUpdates y Open Library, cada una como pieza intercambiable                                    | Kotlin puro |
-| `data`              | Datos       | Base de datos Room, ajustes en DataStore y portadas guardadas                                                           | Android     |
+| `data`              | Datos       | Base de datos Room, ajustes en DataStore, portadas guardadas y apertura de los EPUB                                     | Android     |
 | `folders`           | Carpetas    | Acceso a las carpetas elegidas, revisión, huella y detección de archivos movidos o borrados                             | Android     |
 | `importing`         | Importación | Convierte archivos nuevos en propuestas para la lista de revisión y ejecuta la cola de consultas                        | Android     |
 | `reader`            | Lector      | Muestra el libro con Readium, guarda posición y marcadores                                                              | Android     |
 | `voice`             | Voz         | Servicio de lectura en voz alta en segundo plano                                                                        | Android     |
-| `app`               | Pantallas   | Inicio, Libros, Más, revisión, búsqueda y ajustes; navegación y unión de todas las piezas                               | Android     |
+| `app`               | Pantallas   | Pantalla principal, ficha de serie, revisión, búsqueda y ajustes; navegación y unión de todas las piezas                | Android     |
 
 Las pantallas de biblioteca, revisión y ajustes viven dentro de `app`, cada una en su propio paquete. Si alguna crece mucho, puede pasar a su propio módulo más adelante.
 
@@ -223,7 +221,7 @@ Reglas que el modelo refleja de documentos aprobados:
 
 - Un archivo no pertenece a ningún tomo hasta que el usuario lo aprueba en la revisión.
 - El progreso se guarda **por archivo**, y el tomo muestra el del último archivo leído.
-- Un tomo puede tener varios archivos, por ejemplo el mismo tomo en español y en inglés. **El selector de archivo entra en el MVP** (decidido por el usuario, adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después). Al aprobar un archivo de un tomo que ya está en el estante, se une a ese tomo. Al abrir un tomo con varios archivos, el usuario elige cuál leer, con el español marcado por defecto.
+- Un tomo puede tener varios archivos, por ejemplo el mismo tomo en español y en inglés. **El selector de archivo entra en el MVP** (decidido por el usuario, adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después). Al aprobar un archivo de un tomo que ya está en el estante, se une a ese tomo. Al abrir por primera vez un tomo con varios archivos, el usuario elige cuál leer, con el español marcado por defecto; después se abre el último leído. Los archivos ignorados y "Quitar de la biblioteca" se describen en [Interfaz y navegación](./interfaz-y-navegacion.md).
 - Un archivo no encontrado conserva su tomo, su progreso y sus marcadores.
 - El estado de lectura cambia solo y se puede cambiar a mano. `status_set_manually` evita que el cambio automático pise lo que eligió el usuario.
 
@@ -462,7 +460,7 @@ Las herramientas concretas de prueba se eligen al planificar la construcción.
 | Sin internet             | Todo salvo consultas nuevas; cola automática y respuestas guardadas                                                            |
 | Pruebas                  | Núcleo, catálogos y base de datos en CI; pantallas en local; lista manual en el celular                                        |
 | Varios archivos por tomo | Selector al abrir el tomo, con el español por defecto (adelantado al MVP)                                                      |
-| Versión mínima           | Android 14 (propuesta)                                                                                                         |
+| Versión mínima           | Android 14                                                                                                                     |
 
 Llega después, sin descartarse:
 
@@ -484,13 +482,12 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 
 ## Pendientes y datos sin verificar
 
-- La voz de Readium en segundo plano está documentada desde la versión 3, pero falta comprobarla en el celular del usuario, con la pantalla apagada durante mucho tiempo y con sus EPUB de fans. No se encontró un ejemplo completo de Readium conectado al servicio de fondo: es una prueba temprana al construir.
+- La voz en segundo plano ya se probó en el celular del usuario con uno de sus EPUB de fans: leyó un capítulo entero con la pantalla apagada, hizo pausa durante una llamada y respondió a los controles de la notificación.
 - Falta confirmar si la voz de Readium funciona igual con PDF. Si no, el PDF de la versión 2 necesitará su propia extracción de texto.
 - Falta medir cuánto tarda y cuánta batería gasta la revisión de carpetas con una colección grande. La revisión diaria solo mientras carga busca evitar el gasto.
 - Falta confirmar con un celular real que Android conserva el permiso duradero de las carpetas tras reiniciar y actualizar la app.
 - Room 3.0, que añade soporte web, está en versión de prueba desde marzo de 2026. No afecta al MVP.
 - Falta definir cómo se modelan los libros que no pertenecen a una serie. Propuesta: una serie de un solo tomo. Queda pendiente de [Biblioteca y estantes](./biblioteca-y-estantes.md).
-- Falta confirmar la versión mínima de Android (propuesta: Android 14).
 - AniList y MangaUpdates dan una portada por serie, no por tomo. Los tomos sin portada propia mostrarían la misma imagen. Decisión de Claude para el MVP: se acepta, porque la portada del EPUB va primero y casi siempre existe. Buscar portadas por tomo en otra fuente queda pendiente.
 - Siguen pendientes, heredados de [Biblioteca y estantes](./biblioteca-y-estantes.md), los límites de uso gratuito de AniList, MangaUpdates y Open Library.
 

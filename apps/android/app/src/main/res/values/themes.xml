@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Tema de la ventana mientras carga Compose. Los colores de las pantallas
+       están en ui/theme/Color.kt. Sin barra de título: Compose dibuja todo. -->
+  <style name="Theme.RaccoonTail" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/tinta_background</item>
+  </style>
+</resources>

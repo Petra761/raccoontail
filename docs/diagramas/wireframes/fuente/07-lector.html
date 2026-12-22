@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Lector</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      @page {
+        size: 800px 1240px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <h1>Lector (V21 a V25)</h1>
+      <div class="grid" style="--cols: 3">
+        <div>
+          <p class="cap">V21 Lector con controles</p>
+          <div class="ph">
+            <div class="tb"><i class="n">1</i><i class="ti ti-arrow-left"></i><span style="flex: 1">Tomo 2 · Cap. 3</span><i class="n">2</i><i class="ti ti-bookmark"></i><i class="n">3</i><i class="ti ti-dots-vertical"></i></div>
+            <div class="tx">
+              <div class="ln"></div><div class="ln"></div><div class="ln" style="width: 80%"></div><div class="ln"></div><div class="ln"></div><div class="ln" style="width: 60%"></div>
+              <div class="mu" style="text-align: center; margin-top: 40px"><i class="n">4</i> Centro: muestra u oculta los controles</div>
+              <div class="rw mu"><span>‹ borde</span><span>borde ›</span></div>
+            </div>
+            <div class="bb">
+              <div class="rw mu"><span><i class="n">5</i> Cap. 3 de 12</span><span>45 %</span></div>
+              <div class="bar" style="margin-top: 0"><span style="width: 45%"></span></div>
+              <div class="ic">
+                <div><span><i class="n">6</i></span><i class="ti ti-list"></i>Índice</div>
+                <div><span><i class="n">7</i></span><i class="ti ti-typography"></i>Apariencia</div>
+                <div><span><i class="n">8</i></span><i class="ti ti-headphones"></i>Escuchar</div>
+              </div>
+            </div>
+          </div>
+          <p class="sub">Sin controles, solo el texto a pantalla completa. Tres puntos: Cambiar archivo e Identificar libro.</p>
+        </div>
+
+        <div>
+          <p class="cap">V23 Apariencia</p>
+          <div class="ph">
+            <div class="tx">
+              <div class="ln"></div><div class="ln"></div><div class="ln" style="width: 75%"></div><div class="ln"></div>
+              <div class="mu" style="text-align: center">El texto cambia en vivo detrás</div>
+            </div>
+            <div class="sheetup">
+              <div class="grab"></div>
+              <div style="font-weight: 600; font-size: 12px"><i class="n">7</i> Apariencia</div>
+              <div class="rw"><span>Letra</span><span><span class="chip on">Serif</span> <span class="chip">Sans</span> <span class="chip">Legible</span></span></div>
+              <div class="rw"><span>Tamaño</span><span><span class="chip">A−</span> 18 <span class="chip">A+</span></span></div>
+              <div class="rw"><span>Interlineado</span><span><span class="chip">−</span> <span class="chip">+</span></span></div>
+              <div class="rw"><span>Márgenes</span><span><span class="chip">−</span> <span class="chip">+</span></span></div>
+              <div class="rw"><span>Fondo</span><span><span class="chip on">Claro</span> <span class="chip">Oscuro</span> <span class="chip">Tinta</span></span></div>
+              <div class="rw"><span>Pasar páginas</span><span><span class="chip on">Paginado</span> <span class="chip">Cascada</span></span></div>
+            </div>
+          </div>
+          <p class="sub">Media pantalla, para ver el efecto mientras se ajusta.</p>
+        </div>
+
+        <div>
+          <p class="cap">V22 Índice y marcadores</p>
+          <div class="ph">
+            <div class="tb"><i class="ti ti-x"></i><span style="flex: 1">Tomo 2</span></div>
+            <div class="row" style="gap: 14px; padding: 6px 10px; border-bottom: 1px solid var(--border)">
+              <span style="font-weight: 600; border-bottom: 2px solid var(--text)"><i class="n">6</i> Capítulos</span><span class="mu">Marcadores (3)</span>
+            </div>
+            <div style="padding: 4px 10px; display: flex; flex-direction: column">
+              <div class="li"><span>Ilustraciones</span><span class="mu">1 %</span></div>
+              <div class="li"><span>Prólogo</span><span class="mu">4 %</span></div>
+              <div class="li"><span>Cap. 1</span><span class="mu">8 %</span></div>
+              <div class="li"><span>Cap. 2</span><span class="mu">22 %</span></div>
+              <div class="li" style="font-weight: 600"><span>Cap. 3 · estás aquí</span><span>45 %</span></div>
+              <div class="li"><span>Cap. 4</span><span class="mu">52 %</span></div>
+              <div class="li"><span>Epílogo</span><span class="mu">96 %</span></div>
+            </div>
+          </div>
+          <p class="sub">Cada marcador muestra el capítulo y el inicio de la frase.</p>
+        </div>
+
+        <div>
+          <p class="cap">V24 Visor de ilustración</p>
+          <div class="ph" style="background: #111111; border-color: #111111">
+            <div class="rw" style="padding: 10px; color: #ffffff"><i class="ti ti-x" style="font-size: 16px"></i><span style="font-size: 10px">2 de 8</span></div>
+            <div style="flex: 1; margin: 10px; border: 1px dashed #ffffff; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #ffffff; text-align: center; padding: 8px">
+              <span><i class="n">9</i> Ilustración a color, sin alterar sus colores</span>
+            </div>
+            <div style="color: #ffffff; text-align: center; padding: 10px; font-size: 10px; line-height: 1.5">Dos dedos: zoom · Doble toque: ampliar · Deslizar: siguiente ilustración</div>
+          </div>
+          <p class="sub">Fondo negro sin importar el tema elegido.</p>
+        </div>
+
+        <div>
+          <p class="cap">V25 Fin del tomo</p>
+          <div class="ph">
+            <div class="ctr">
+              <div style="font-size: 13px; font-weight: 600"><i class="n">10</i> Terminaste el tomo 2</div>
+              <div class="cv" style="width: 64px; height: 90px"></div>
+              <div>Sigue: tomo 3</div>
+              <div class="b bp big" style="width: 80%">Empezar tomo 3</div>
+              <div class="b big" style="width: 80%">Volver a la biblioteca</div>
+              <div class="mu" style="max-width: 180px; line-height: 1.5; margin-top: 8px">Sin el tomo 3: "Aún no tienes el tomo 3" y solo Volver a la biblioteca.</div>
+            </div>
+          </div>
+          <p class="sub">El momento en que el estante cumple su objetivo.</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

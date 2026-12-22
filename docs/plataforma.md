@@ -81,7 +81,7 @@ Propuestas sobre cómo se construye, a confirmar al planificar:
 
 - Las pantallas se hacen con **Jetpack Compose**, la forma actual que recomienda Google para apps nativas de Android.
 - La app se instala directamente en el celular del usuario. Publicarla en Google Play queda para después.
-- La versión mínima de Android se fija según el celular del usuario (ver pendientes).
+- La versión mínima de Android se fija según el celular del usuario: Android 14, decidido en [Arquitectura](./arquitectura.md).
 
 ## La versión web
 
@@ -121,6 +121,5 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 
 - Falta confirmar qué tan madura está la lectura en voz alta de Readium para Android, con resaltado de la frase y en segundo plano.
 - Falta confirmar que Readium abre bien los EPUB de fans del usuario.
-- Falta saber qué versión de Android tiene el celular del usuario para fijar la versión mínima.
 - Falta comprobar cómo se detectan archivos nuevos en las carpetas elegidas sin gastar batería.
 - Falta decidir si las tablets Android tendrán un diseño propio.

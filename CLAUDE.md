@@ -8,7 +8,7 @@ Lector de libros digitales con lectura en voz alta, pensado para light novels. E
 
 - `apps/`: un entregable por carpeta (`android/` es el MVP; `web/`, `landing/` y `api/` llegan después).
 - `docs/`: documentación, diagramas y el kit de marca en `docs/brand/`.
-- `docs/diagramas/`: una subcarpeta por tipo de diagrama: `base-de-datos/` (DBML) y, cuando se hagan, `secuencia/`, `casos-de-uso/` y `despliegue/`. Cada subcarpeta se crea con su primer diagrama.
+- `docs/diagramas/`: una subcarpeta por tipo de diagrama: `base-de-datos/` (DBML), `wireframes/` (PNG generados desde HTML con su `build.sh`) y, cuando se hagan, `secuencia/`, `casos-de-uso/` y `despliegue/`. Cada subcarpeta se crea con su primer diagrama.
 - `tmp/`: temporales para el usuario, fuera de git.
 - `.claude/skills/`: skills oficiales de Android y Gradle instaladas para este proyecto (`skills-lock.json` permite restaurarlas con `npx skills install`).
 
@@ -30,7 +30,7 @@ Proyecto de una sola persona.
 
 ## CI
 
-Un solo workflow, que corre solo en el PR de `develop` a `master`: formato, lint, build y pruebas. Detecta qué partes cambiaron en un job inicial y salta el resto con `if`. Se crea cuando exista `apps/android/`.
+Un solo workflow, que corre solo en el PR de `develop` a `master`: formato, lint, build y pruebas. Detecta qué partes cambiaron en un job inicial y salta el resto con `if`. Está en `.github/workflows/ci.yml`; al agregar una parte nueva (web, API), se le suma su job y su regla de detección.
 
 ## Código
 
@@ -42,6 +42,7 @@ Un solo workflow, que corre solo en el PR de `develop` a `master`: formato, lint
 
 - Markdown y JSON usan Prettier con la configuración de `.prettierrc` (el editor del usuario formatea al guardar). Después de crear o editar uno de esos archivos, pasar `npx prettier@3 --write <archivo>` para que guardar no genere cambios.
 - `.prettierignore` deja fuera las skills de terceros, los archivos que genera el script de la marca y `apps/`.
+- Kotlin usa ktlint (estilo de Android Studio, reglas en `.editorconfig`) a través de Spotless. Después de crear o editar código Kotlin o scripts `.gradle.kts`, pasar `./gradlew spotlessApply` desde `apps/android/`. No cubre `settings.gradle.kts` ni `build.gradle.kts` de la raíz de `apps/android/`: esos se formatean a mano con el mismo estilo. Antes de dar un cambio por terminado, `./gradlew build` debe pasar: incluye Android Lint con los avisos tratados como errores.
 
 ## Licencias
 

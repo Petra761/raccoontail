@@ -1,0 +1,19 @@
+package app.raccoontail.navigation
+
+import androidx.navigation3.runtime.NavKey
+
+// El historial es la lista de pantallas abiertas: la última es la que se ve.
+// Navegar es agregar una al final y volver atrás es quitarla.
+
+/** Abre [route] encima. Si ya es la que se ve (doble toque), no hace nada. */
+fun MutableList<NavKey>.open(route: NavKey) {
+    if (lastOrNull() != route) add(route)
+}
+
+/**
+ * Cierra la pantalla de encima. La principal nunca se quita: Navigation 3 falla
+ * si el historial queda vacío. Salir de la app desde ella lo resuelve Android.
+ */
+fun MutableList<NavKey>.goBack() {
+    if (size > 1) removeAt(lastIndex)
+}

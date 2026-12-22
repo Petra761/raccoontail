@@ -1,0 +1,88 @@
+# Android
+
+Fecha de redacción: 21-12-2026
+
+App nativa de Android de RaccoonTail, en Kotlin con Jetpack Compose. Las decisiones de cómo se organiza están en [Arquitectura](../../docs/arquitectura.md).
+
+## Requisitos
+
+- JDK 17. Si no está, Gradle lo descarga solo.
+- Android SDK con la plataforma 37.2 (`android sdk install platforms/android-37.2`). Compose 1.13 pide compilar contra 37.1 o posterior.
+- La variable `ANDROID_HOME` apuntando al SDK, o un `local.properties` con `sdk.dir`.
+
+## Comandos
+
+Desde esta carpeta:
+
+| Comando                   | Qué hace                                                 |
+| ------------------------- | -------------------------------------------------------- |
+| `./gradlew build`         | Compila todo, pasa Android Lint y ejecuta las pruebas    |
+| `./gradlew spotlessApply` | Da formato al código Kotlin y a los scripts de Gradle    |
+| `./gradlew spotlessCheck` | Solo revisa el formato, sin cambiar nada (lo usa el CI)  |
+| `./gradlew installDebug`  | Instala la versión de depuración en el celular conectado |
+
+## Estructura
+
+```text
+apps/android/
+├── app/            pantallas, navegación y unión de todo (paquete app.raccoontail)
+├── core-domain/    núcleo en Kotlin puro
+├── core-catalog/   catálogos en Kotlin puro
+├── data/           base de datos, ajustes, portadas y apertura de los EPUB
+├── folders/        carpetas vigiladas
+├── importing/      importación y cola de consultas
+├── reader/         lector
+├── voice/          voz en segundo plano
+├── build-logic/    plugins de convención
+└── gradle/         catálogo de versiones y wrapper de Gradle
+```
+
+Los módulos sin código todavía están vacíos, pero ya declaran de quién dependen según el diagrama de [Arquitectura](../../docs/arquitectura.md#quién-usa-a-quién).
+
+## Cómo está armada la compilación
+
+- **Catálogo de versiones** (`gradle/libs.versions.toml`): el único lugar donde se escriben versiones. Los módulos piden cada biblioteca por nombre, como `libs.androidx.compose.material3`.
+- **Plugins de convención** (`build-logic/src/main/kotlin/`): reglas comunes que cada módulo aplica con una línea. Hay cuatro:
+
+| Plugin                            | Para qué módulos                                  | Qué configura                                         |
+| --------------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
+| `raccoontail.jvm.library`         | `core-domain`, `core-catalog`                     | Kotlin puro, Java 17, Android Lint y formato          |
+| `raccoontail.android.library`     | `data`, `folders`, `importing`, `reader`, `voice` | Versiones de Android, Java 17, lint y formato         |
+| `raccoontail.android.application` | `app`                                             | Lo mismo, más la versión para la que se prueba la app |
+| `raccoontail.android.compose`     | `app` (y los módulos con pantallas)               | Activa Compose y agrega sus bibliotecas base          |
+
+- Las versiones de Android están en `build-logic/src/main/kotlin/AndroidSdk.kt`: mínima 34 (Android 14), objetivo 37 y compilación 37.2.
+- AGP 9 ya trae Kotlin incluido, por eso los módulos de Android no aplican el plugin `kotlin-android`.
+- El proyecto raíz no aplica Spotless: con la caché de configuración de Gradle, su tarea hacía fallar a ktlint de forma intermitente. `build-logic/` se da formato a sí mismo y la raíz solo engancha esas tareas. Por eso `settings.gradle.kts` y `build.gradle.kts` de la raíz no se revisan solos.
+
+## Tema e icono
+
+- Los colores de `ui/theme/Color.kt` salen de [la paleta de marca](../../docs/brand/colors/palette.json). Los tonos intermedios que Material 3 necesita y la paleta no trae (fondo de tarjetas, textos secundarios) son mezclas de esos colores.
+- La app no usa los colores dinámicos de Android 12+, para verse siempre con su marca.
+- Las capas del icono adaptable las genera el script de la marca: ver [Brand](../../docs/brand/README.md#icono-de-la-app-de-android).
+
+## Logo animado
+
+`AnimatedLogo` (en `ui/components/`) es el indicador para las esperas de pantalla completa. Todavía no lo usa ninguna pantalla: llegará con la primera que tenga que esperar.
+
+- Con "Quitar animaciones" activado en el celular muestra el logo quieto, y cambia al momento si se modifica con la app abierta.
+- No espera por su cuenta: aparecer después de 1 segundo y quedarse al menos medio, como pide [Interfaz y navegación](../../docs/interfaz-y-navegacion.md#cargas-y-estados-vacíos), le toca a la pantalla que lo use.
+- Los trazados de `res/values/logo_paths.xml` los genera el script de la marca y no se editan a mano: ver [Brand](../../docs/brand/README.md#en-la-app-de-android).
+
+## Lector
+
+El módulo `reader` abre los EPUB con [Readium](https://github.com/readium/kotlin-toolkit) 3.4.0. El diseño está en [Diseño del lector EPUB mínimo](../../docs/superpowers/specs/2026-12-21-lector-epub-minimo-design.md).
+
+- `BookOpener` abre el archivo y calcula sus posiciones en segundo plano.
+- `EpubPages` es el puente entre Compose y las páginas de Readium, que son un _fragment_ (una pieza de pantalla anterior a Compose). Por eso `MainActivity` es una `FragmentActivity`.
+- `ReaderViewModel` guarda la posición en cada cambio de página, con el repositorio del módulo `data`.
+
+## Pruebas
+
+`./gradlew test` las corre en la PC, sin celular. Las que necesitan algo de Android usan Robolectric, que lo imita; está fijado en Android 14 porque las versiones más nuevas piden Java 21.
+
+## Pendientes
+
+- `applicationId` es `app.raccoontail`. Cambiarlo más adelante obliga a reinstalar la app y se pierden sus datos, así que conviene confirmarlo antes de guardar datos reales.
+- El lector guarda la posición en DataStore. En la sesión 4 pasa a Room, y con ella entra Hilt: hoy el repositorio se crea a mano.
+- Los botones "Abrir EPUB" y "Seguir leyendo" son provisionales, hasta que exista la biblioteca.

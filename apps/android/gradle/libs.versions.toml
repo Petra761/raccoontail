@@ -1,0 +1,76 @@
+# Catálogo de versiones: el único lugar donde se escribe la versión de cada
+# herramienta y biblioteca. Los build.gradle.kts las piden por nombre (libs.xxx).
+
+[versions]
+androidGradlePlugin = "9.5.3"
+kotlin = "2.5.0"
+spotless = "8.12.0"
+ktlint = "1.8.0"
+
+androidxCore = "1.20.0"
+androidxActivity = "1.13.1"
+androidxLifecycle = "2.11.1"
+androidxComposeBom = "2026.12.00"
+androidxNavigation3 = "1.2.2"
+androidxDatastore = "1.3.0"
+androidxFragment = "1.9.2"
+kotlinxSerialization = "1.13.0"
+kotlinxCoroutines = "1.11.0"
+readium = "3.4.0"
+media3 = "1.11.2"
+desugarJdkLibs = "2.1.5"
+jsoup = "1.24.1"
+
+junit = "4.13.2"
+robolectric = "4.18.1"
+
+[libraries]
+androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidxActivity" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "androidxLifecycle" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidxLifecycle" }
+androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "androidxLifecycle" }
+
+# Compose: el BOM fija juntas las versiones de todas sus piezas.
+androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "androidxComposeBom" }
+androidx-compose-ui = { module = "androidx.compose.ui:ui" }
+androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
+androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
+androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
+androidx-compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
+
+androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "androidxNavigation3" }
+androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "androidxNavigation3" }
+androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "androidxDatastore" }
+androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "androidxFragment" }
+kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
+
+# Readium: abre los libros (shared y streamer) y los muestra (navigator).
+readium-shared = { module = "org.readium.kotlin-toolkit:readium-shared", version.ref = "readium" }
+readium-streamer = { module = "org.readium.kotlin-toolkit:readium-streamer", version.ref = "readium" }
+readium-navigator = { module = "org.readium.kotlin-toolkit:readium-navigator", version.ref = "readium" }
+# Recorre el libro frase a frase y se las pasa al motor de voz.
+readium-navigator-media-tts = { module = "org.readium.kotlin-toolkit:readium-navigator-media-tts", version.ref = "readium" }
+# Reproducción en segundo plano: servicio, notificación y control desde el lector.
+media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
+# Lee el HTML de los capítulos. Readium ya la trae y la usa por dentro.
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+# Funciones nuevas de Java para Android antiguos. Readium exige activarlo.
+desugar-jdk-libs = { module = "com.android.tools:desugar_jdk_libs", version.ref = "desugarJdkLibs" }
+
+junit = { module = "junit:junit", version.ref = "junit" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
+# Imita Android en la PC, para probar sin celular.
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+
+# Plugins de Gradle que usan los plugins de convención de build-logic/.
+android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "androidGradlePlugin" }
+kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+kotlin-composeGradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
+kotlin-serializationGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
+spotless-gradlePlugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }
+
+
+[plugins]
+# Solo build-logic/ lo aplica directamente; los módulos lo reciben por raccoontail.kotlin.style.
+spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }

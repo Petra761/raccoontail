@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Versión oscura: se usa cuando el celular está en modo oscuro. -->
+  <style name="Theme.RaccoonTail" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/tinta_dark_background</item>
+  </style>
+</resources>

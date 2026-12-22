@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="reader_back">Volver</string>
+
+  <!-- Notas y saltos. %1$s es el avance ya con formato ("12 %"). -->
+  <string name="reader_note">Nota</string>
+  <string name="reader_note_close">Cerrar la nota</string>
+  <string name="reader_note_go">Ir a la nota en el libro</string>
+  <string name="reader_return">Volver a donde estabas · %1$s</string>
+
+  <!-- Índice -->
+  <string name="reader_toc">Índice</string>
+  <string name="reader_toc_close">Cerrar el índice</string>
+  <string name="reader_toc_current">%1$s · estás aquí</string>
+  <string name="reader_toc_empty">Este libro no trae índice.</string>
+
+  <!-- El libro no se pudo abrir -->
+  <string name="reader_error_unreadable">No se pudo leer el archivo. Puede que se haya movido o borrado. Vuelve a elegirlo.</string>
+  <string name="reader_error_unsupported">Este archivo no es un EPUB o está dañado.</string>
+  <string name="reader_error_protected">Este libro tiene protección anticopia (DRM) y no se puede abrir aquí.</string>
+
+  <!-- Voz. %1$s: velocidad ("1,25"), capítulo o idioma, según el texto. -->
+  <string name="reader_voice_listen">Escuchar</string>
+  <string name="reader_voice_play">Seguir leyendo en voz alta</string>
+  <string name="reader_voice_pause">Pausar la voz</string>
+  <string name="reader_voice_stop">Detener la voz</string>
+  <string name="reader_voice_speed">Velocidad %1$s×</string>
+  <string name="reader_voice_loading">Preparando la voz…</string>
+  <string name="reader_voice_reading">Leyendo en voz alta</string>
+  <string name="reader_voice_chapter">Leyendo: %1$s</string>
+  <string name="reader_voice_from_here">Leer desde aquí</string>
+  <string name="reader_voice_go">Ir a la voz</string>
+
+  <!-- La voz no puede leer -->
+  <string name="reader_voice_missing_title">Falta la voz en %1$s</string>
+  <string name="reader_voice_missing_text">Este libro está en %1$s y tu celular no tiene esa voz instalada.</string>
+  <string name="reader_voice_install">Instalar voz</string>
+  <string name="reader_voice_failed_title">No se puede leer en voz alta</string>
+  <string name="reader_voice_failed_text">La voz del celular falló. Vuelve a intentarlo.</string>
+  <string name="reader_voice_no_text">No hay texto que leer desde esta página.</string>
+  <string name="reader_voice_retry">Reintentar</string>
+  <string name="reader_voice_close">Cerrar</string>
+</resources>

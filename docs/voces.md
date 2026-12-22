@@ -151,7 +151,7 @@ Reglas elegidas por el usuario en las pruebas con Supertonic:
 | Virgulilla            | "Fufu~"                | Se quita (propuesta de la ronda 3, sin evaluar) |
 | Honoríficos y nombres | "Yanami-san", "Ryuuji" | Tal cual por ahora (sin evaluar)                |
 
-Propuesta para el MVP: probar la regla del tartamudeo con la voz de Google. Si mejora, entra al MVP porque es barata. Si no, la preparación llega con el primer proveedor nuevo.
+Decisión del 22-12-2026: el MVP lee el texto **tal cual viene escrito**, sin ninguna regla. La preparación del texto, tartamudeo incluido, se retoma en la sesión de voces orgánicas.
 
 Para la sesión de voces orgánicas quedan: evaluar la ronda 3, un diccionario de pronunciación para nombres, honoríficos y onomatopeyas, y si el diálogo y la narración deben sonar distinto.
 
@@ -163,19 +163,19 @@ Para la sesión de voces orgánicas quedan: evaluar la ronda 3, un diccionario d
 | Pieza del motor       | Intercambiable, mediante el contrato de motor de Readium                         |
 | Idioma                | Del EPUB, o del archivo elegido en el tomo, o del celular                        |
 | Controles             | Leer, pausar, velocidad, resaltado de la frase, notificación y "leer desde aquí" |
-| Preparación del texto | Solo la regla del tartamudeo, si la prueba con Google la justifica               |
+| Preparación del texto | Ninguna: se lee tal cual viene escrito                                           |
 | General               | Sin internet y con la pantalla apagada                                           |
 
 Llega después, sin descartarse:
 
-| Función                                           | Cuándo                        | Razón                                                        |
-| ------------------------------------------------- | ----------------------------- | ------------------------------------------------------------ |
-| Supertonic 3 dentro de la app, con la voz 1       | Primer proveedor tras el MVP  | Fue la más natural en la prueba; falta medirla en el celular |
-| Elegir voz y proveedor desde la app               | Con el primer proveedor nuevo | Antes solo hay una voz que elegir                            |
-| Más proveedores gratuitos (Kokoro, Piper y otros) | Después                       | Se suman según calidad y licencia                            |
-| Servicios en línea                                | Sin fecha                     | Exigen internet y sus condiciones gratuitas son inciertas    |
-| Diccionario de pronunciación y más reglas         | Sesión de voces orgánicas     | Necesita evaluar la ronda 3 y más pruebas                    |
-| Saltar de capítulo y temporizador para dormir     | Después del MVP               | Útiles, pero no impiden escuchar                             |
+| Función                                                        | Cuándo                        | Razón                                                        |
+| -------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------ |
+| Supertonic 3 dentro de la app, con la voz 1                    | Primer proveedor tras el MVP  | Fue la más natural en la prueba; falta medirla en el celular |
+| Elegir voz y proveedor desde la app                            | Con el primer proveedor nuevo | Antes solo hay una voz que elegir                            |
+| Más proveedores gratuitos (Kokoro, Piper y otros)              | Después                       | Se suman según calidad y licencia                            |
+| Servicios en línea                                             | Sin fecha                     | Exigen internet y sus condiciones gratuitas son inciertas    |
+| Reglas de preparación del texto y diccionario de pronunciación | Sesión de voces orgánicas     | Necesita evaluar la ronda 3 y más pruebas                    |
+| Saltar de capítulo y temporizador para dormir                  | Después del MVP               | Útiles, pero no impiden escuchar                             |
 
 ## Temas que quedan fuera de este documento
 
@@ -189,7 +189,6 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 
 ## Pendientes y datos sin verificar
 
-- Falta escuchar la voz de Google con los mismos textos de prueba y comprobar si la regla del tartamudeo la mejora.
 - Falta medir en el celular del usuario la velocidad y el gasto de batería de cada opción, sobre todo de Supertonic.
 - Falta leer las restricciones concretas de la licencia OpenRAIL-M de Supertonic 3 y la ficha de cada voz de Piper que se quiera usar.
 - Falta revisar las condiciones de uso de la voz de Google.
@@ -197,7 +196,6 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 - Falta un ejemplo completo de un motor externo conectado a Readium; es una prueba temprana al sumar el primer proveedor.
 - Una reseña de mayo de 2026 reportó que Supertonic en Android a veces se comía palabras en frases cortas. La versión 3 dice haberlo corregido, pero no se pudo verificar en el celular.
 - La cuota gratuita de Gemini viene de reportes de usuarios, no de documentación oficial.
-- Sigue pendiente, heredado de [Arquitectura](./arquitectura.md), comprobar la voz de Readium en segundo plano durante mucho tiempo con la pantalla apagada.
 
 Fuentes consultadas el 20-12-2026:
 

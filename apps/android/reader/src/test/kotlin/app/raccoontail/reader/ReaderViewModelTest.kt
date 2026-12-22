@@ -2,26 +2,30 @@ package app.raccoontail.reader
 
 import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.writeTestEpub
 import app.raccoontail.data.reading.ReadingPositionRepository
 import java.io.File
+import kotlin.coroutines.ContinuationInterceptor
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
-import org.junit.After
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
-import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -40,6 +44,9 @@ class ReaderViewModelTest {
 
     private val voice = FakeVoiceControl()
 
+    /** Lectores que abrió la prueba, para cerrarlos al terminar. */
+    private val openedReaders = mutableListOf<ReaderViewModel>()
+
     private val bookUri by lazy {
         Uri.fromFile(File(folder.root, "libro.epub").also(::writeTestEpub)).toString()
     }
@@ -50,14 +57,8 @@ class ReaderViewModelTest {
         )
     }
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
-
-    @After
-    fun tearDown() = Dispatchers.resetMain()
-
     @Test
-    fun `al saltar se puede volver a la pagina anterior`() = runBlocking {
+    fun `al saltar se puede volver a la pagina anterior`() = readerTest {
         val viewModel = openBook()
         viewModel.onPageChanged(page("cap1.xhtml", 0.5))
 
@@ -68,7 +69,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `tras varios saltos seguidos se vuelve a la pagina de lectura`() = runBlocking {
+    fun `tras varios saltos seguidos se vuelve a la pagina de lectura`() = readerTest {
         val viewModel = openBook()
         viewModel.onPageChanged(page("cap1.xhtml", 0.5))
         viewModel.onJump()
@@ -81,7 +82,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `el boton de volver se quita al seguir leyendo en el sitio nuevo`() = runBlocking {
+    fun `el boton de volver se quita al seguir leyendo en el sitio nuevo`() = readerTest {
         val viewModel = openBook()
         viewModel.onPageChanged(page("cap1.xhtml", 0.5))
         viewModel.onJump()
@@ -96,7 +97,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `la pagina para volver sigue ahi al reabrir el libro`() = runBlocking {
+    fun `la pagina para volver sigue ahi al reabrir el libro`() = readerTest {
         val viewModel = openBook()
         viewModel.onPageChanged(page("cap1.xhtml", 0.5))
         viewModel.onJump()
@@ -107,7 +108,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `tocar una nota la muestra sin moverse de la pagina`() = runBlocking {
+    fun `tocar una nota la muestra sin moverse de la pagina`() = readerTest {
         val viewModel = openBook()
         viewModel.onPageChanged(page("cap1.xhtml", 0.5))
 
@@ -120,7 +121,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `mientras hay voz la pagina visible no se guarda y al apagarla si`() = runBlocking {
+    fun `mientras hay voz la pagina visible no se guarda y al apagarla si`() = readerTest {
         val viewModel = openBook()
         positions.savePosition(bookUri, "posición de la voz")
         viewModel.voiceReads(page("cap1.xhtml", 0.2))
@@ -135,7 +136,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `al hojear las paginas dejan de seguir a la voz hasta volver a ella`() = runBlocking {
+    fun `al hojear las paginas dejan de seguir a la voz hasta volver a ella`() = readerTest {
         val viewModel = openBook()
         viewModel.voiceReads(page("cap1.xhtml", 0.2))
         assertEquals(true, viewModel.reading().followingVoice)
@@ -148,7 +149,7 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `saltar con la voz sonando no la mueve ni ofrece el otro boton de volver`() = runBlocking {
+    fun `saltar con la voz sonando no la mueve ni ofrece el otro boton de volver`() = readerTest {
         val viewModel = openBook()
         viewModel.onPageChanged(page("cap1.xhtml", 0.2))
         viewModel.voiceReads(page("cap1.xhtml", 0.2))
@@ -161,16 +162,18 @@ class ReaderViewModelTest {
     }
 
     @Test
-    fun `la voz de otro libro no aparece en este`() = runBlocking {
+    fun `la voz de otro libro no aparece en este`() = readerTest {
         val viewModel = openBook()
 
         voice.reads("content://otro", page("cap1.xhtml", 0.2))
+        // Deja que el lector reciba el aviso antes de comprobar que lo ignora.
+        yield()
 
         assertNull(viewModel.reading().voice)
     }
 
     @Test
-    fun `leer desde aqui lleva la voz a la pagina y vuelve a seguirla`() = runBlocking {
+    fun `leer desde aqui lleva la voz a la pagina y vuelve a seguirla`() = readerTest {
         val viewModel = openBook()
         viewModel.voiceReads(page("cap1.xhtml", 0.2))
         viewModel.onBrowsed()
@@ -181,6 +184,21 @@ class ReaderViewModelTest {
         assertEquals(true, viewModel.reading().followingVoice)
     }
 
+    /**
+     * Ejecuta la prueba y el lector en un mismo hilo, como en la app, donde todo pasa por el
+     * hilo principal. En hilos distintos, uno puede pisar lo que acaba de guardar el otro.
+     */
+    private fun readerTest(test: suspend CoroutineScope.() -> Unit) = runBlocking {
+        Dispatchers.setMain(coroutineContext[ContinuationInterceptor] as CoroutineDispatcher)
+        try {
+            test()
+        } finally {
+            // Espera a que acaben de guardar: aún necesitan el hilo principal.
+            openedReaders.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
+            Dispatchers.resetMain()
+        }
+    }
+
     /** Pone la voz en [sentence] y espera a que el lector se entere. */
     private suspend fun ReaderViewModel.voiceReads(sentence: Locator) {
         voice.reads(bookUri, sentence)
@@ -189,7 +207,10 @@ class ReaderViewModelTest {
 
     private suspend fun openBook(): ReaderViewModel {
         val opener = BookOpener(RuntimeEnvironment.getApplication())
-        return ReaderViewModel(bookUri, opener, positions, voice).also { it.reading() }
+        val viewModel = ReaderViewModel(bookUri, opener, positions, voice)
+        openedReaders += viewModel
+        viewModel.reading()
+        return viewModel
     }
 
     /** Espera a que el libro esté abierto y devuelve lo que muestra la pantalla. */

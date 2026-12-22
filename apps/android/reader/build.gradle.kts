@@ -2,12 +2,36 @@
 
 plugins {
     id("raccoontail.android.library")
+    id("raccoontail.android.compose")
 }
 
 android {
     namespace = "app.raccoontail.reader"
+    // Readium pide activarlo en todos los módulos que lo usan.
+    compileOptions {
+        isCoreLibraryDesugaringEnabled = true
+    }
+    // Las pruebas con Robolectric leen los recursos de la app.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
     implementation(project(":data"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.readium.shared)
+    implementation(libs.readium.streamer)
+    implementation(libs.readium.navigator)
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
 }

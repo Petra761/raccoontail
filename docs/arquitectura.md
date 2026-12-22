@@ -482,7 +482,7 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 
 ## Pendientes y datos sin verificar
 
-- La voz en segundo plano ya se probó en el celular del usuario con uno de sus EPUB de fans: siguió leyendo unos 30 segundos con la pantalla apagada, y los controles de la notificación respondieron. Falta comprobarla durante un capítulo entero y durante una llamada.
+- La voz en segundo plano ya se probó en el celular del usuario con uno de sus EPUB de fans: leyó un capítulo entero con la pantalla apagada, hizo pausa durante una llamada y respondió a los controles de la notificación.
 - Falta confirmar si la voz de Readium funciona igual con PDF. Si no, el PDF de la versión 2 necesitará su propia extracción de texto.
 - Falta medir cuánto tarda y cuánta batería gasta la revisión de carpetas con una colección grande. La revisión diaria solo mientras carga busca evitar el gasto.
 - Falta confirmar con un celular real que Android conserva el permiso duradero de las carpetas tras reiniciar y actualizar la app.

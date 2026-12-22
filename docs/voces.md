@@ -196,7 +196,6 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 - Falta un ejemplo completo de un motor externo conectado a Readium; es una prueba temprana al sumar el primer proveedor.
 - Una reseña de mayo de 2026 reportó que Supertonic en Android a veces se comía palabras en frases cortas. La versión 3 dice haberlo corregido, pero no se pudo verificar en el celular.
 - La cuota gratuita de Gemini viene de reportes de usuarios, no de documentación oficial.
-- Sigue pendiente, heredado de [Arquitectura](./arquitectura.md), comprobar la voz en segundo plano durante un capítulo entero con la pantalla apagada.
 
 Fuentes consultadas el 20-12-2026:
 

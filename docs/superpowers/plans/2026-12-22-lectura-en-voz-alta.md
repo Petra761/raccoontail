@@ -52,4 +52,4 @@ Fecha de redacción: 22-12-2026
 
 ### 6. Cierre
 
-- [ ] Revisión con `android-permissions-security` y `android-intent-security`, `./gradlew build`, prueba en el celular, documentos y `CHANGELOG.md`.
+- [x] Revisión con `android-permissions-security` y `android-intent-security`, `./gradlew build`, prueba en el celular, documentos y `CHANGELOG.md`.

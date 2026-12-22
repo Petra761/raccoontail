@@ -4,7 +4,7 @@ Fecha de redacción: 20-12-2026
 
 Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones usan [semver](https://semver.org/lang/es/).
 
-## Sin publicar
+## 0.1.0 - 22-12-2026
 
 ### Agregado
 

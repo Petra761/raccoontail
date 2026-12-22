@@ -55,6 +55,22 @@ class ReadingPositionRepositoryTest {
         }
     }
 
+    @Test
+    fun `la pagina para volver se guarda aparte y se puede borrar`() = runTest {
+        withRepository { repository ->
+            repository.savePosition("content://libro-1", "notas")
+            repository.saveReturnPosition("content://libro-1", "capítulo 1")
+
+            assertEquals("notas", repository.position("content://libro-1"))
+            assertEquals("capítulo 1", repository.returnPosition("content://libro-1"))
+
+            repository.saveReturnPosition("content://libro-1", null)
+
+            assertNull(repository.returnPosition("content://libro-1"))
+            assertEquals("notas", repository.position("content://libro-1"))
+        }
+    }
+
     /** Abre el almacenamiento, ejecuta [block] y lo cierra, como hace la app. */
     private suspend fun TestScope.withRepository(
         block: suspend (ReadingPositionRepository) -> Unit

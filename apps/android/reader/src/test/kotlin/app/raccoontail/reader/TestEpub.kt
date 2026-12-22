@@ -26,10 +26,12 @@ private const val PACKAGE = """<?xml version="1.0"?>
     <item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
     <item id="cap1" href="cap1.xhtml" media-type="application/xhtml+xml"/>
     <item id="cap2" href="cap2.xhtml" media-type="application/xhtml+xml"/>
+    <item id="notas" href="notas.xhtml" media-type="application/xhtml+xml"/>
   </manifest>
   <spine>
     <itemref idref="cap1"/>
     <itemref idref="cap2"/>
+    <itemref idref="notas"/>
   </spine>
 </package>"""
 
@@ -46,10 +48,24 @@ private const val NAV = """<?xml version="1.0"?>
   </body>
 </html>"""
 
+/** Notas al final, armadas como en los EPUB de fans: cada una enlaza a su llamada. */
+private const val NOTES = """<?xml version="1.0"?>
+<html xmlns="http://www.w3.org/1999/xhtml">
+  <head><title>Notas</title></head>
+  <body>
+    <h2 id="titulo">Notas</h2>
+    <div><p><a href="cap1.xhtml#rf1" id="nt1"><sup>[1]</sup> Nota del traductor.</a></p></div>
+    <ol>
+      <li id="nt2"><p>Segunda nota.</p><p>Con dos párrafos. <a href="cap1.xhtml#rf2">↩</a></p></li>
+    </ol>
+  </body>
+</html>"""
+
 private fun chapter(title: String) = """<?xml version="1.0"?>
 <html xmlns="http://www.w3.org/1999/xhtml">
   <head><title>$title</title></head>
-  <body><h1>$title</h1><p>Había una vez un mapache.</p></body>
+  <body><h1>$title</h1><p>Había una vez un mapache<a href="notas.xhtml#nt1" id="rf1">1</a>
+  con cola<a href="notas.xhtml#nt2" id="rf2">2</a>.</p></body>
 </html>"""
 
 /** Escribe en [file] un EPUB válido de dos capítulos. */
@@ -72,7 +88,8 @@ internal fun writeTestEpub(file: File) {
                 "content.opf" to PACKAGE,
                 "nav.xhtml" to NAV,
                 "cap1.xhtml" to chapter("Capítulo 1"),
-                "cap2.xhtml" to chapter("Capítulo 2")
+                "cap2.xhtml" to chapter("Capítulo 2"),
+                "notas.xhtml" to NOTES
             )
         files.forEach { (name, content) ->
             zip.putNextEntry(ZipEntry(name))

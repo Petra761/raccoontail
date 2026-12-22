@@ -35,6 +35,24 @@ class ReadingPositionRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { preferences -> preferences[positionKey(bookUri)] = locatorJson }
     }
 
+    /**
+     * Página en la que se estaba antes de saltar a otra parte de [bookUri], o `null`
+     * si no hay ningún salto que deshacer.
+     */
+    suspend fun returnPosition(bookUri: String): String? =
+        dataStore.data.first()[returnPositionKey(bookUri)]
+
+    /** Guarda la página a la que volver. Con `null` la olvida. */
+    suspend fun saveReturnPosition(bookUri: String, locatorJson: String?) {
+        dataStore.edit { preferences ->
+            if (locatorJson == null) {
+                preferences.remove(returnPositionKey(bookUri))
+            } else {
+                preferences[returnPositionKey(bookUri)] = locatorJson
+            }
+        }
+    }
+
     suspend fun saveLastBook(book: LastBook) {
         dataStore.edit { preferences ->
             preferences[LAST_BOOK_URI] = book.uri
@@ -47,6 +65,9 @@ class ReadingPositionRepository(private val dataStore: DataStore<Preferences>) {
         private val LAST_BOOK_TITLE = stringPreferencesKey("last_book_title")
 
         private fun positionKey(bookUri: String) = stringPreferencesKey("position:$bookUri")
+
+        private fun returnPositionKey(bookUri: String) =
+            stringPreferencesKey("return_position:$bookUri")
 
         /** Repositorio con el almacenamiento real de la app. */
         fun create(context: Context) =

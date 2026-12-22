@@ -28,7 +28,7 @@ class BookOpenerTest {
         val result = open(file) as OpenBookResult.Opened
 
         assertEquals("Libro de prueba", result.publication.metadata.title)
-        assertEquals(2, result.publication.readingOrder.size)
+        assertEquals(3, result.publication.readingOrder.size)
         assertEquals(
             listOf("Capítulo 1", "Capítulo 2"),
             result.publication.tableOfContentsEntries().map { it.title }

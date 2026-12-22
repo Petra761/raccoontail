@@ -35,6 +35,9 @@ Termina cuando el usuario lee un EPUB de fans real sin errores y, al reabrirlo, 
 - **Controles:** el centro muestra u oculta Atrás, el título, el porcentaje e Índice. Apariencia, Escuchar y marcadores no aparecen hasta que funcionen.
 - **Índice:** pantalla completa con los capítulos; marca el actual. Si el libro no trae índice, lo dice.
 
+- **Notas** (añadido el 21-12-2026, tras probarlo el usuario): tocar el número de una nota la abre en un panel, sin salir de la página. Los EPUB de fans no suelen marcar sus notas: se reconocen porque enlazan de vuelta al número que las llamó y van después de él.
+- **Volver tras un salto** (añadido el 21-12-2026): los demás enlaces y el índice saltan sin preguntar, y aparece "Volver a donde estabas". Se quita al usarlo o después de cinco páginas. Se guarda, así que sigue ahí al reabrir el libro. Se descartó preguntar antes de cada salto: molesta en cada nota y no ayuda si se acepta por error.
+
 ## Cómo se reparte
 
 - `data`: guarda la posición de cada archivo y el último libro abierto, en DataStore. La posición es el texto JSON del `Locator` de Readium. En la sesión 4 pasa a Room.
@@ -49,7 +52,7 @@ Un archivo dañado o que no es EPUB, uno protegido con DRM y uno que ya no se pu
 
 ## Pruebas
 
-- Automáticas, en la PC: posición guardada, orden y capítulo actual del índice, y apertura de un EPUB pequeño creado por la propia prueba, además de un archivo que no es EPUB.
+- Automáticas, en la PC: posición guardada, orden y capítulo actual del índice, notas, volver tras un salto y apertura de un EPUB pequeño creado por la propia prueba, además de un archivo que no es EPUB.
 - A mano, en el celular: el EPUB de fans del usuario, que no entra al repositorio.
 
 ## Fuera de alcance

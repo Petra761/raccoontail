@@ -2,6 +2,12 @@
 <resources>
   <string name="reader_back">Volver</string>
 
+  <!-- Notas y saltos. %1$s es el avance ya con formato ("12 %"). -->
+  <string name="reader_note">Nota</string>
+  <string name="reader_note_close">Cerrar la nota</string>
+  <string name="reader_note_go">Ir a la nota en el libro</string>
+  <string name="reader_return">Volver a donde estabas · %1$s</string>
+
   <!-- Índice -->
   <string name="reader_toc">Índice</string>
   <string name="reader_toc_close">Cerrar el índice</string>

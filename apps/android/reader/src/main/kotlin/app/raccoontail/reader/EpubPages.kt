@@ -21,15 +21,19 @@ import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import org.jsoup.Jsoup
+import org.readium.r2.navigator.HyperlinkNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.navigator.util.DirectionalNavigationAdapter
 import org.readium.r2.shared.ExperimentalReadiumApi
+import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.util.AbsoluteUrl
+import org.readium.r2.shared.util.Url
 
 private const val FRAGMENT_TAG = "epub-pages"
 
@@ -37,8 +41,14 @@ private const val FRAGMENT_TAG = "epub-pages"
 internal class EpubPagesController {
     internal var fragment: EpubNavigatorFragment? by mutableStateOf(null)
 
-    fun goTo(entry: TocEntry) {
-        fragment?.go(entry.link, animated = false)
+    fun goTo(link: Link) {
+        fragment?.go(link, animated = false)
+    }
+
+    fun goTo(url: Url) = goTo(Link(href = url))
+
+    fun goTo(locator: Locator) {
+        fragment?.go(locator, animated = false)
     }
 }
 
@@ -55,12 +65,14 @@ internal fun EpubPages(
     activity: FragmentActivity,
     onPageChanged: (Locator) -> Unit,
     onCenterTap: () -> Unit,
+    onLinkTap: (link: Link, footnote: String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val fragmentManager = activity.supportFragmentManager
     val containerId = remember { View.generateViewId() }
     val currentOnPageChanged by rememberUpdatedState(onPageChanged)
     val currentOnCenterTap by rememberUpdatedState(onCenterTap)
+    val currentOnLinkTap by rememberUpdatedState(onLinkTap)
 
     // Hueco en la pantalla donde se coloca el fragment.
     AndroidView(
@@ -73,7 +85,8 @@ internal fun EpubPages(
         fragmentManager.fragmentFactory =
             EpubNavigatorFactory(publication).createFragmentFactory(
                 initialLocator = initialLocator,
-                listener = ExternalLinkOpener(activity)
+                listener =
+                    LinkListener(activity) { link, footnote -> currentOnLinkTap(link, footnote) }
             )
         fragmentManager.commitNow(allowStateLoss = true) {
             replace(containerId, EpubNavigatorFragment::class.java, null, FRAGMENT_TAG)
@@ -131,9 +144,25 @@ fun FragmentActivity.discardRestoredPages(createActivity: () -> Unit) {
     }
 }
 
-/** Abre en el navegador los enlaces del libro que llevan a internet. */
-private class ExternalLinkOpener(private val activity: FragmentActivity) :
-    EpubNavigatorFragment.Listener {
+/** Decide qué pasa al tocar un enlace del libro. */
+@OptIn(ExperimentalReadiumApi::class)
+private class LinkListener(
+    private val activity: FragmentActivity,
+    private val onInternalLink: (link: Link, footnote: String?) -> Unit
+) : EpubNavigatorFragment.Listener {
+    /** Enlaces a otra parte del libro. */
+    @ExperimentalReadiumApi
+    override fun shouldFollowInternalLink(
+        link: Link,
+        context: HyperlinkNavigator.LinkContext?
+    ): Boolean {
+        val footnote = (context as? HyperlinkNavigator.FootnoteContext)?.noteContent
+        onInternalLink(link, footnote?.let { html -> Jsoup.parse(html).text() })
+        // Readium no se mueve por su cuenta: lo decide la pantalla del lector.
+        return false
+    }
+
+    /** Enlaces a internet: se abren en el navegador. */
     @ExperimentalReadiumApi
     override fun onExternalLinkActivated(url: AbsoluteUrl) {
         val uri: Uri = url.toString().toUri()

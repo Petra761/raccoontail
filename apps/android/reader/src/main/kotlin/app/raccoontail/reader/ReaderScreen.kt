@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
+import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 
 /** Lector (V21). [bookUri] es la dirección del archivo que dio Android al elegirlo. */
@@ -65,21 +68,24 @@ fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
             is ReaderUiState.Failed -> OpenBookFailed(state.error, onBack)
 
             is ReaderUiState.Reading ->
-                Book(state, onPageChanged = viewModel::onPageChanged, onBack = onBack)
+                Book(state = state, viewModel = viewModel, onBack = onBack)
         }
     }
 }
 
 /** El libro abierto: páginas, controles que aparecen encima e índice. */
 @Composable
-private fun Book(
-    state: ReaderUiState.Reading,
-    onPageChanged: (Locator) -> Unit,
-    onBack: () -> Unit
-) {
+private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBack: () -> Unit) {
     var controlsVisible by rememberSaveable { mutableStateOf(false) }
     var tocVisible by rememberSaveable { mutableStateOf(false) }
     val pagesController = remember { EpubPagesController() }
+    val scope = rememberCoroutineScope()
+
+    // Salta a otra parte del libro, recordando la página actual para poder volver.
+    fun jumpTo(link: Link) {
+        viewModel.onJump()
+        pagesController.goTo(link)
+    }
 
     // MainActivity es una FragmentActivity: el lector de Readium la necesita.
     val activity = LocalActivity.current as FragmentActivity
@@ -91,8 +97,14 @@ private fun Book(
             initialLocator = state.locator,
             controller = pagesController,
             activity = activity,
-            onPageChanged = onPageChanged,
+            onPageChanged = viewModel::onPageChanged,
             onCenterTap = { controlsVisible = !controlsVisible },
+            onLinkTap = { link, footnote ->
+                scope.launch {
+                    // Las notas se leen sin moverse. Los demás enlaces sí saltan.
+                    if (!viewModel.showNote(link.url(), footnote)) jumpTo(link)
+                }
+            },
             modifier = Modifier.fillMaxSize()
         )
 
@@ -106,13 +118,34 @@ private fun Book(
         ) {
             TopControls(title = state.title, onBack = onBack)
         }
-        AnimatedVisibility(
-            visible = controlsVisible,
+        Column(
             modifier = Modifier.align(Alignment.BottomCenter),
-            enter = fadeIn(),
-            exit = fadeOut()
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            BottomControls(progress = state.progress, onTocClick = { tocVisible = true })
+            state.returnTo?.let { returnTo ->
+                ReturnButton(
+                    returnTo = returnTo,
+                    onClick = {
+                        pagesController.goTo(returnTo)
+                        viewModel.onReturned()
+                    }
+                )
+            }
+            AnimatedVisibility(visible = controlsVisible, enter = fadeIn(), exit = fadeOut()) {
+                BottomControls(progress = state.progress, onTocClick = { tocVisible = true })
+            }
+        }
+
+        state.note?.let { note ->
+            NoteSheet(
+                note = note,
+                onGoToNote = {
+                    viewModel.onNoteClosed()
+                    viewModel.onJump()
+                    pagesController.goTo(note.target)
+                },
+                onClose = viewModel::onNoteClosed
+            )
         }
 
         if (tocVisible) {
@@ -122,7 +155,7 @@ private fun Book(
                 entries = state.toc,
                 currentIndex = state.currentTocIndex,
                 onEntryClick = { entry ->
-                    pagesController.goTo(entry)
+                    jumpTo(entry.link)
                     tocVisible = false
                     controlsVisible = false
                 },
@@ -177,6 +210,15 @@ private fun BottomControls(progress: Float, onTocClick: () -> Unit) {
                 Text(text = formatPercent(progress), style = MaterialTheme.typography.bodyMedium)
             }
         }
+    }
+}
+
+/** Deshace un salto: lleva de nuevo a la página que se estaba leyendo. */
+@Composable
+private fun ReturnButton(returnTo: Locator, onClick: () -> Unit) {
+    val progress = returnTo.locations.totalProgression?.toFloat() ?: 0f
+    Button(onClick = onClick, modifier = Modifier.padding(8.dp)) {
+        Text(stringResource(R.string.reader_return, formatPercent(progress)))
     }
 }
 

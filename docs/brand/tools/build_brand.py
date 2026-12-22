@@ -14,7 +14,7 @@ import io
 import cairosvg
 from PIL import Image
 
-from logo_animation import STYLE, TOP, animate
+from logo_animation import POSES, STYLE, TOP, animate
 from logo_geometry import MONO_PIECES, OUTLINE, PIECES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -286,6 +286,29 @@ def android_icons():
     )
 
 
+def android_animated_logo():
+    """Trazados del logo animado para la app: las posturas de la cola y las piezas quietas.
+
+    Los colores, los tiempos y las rayitas están en AnimatedLogo.kt, que es quien lo dibuja.
+    """
+    still = [piece for group, parts in GROUPS if group != "tail" for piece, _ in parts]
+    lines = [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        "<!-- Trazados del logo animado. Generado por docs/brand/tools/build_brand.py. -->",
+        "<resources>",
+    ]
+    for piece in still:
+        name = "logo_" + piece.replace("-", "_")
+        lines.append(f'  <string name="{name}" translatable="false">{PIECES[piece]}</string>')
+    for piece, poses in POSES.items():
+        name = "logo_" + piece.replace("-", "_") + "_poses"
+        lines.append(f'  <string-array name="{name}" translatable="false">')
+        lines += [f"    <item>{pose}</item>" for pose in poses]
+        lines.append("  </string-array>")
+    lines.append("</resources>")
+    (ANDROID_RES.parent / "values/logo_paths.xml").write_text("\n".join(lines) + "\n")
+
+
 def clean():
     import shutil
     for d in ("logo", "app", "web", "repo", "colors", "animated"):
@@ -376,6 +399,8 @@ def main():
     (ROOT / "colors/palette.css").write_text("\n".join(css))
     # --- Icono adaptable de la app de Android ---
     android_icons()
+    # --- Logo animado de la app de Android ---
+    android_animated_logo()
 
 
 if __name__ == "__main__":

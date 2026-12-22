@@ -1,4 +1,4 @@
-package app.raccoontail.reader
+package app.raccoontail.data.book
 
 import android.content.Context
 import android.net.Uri
@@ -17,7 +17,7 @@ import org.readium.r2.streamer.PublicationOpener
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 
 /** Por qué no se pudo abrir un libro. */
-internal enum class OpenBookError {
+enum class OpenBookError {
     /** El archivo se movió, se borró o la app ya no tiene permiso para leerlo. */
     UNREADABLE,
 
@@ -28,7 +28,7 @@ internal enum class OpenBookError {
     PROTECTED
 }
 
-internal sealed interface OpenBookResult {
+sealed interface OpenBookResult {
     /** [publication] es el libro ya abierto. Hay que cerrarlo al terminar. */
     data class Opened(val publication: Publication) : OpenBookResult
 
@@ -36,7 +36,7 @@ internal sealed interface OpenBookResult {
 }
 
 /** Abre archivos EPUB con Readium. */
-internal class BookOpener(private val context: Context) {
+class BookOpener(private val context: Context) {
     suspend fun open(uri: Uri): OpenBookResult = withContext(Dispatchers.IO) {
         val url =
             uri.toAbsoluteUrl()

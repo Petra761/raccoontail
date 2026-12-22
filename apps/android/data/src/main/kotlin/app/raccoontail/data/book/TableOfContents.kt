@@ -1,11 +1,11 @@
-package app.raccoontail.reader
+package app.raccoontail.data.book
 
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.indexOfFirstWithHref
 
 /** Una línea del índice del libro. */
-internal data class TocEntry(
+data class TocEntry(
     val title: String,
     /** 0 para un capítulo, 1 para un subcapítulo, y así. */
     val level: Int,
@@ -20,7 +20,7 @@ internal data class TocEntry(
 )
 
 /** El índice del libro como lista simple: cada subcapítulo va detrás de su capítulo. */
-internal fun Publication.tableOfContentsEntries(): List<TocEntry> =
+fun Publication.tableOfContentsEntries(): List<TocEntry> =
     tableOfContents.flatMap { link -> entriesOf(link, level = 0) }
 
 private fun Publication.entriesOf(link: Link, level: Int): List<TocEntry> {
@@ -44,7 +44,7 @@ private fun Publication.entriesOf(link: Link, level: Int): List<TocEntry> {
  * Si varias empiezan en el mismo archivo se elige la primera, porque Readium no dice
  * en cuál de ellas está la página.
  */
-internal fun currentEntryIndex(entries: List<TocEntry>, readingOrderIndex: Int?): Int? {
+fun currentEntryIndex(entries: List<TocEntry>, readingOrderIndex: Int?): Int? {
     if (readingOrderIndex == null) return null
     val currentFile =
         entries

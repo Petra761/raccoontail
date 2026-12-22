@@ -1,6 +1,9 @@
 package app.raccoontail.reader
 
 import android.net.Uri
+import app.raccoontail.data.book.BookOpener
+import app.raccoontail.data.book.OpenBookResult
+import app.raccoontail.data.book.writeTestEpub
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals

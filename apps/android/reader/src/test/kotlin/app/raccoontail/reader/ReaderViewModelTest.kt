@@ -2,11 +2,15 @@ package app.raccoontail.reader
 
 import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import app.raccoontail.data.book.BookOpener
+import app.raccoontail.data.book.writeTestEpub
 import app.raccoontail.data.reading.ReadingPositionRepository
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -33,6 +37,8 @@ import org.robolectric.RuntimeEnvironment
 class ReaderViewModelTest {
     @get:Rule
     val folder = TemporaryFolder()
+
+    private val voice = FakeVoiceControl()
 
     private val bookUri by lazy {
         Uri.fromFile(File(folder.root, "libro.epub").also(::writeTestEpub)).toString()
@@ -113,9 +119,77 @@ class ReaderViewModelTest {
         assertNull(viewModel.reading().note)
     }
 
+    @Test
+    fun `mientras hay voz la pagina visible no se guarda y al apagarla si`() = runBlocking {
+        val viewModel = openBook()
+        positions.savePosition(bookUri, "posición de la voz")
+        viewModel.voiceReads(page("cap1.xhtml", 0.2))
+        viewModel.onBrowsed()
+        viewModel.onPageChanged(page("cap2.xhtml", 0.5))
+        assertEquals("posición de la voz", positions.position(bookUri))
+
+        voice.state.value = VoiceState()
+
+        while (positions.position(bookUri) == "posición de la voz") delay(10)
+        assertEquals(page("cap2.xhtml", 0.5), positions.position(bookUri)?.toLocator())
+    }
+
+    @Test
+    fun `al hojear las paginas dejan de seguir a la voz hasta volver a ella`() = runBlocking {
+        val viewModel = openBook()
+        viewModel.voiceReads(page("cap1.xhtml", 0.2))
+        assertEquals(true, viewModel.reading().followingVoice)
+
+        viewModel.onBrowsed()
+        assertEquals(false, viewModel.reading().followingVoice)
+
+        viewModel.onGoToVoice()
+        assertEquals(true, viewModel.reading().followingVoice)
+    }
+
+    @Test
+    fun `saltar con la voz sonando no la mueve ni ofrece el otro boton de volver`() = runBlocking {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.2))
+        viewModel.voiceReads(page("cap1.xhtml", 0.2))
+
+        viewModel.onJump()
+
+        assertEquals(false, viewModel.reading().followingVoice)
+        assertNull(viewModel.reading().returnTo)
+        assertEquals(emptyList<Locator?>(), voice.openedFrom)
+    }
+
+    @Test
+    fun `la voz de otro libro no aparece en este`() = runBlocking {
+        val viewModel = openBook()
+
+        voice.reads("content://otro", page("cap1.xhtml", 0.2))
+
+        assertNull(viewModel.reading().voice)
+    }
+
+    @Test
+    fun `leer desde aqui lleva la voz a la pagina y vuelve a seguirla`() = runBlocking {
+        val viewModel = openBook()
+        viewModel.voiceReads(page("cap1.xhtml", 0.2))
+        viewModel.onBrowsed()
+
+        viewModel.onListen(from = page("cap2.xhtml", 0.5))
+
+        assertEquals(listOf(page("cap2.xhtml", 0.5)), voice.openedFrom)
+        assertEquals(true, viewModel.reading().followingVoice)
+    }
+
+    /** Pone la voz en [sentence] y espera a que el lector se entere. */
+    private suspend fun ReaderViewModel.voiceReads(sentence: Locator) {
+        voice.reads(bookUri, sentence)
+        uiState.first { (it as? ReaderUiState.Reading)?.voice != null }
+    }
+
     private suspend fun openBook(): ReaderViewModel {
         val opener = BookOpener(RuntimeEnvironment.getApplication())
-        return ReaderViewModel(bookUri, opener, positions).also { it.reading() }
+        return ReaderViewModel(bookUri, opener, positions, voice).also { it.reading() }
     }
 
     /** Espera a que el libro esté abierto y devuelve lo que muestra la pantalla. */
@@ -127,4 +201,29 @@ class ReaderViewModelTest {
         mediaType = MediaType.XHTML,
         locations = Locator.Locations(progression = progression)
     )
+}
+
+/** Voz de mentira: la prueba decide qué está leyendo. */
+private class FakeVoiceControl : VoiceControl {
+    override val state = MutableStateFlow(VoiceState())
+    override val failures = MutableSharedFlow<VoiceFailure>()
+
+    /** Desde dónde se pidió leer, en orden. */
+    val openedFrom = mutableListOf<Locator?>()
+
+    fun reads(bookUri: String, sentence: Locator) {
+        state.value = VoiceState(bookUri = bookUri, sentence = sentence, playing = true)
+    }
+
+    override fun open(bookUri: String, from: Locator?) {
+        openedFrom += from
+    }
+
+    override fun playPause() = Unit
+
+    override fun nextSpeed() = Unit
+
+    override fun stop() = Unit
+
+    override fun disconnect() = Unit
 }

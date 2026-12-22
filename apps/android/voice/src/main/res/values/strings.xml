@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Botones de la notificación. %1$s es la velocidad ya con formato ("1,25"). -->
+  <string name="voice_speed">Velocidad %1$s×</string>
+  <string name="voice_stop">Detener</string>
+</resources>

@@ -1,5 +1,6 @@
 package app.raccoontail.reader
 
+import android.content.ComponentName
 import android.icu.text.NumberFormat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -28,6 +29,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,16 +51,20 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.raccoontail.data.book.OpenBookError
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 
-/** Lector (V21). [bookUri] es la dirección del archivo que dio Android al elegirlo. */
+/**
+ * Lector (V21). [bookUri] es la dirección del archivo que dio Android al elegirlo y
+ * [voiceService], el servicio que lee en voz alta.
+ */
 @Composable
-fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
+fun ReaderScreen(bookUri: String, voiceService: ComponentName, onBack: () -> Unit) {
     val context = LocalContext.current
     val viewModel: ReaderViewModel =
-        viewModel(factory = ReaderViewModel.factory(context, bookUri))
+        viewModel(factory = ReaderViewModel.factory(context, bookUri, voiceService))
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -91,49 +97,109 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
     val activity = LocalActivity.current as FragmentActivity
     SystemBars(activity = activity, visible = controlsVisible || tocVisible)
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        EpubPages(
-            publication = state.publication,
-            initialLocator = state.locator,
-            controller = pagesController,
-            activity = activity,
-            onPageChanged = viewModel::onPageChanged,
-            onCenterTap = { controlsVisible = !controlsVisible },
-            onLinkTap = { link, footnote ->
-                scope.launch {
-                    // Las notas se leen sin moverse. Los demás enlaces sí saltan.
-                    if (!viewModel.showNote(link.url(), footnote)) jumpTo(link)
-                }
-            },
-            modifier = Modifier.fillMaxSize()
-        )
+    fun listenFromHere() {
+        // Los controles taparían el texto que se va a leer. Queda la barra de voz.
+        controlsVisible = false
+        scope.launch { viewModel.onListen(from = pagesController.firstVisibleParagraph()) }
+    }
 
-        // Los controles van encima de las páginas, sin quitarles sitio: si las
-        // encogieran, el texto se volvería a repartir al mostrarlos.
-        AnimatedVisibility(
-            visible = controlsVisible,
-            modifier = Modifier.align(Alignment.TopCenter),
-            enter = fadeIn(),
-            exit = fadeOut()
-        ) {
-            TopControls(title = state.title, onBack = onBack)
-        }
-        Column(
-            modifier = Modifier.align(Alignment.BottomCenter),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            state.returnTo?.let { returnTo ->
-                ReturnButton(
-                    returnTo = returnTo,
-                    onClick = {
-                        pagesController.goTo(returnTo)
-                        viewModel.onReturned()
+    // Las páginas siguen a la voz, salvo que se esté hojeando.
+    val sentence = state.voice?.sentence
+    val pagesReady = pagesController.fragment != null
+    LaunchedEffect(sentence, state.followingVoice, pagesReady) {
+        if (sentence != null && state.followingVoice) pagesController.goTo(sentence)
+    }
+    LaunchedEffect(sentence, pagesReady) { pagesController.highlightVoice(sentence) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.weight(1f)) {
+                EpubPages(
+                    publication = state.publication,
+                    initialLocator = state.locator,
+                    controller = pagesController,
+                    activity = activity,
+                    onPageChanged = viewModel::onPageChanged,
+                    onPageTurned = viewModel::onBrowsed,
+                    onCenterTap = { controlsVisible = !controlsVisible },
+                    onLinkTap = { link, footnote ->
+                        scope.launch {
+                            // Las notas se leen sin moverse. Los demás enlaces sí saltan.
+                            if (!viewModel.showNote(link.url(), footnote)) jumpTo(link)
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                // Los controles van encima de las páginas, sin quitarles sitio: si las
+                // encogieran, el texto se volvería a repartir al mostrarlos.
+                // (Nombre completo: aquí Kotlin elegiría la versión para columnas.)
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = controlsVisible,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    enter = fadeIn(),
+                    exit = fadeOut()
+                ) {
+                    TopControls(title = state.title, onBack = onBack)
+                }
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    if (state.voice != null) {
+                        // Ocupa el lugar de "Volver a donde estabas": los dos deshacen un
+                        // salto.
+                        if (!state.followingVoice) {
+                            BrowsingButtons(
+                                onListenFromHere = ::listenFromHere,
+                                onGoToVoice = viewModel::onGoToVoice,
+                                modifier = Modifier.align(Alignment.End)
+                            )
+                        }
+                    } else {
+                        state.returnTo?.let { returnTo ->
+                            ReturnButton(
+                                returnTo = returnTo,
+                                onClick = {
+                                    pagesController.goTo(returnTo)
+                                    viewModel.onReturned()
+                                }
+                            )
+                        }
                     }
+                    AnimatedVisibility(
+                        visible = controlsVisible,
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        BottomControls(
+                            progress = state.progress,
+                            onTocClick = { tocVisible = true },
+                            // Con la voz encendida se maneja desde su barra.
+                            onListenClick = if (state.voice == null) ::listenFromHere else null
+                        )
+                    }
+                }
+            }
+
+            // La barra de voz sí quita sitio a las páginas: taparía el texto que se lee.
+            state.voice?.let { voice ->
+                VoiceBar(
+                    voice = voice,
+                    chapter = state.voiceChapter,
+                    onPlayPause = viewModel::onPlayPause,
+                    onNextSpeed = viewModel::onNextVoiceSpeed,
+                    onStop = viewModel::onStopVoice
                 )
             }
-            AnimatedVisibility(visible = controlsVisible, enter = fadeIn(), exit = fadeOut()) {
-                BottomControls(progress = state.progress, onTocClick = { tocVisible = true })
-            }
+        }
+
+        state.voiceFailure?.let { failure ->
+            VoiceFailureDialog(
+                failure = failure,
+                onRetry = ::listenFromHere,
+                onClose = viewModel::onVoiceFailureClosed
+            )
         }
 
         state.note?.let { note ->
@@ -186,13 +252,16 @@ private fun TopControls(title: String, onBack: () -> Unit) {
 }
 
 @Composable
-private fun BottomControls(progress: Float, onTocClick: () -> Unit) {
+private fun BottomControls(progress: Float, onTocClick: () -> Unit, onListenClick: (() -> Unit)?) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
+                    // Encima de la barra de voz no hace falta: ella ya deja el sitio.
+                    .then(
+                        if (onListenClick != null) Modifier.navigationBarsPadding() else Modifier
+                    )
                     .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             LinearProgressIndicator(
@@ -207,6 +276,11 @@ private fun BottomControls(progress: Float, onTocClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(onClick = onTocClick) { Text(stringResource(R.string.reader_toc)) }
+                if (onListenClick != null) {
+                    TextButton(onClick = onListenClick) {
+                        Text(stringResource(R.string.reader_voice_listen))
+                    }
+                }
                 Text(text = formatPercent(progress), style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -275,7 +349,7 @@ private fun SystemBars(activity: FragmentActivity, visible: Boolean) {
 
 /** Escribe [fraction] (de 0 a 1) como lo hace cada idioma: "60 %" o "60%". */
 @Composable
-private fun formatPercent(fraction: Float): String {
+internal fun formatPercent(fraction: Float): String {
     val locale = LocalConfiguration.current.locales[0]
     return NumberFormat.getPercentInstance(locale).format(fraction)
 }

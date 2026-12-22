@@ -3,6 +3,7 @@ package app.raccoontail.reader
 import android.animation.ValueAnimator
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -21,11 +22,15 @@ import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlin.math.abs
 import org.jsoup.Jsoup
+import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.HyperlinkNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
+import org.readium.r2.navigator.input.DragEvent
 import org.readium.r2.navigator.input.InputListener
+import org.readium.r2.navigator.input.KeyEvent
 import org.readium.r2.navigator.input.TapEvent
 import org.readium.r2.navigator.util.DirectionalNavigationAdapter
 import org.readium.r2.shared.ExperimentalReadiumApi
@@ -37,7 +42,12 @@ import org.readium.r2.shared.util.Url
 
 private const val FRAGMENT_TAG = "epub-pages"
 
-/** Mando a distancia de las páginas: permite saltar a otro punto del libro. */
+private const val VOICE_HIGHLIGHT = "voice"
+
+/** Amarillo de resaltador. Readium lo pinta semitransparente, detrás del texto. */
+private val VOICE_HIGHLIGHT_COLOR = Color.rgb(255, 193, 7)
+
+/** Mando a distancia de las páginas: saltar a otro punto y resaltar la voz. */
 internal class EpubPagesController {
     internal var fragment: EpubNavigatorFragment? by mutableStateOf(null)
 
@@ -49,6 +59,22 @@ internal class EpubPagesController {
 
     fun goTo(locator: Locator) {
         fragment?.go(locator, animated = false)
+    }
+
+    /** Primer párrafo que se ve en la página. */
+    suspend fun firstVisibleParagraph(): Locator? = fragment?.firstVisibleElementLocator()
+
+    /** Resalta [sentence], la frase que lee la voz. Con `null` quita el resaltado. */
+    suspend fun highlightVoice(sentence: Locator?) {
+        val decorations =
+            listOfNotNull(sentence).map { locator ->
+                Decoration(
+                    id = VOICE_HIGHLIGHT,
+                    locator = locator,
+                    style = Decoration.Style.Highlight(tint = VOICE_HIGHLIGHT_COLOR)
+                )
+            }
+        fragment?.applyDecorations(decorations, group = VOICE_HIGHLIGHT)
     }
 }
 
@@ -64,6 +90,7 @@ internal fun EpubPages(
     controller: EpubPagesController,
     activity: FragmentActivity,
     onPageChanged: (Locator) -> Unit,
+    onPageTurned: () -> Unit,
     onCenterTap: () -> Unit,
     onLinkTap: (link: Link, footnote: String?) -> Unit,
     modifier: Modifier = Modifier
@@ -71,6 +98,7 @@ internal fun EpubPages(
     val fragmentManager = activity.supportFragmentManager
     val containerId = remember { View.generateViewId() }
     val currentOnPageChanged by rememberUpdatedState(onPageChanged)
+    val currentOnPageTurned by rememberUpdatedState(onPageTurned)
     val currentOnCenterTap by rememberUpdatedState(onCenterTap)
     val currentOnLinkTap by rememberUpdatedState(onLinkTap)
 
@@ -96,10 +124,14 @@ internal fun EpubPages(
         // Los toques se ofrecen en orden: primero los bordes, que pasan página. Los
         // que no usan los bordes llegan al centro.
         fragment.addInputListener(
-            DirectionalNavigationAdapter(
-                navigator = fragment,
-                // Falso con "Quitar animaciones" activado en el celular.
-                animatedTransition = ValueAnimator.areAnimatorsEnabled()
+            PageTurnListener(
+                pageTurner =
+                    DirectionalNavigationAdapter(
+                        navigator = fragment,
+                        // Falso con "Quitar animaciones" activado en el celular.
+                        animatedTransition = ValueAnimator.areAnimatorsEnabled()
+                    ),
+                onPageTurned = { currentOnPageTurned() }
             )
         )
         fragment.addInputListener(
@@ -141,6 +173,29 @@ fun FragmentActivity.discardRestoredPages(createActivity: () -> Unit) {
     createActivity()
     supportFragmentManager.findFragmentByTag(FRAGMENT_TAG)?.let { restored ->
         supportFragmentManager.commitNow { remove(restored) }
+    }
+}
+
+/**
+ * Avisa cuando es el usuario quien pasa la página: tocando un borde, deslizando o con el
+ * teclado. Así no se confunde con las páginas que pasa la voz.
+ */
+@OptIn(ExperimentalReadiumApi::class)
+private class PageTurnListener(
+    private val pageTurner: InputListener,
+    private val onPageTurned: () -> Unit
+) : InputListener {
+    override fun onTap(event: TapEvent): Boolean =
+        pageTurner.onTap(event).also { turned -> if (turned) onPageTurned() }
+
+    override fun onKey(event: KeyEvent): Boolean =
+        pageTurner.onKey(event).also { turned -> if (turned) onPageTurned() }
+
+    override fun onDrag(event: DragEvent): Boolean {
+        val sideways = abs(event.offset.x) > abs(event.offset.y)
+        if (event.type == DragEvent.Type.End && sideways) onPageTurned()
+        // El propio lector de Readium mueve la página con el dedo.
+        return false
     }
 }
 

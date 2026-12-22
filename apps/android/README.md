@@ -28,7 +28,7 @@ apps/android/
 ├── app/            pantallas, navegación y unión de todo (paquete app.raccoontail)
 ├── core-domain/    núcleo en Kotlin puro
 ├── core-catalog/   catálogos en Kotlin puro
-├── data/           base de datos, ajustes y portadas
+├── data/           base de datos, ajustes, portadas y apertura de los EPUB
 ├── folders/        carpetas vigiladas
 ├── importing/      importación y cola de consultas
 ├── reader/         lector

@@ -110,7 +110,7 @@ raccoontail/
 | ------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- | ----------- |
 | `core-domain`       | Núcleo      | Modelos de la colección (serie, tomo, archivo, estado), sus reglas y la deducción de obra y tomo a partir de las pistas | Kotlin puro |
 | `core-catalog`      | Catálogos   | Consultas a AniList, MangaUpdates y Open Library, cada una como pieza intercambiable                                    | Kotlin puro |
-| `data`              | Datos       | Base de datos Room, ajustes en DataStore y portadas guardadas                                                           | Android     |
+| `data`              | Datos       | Base de datos Room, ajustes en DataStore, portadas guardadas y apertura de los EPUB                                     | Android     |
 | `folders`           | Carpetas    | Acceso a las carpetas elegidas, revisión, huella y detección de archivos movidos o borrados                             | Android     |
 | `importing`         | Importación | Convierte archivos nuevos en propuestas para la lista de revisión y ejecuta la cola de consultas                        | Android     |
 | `reader`            | Lector      | Muestra el libro con Readium, guarda posición y marcadores                                                              | Android     |

@@ -8,7 +8,7 @@ Lector de libros digitales con lectura en voz alta, pensado para light novels. E
 
 - `apps/`: un entregable por carpeta (`android/` es el MVP; `web/`, `landing/` y `api/` llegan después).
 - `docs/`: documentación, diagramas y el kit de marca en `docs/brand/`.
-- `docs/diagramas/`: una subcarpeta por tipo de diagrama: `base-de-datos/` (DBML) y, cuando se hagan, `secuencia/`, `casos-de-uso/` y `despliegue/`. Cada subcarpeta se crea con su primer diagrama.
+- `docs/diagramas/`: una subcarpeta por tipo de diagrama: `base-de-datos/` (DBML), `wireframes/` (PNG generados desde HTML con su `build.sh`) y, cuando se hagan, `secuencia/`, `casos-de-uso/` y `despliegue/`. Cada subcarpeta se crea con su primer diagrama.
 - `tmp/`: temporales para el usuario, fuera de git.
 - `.claude/skills/`: skills oficiales de Android y Gradle instaladas para este proyecto (`skills-lock.json` permite restaurarlas con `npx skills install`).
 

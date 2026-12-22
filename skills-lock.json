@@ -40,6 +40,14 @@
       "source": "gradle/gradle-skills",
       "sourceType": "github"
     },
+    "information-architecture": {
+      "commit": "c259656c76d9758d7ead46b0d2f125cbe84f8665",
+      "computedHash": "a4226c09c007986fdb7b764ad383fc282e490277be9f0188f8e4b2cc94805e99",
+      "installMode": "copy",
+      "skillPath": "information-architecture/SKILL.md",
+      "source": "julianoczkowski/designer-skills",
+      "sourceType": "github"
+    },
     "jetpack-compose-performance": {
       "commit": "8e780adf75c24cefcd8d0f239c4b9cd0a4227724",
       "computedHash": "22e1854b3bd77e3619c1ccc72137bc13b338b474839e8e81409707933411b61a",
@@ -54,6 +62,14 @@
       "installMode": "copy",
       "skillPath": "navigation/navigation-3/SKILL.md",
       "source": "android/skills",
+      "sourceType": "github"
+    },
+    "nielsen-usability-heuristics": {
+      "commit": "28a409aedbcc02eb0aed4931d4bee0004fd3560d",
+      "computedHash": "e6f8af65a99f335beaf6ea63f6162211a5733d982c05b2acf0263dee2014e9a3",
+      "installMode": "copy",
+      "skillPath": "skills/nielsen-usability-heuristics/SKILL.md",
+      "source": "dembrandt/dembrandt-skills",
       "sourceType": "github"
     },
     "testing-setup": {

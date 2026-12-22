@@ -80,12 +80,13 @@ internal class BookReader private constructor(
         /** Abre [bookUri] con la voz preparada en [from], sin empezar a leer. */
         suspend fun open(
             application: Application,
+            bookOpener: BookOpener,
             bookUri: String,
             from: Locator?,
             speed: Float
         ): Try<BookReader, VoiceFailure> {
             val publication =
-                when (val result = BookOpener(application).open(bookUri.toUri())) {
+                when (val result = bookOpener.open(bookUri.toUri())) {
                     is OpenBookResult.Opened -> result.publication
 
                     is OpenBookResult.Failed ->

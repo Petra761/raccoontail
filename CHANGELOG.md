@@ -4,6 +4,18 @@ Fecha de redacción: 20-12-2026
 
 Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones usan [semver](https://semver.org/lang/es/).
 
+## Sin publicar
+
+### Agregado
+
+- Modelos de la colección (series, tomos y estados) y sus reglas: el estado solo avanza, qué tomo sigue y qué aparece en "Continúa leyendo". Todavía no los usa ninguna pantalla.
+- Base de datos de la colección con Room.
+
+### Cambiado
+
+- La posición de lectura se guarda en la base de datos. La que ya estaba guardada se conserva al actualizar.
+- "Seguir leyendo" ofrece el libro leído más recientemente, también si fue en voz alta.
+
 ## 0.1.0 - 22-12-2026
 
 ### Agregado

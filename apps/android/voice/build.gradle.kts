@@ -2,6 +2,7 @@
 
 plugins {
     id("raccoontail.android.library")
+    id("raccoontail.android.hilt")
 }
 
 android {
@@ -23,6 +24,7 @@ dependencies {
     implementation(libs.readium.navigator.media.tts)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
+    testImplementation(testFixtures(project(":data")))
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
 }

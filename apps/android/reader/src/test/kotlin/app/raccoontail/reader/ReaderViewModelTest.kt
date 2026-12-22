@@ -1,11 +1,10 @@
 package app.raccoontail.reader
 
 import android.net.Uri
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.writeTestEpub
-import app.raccoontail.data.reading.ReadingPositionRepository
+import app.raccoontail.data.reading.testReadingPositions
 import java.io.File
 import kotlin.coroutines.ContinuationInterceptor
 import kotlinx.coroutines.CoroutineDispatcher
@@ -51,11 +50,7 @@ class ReaderViewModelTest {
         Uri.fromFile(File(folder.root, "libro.epub").also(::writeTestEpub)).toString()
     }
 
-    private val positions by lazy {
-        ReadingPositionRepository(
-            PreferenceDataStoreFactory.create { File(folder.root, "reading.preferences_pb") }
-        )
-    }
+    private val positions = testReadingPositions(RuntimeEnvironment.getApplication())
 
     @Test
     fun `al saltar se puede volver a la pagina anterior`() = readerTest {
@@ -123,16 +118,19 @@ class ReaderViewModelTest {
     @Test
     fun `mientras hay voz la pagina visible no se guarda y al apagarla si`() = readerTest {
         val viewModel = openBook()
-        positions.savePosition(bookUri, "posición de la voz")
-        viewModel.voiceReads(page("cap1.xhtml", 0.2))
+        val voicePage = page("cap1.xhtml", 0.2)
+        positions.savePosition(bookUri, voicePage)
+        viewModel.voiceReads(voicePage)
         viewModel.onBrowsed()
         viewModel.onPageChanged(page("cap2.xhtml", 0.5))
-        assertEquals("posición de la voz", positions.position(bookUri))
+        // Deja que el lector guarde, si fuera a hacerlo.
+        yield()
+        assertEquals(voicePage, positions.position(bookUri))
 
         voice.state.value = VoiceState()
 
-        while (positions.position(bookUri) == "posición de la voz") delay(10)
-        assertEquals(page("cap2.xhtml", 0.5), positions.position(bookUri)?.toLocator())
+        while (positions.position(bookUri) == voicePage) delay(10)
+        assertEquals(page("cap2.xhtml", 0.5), positions.position(bookUri))
     }
 
     @Test

@@ -7,6 +7,10 @@
 // - Fechas: integer con milisegundos desde 1970 (Kotlin: Instant).
 // - Booleanos: integer 0 o 1 (Kotlin: Boolean).
 // - Valores fijos (estados, tipos): text con el nombre del valor (Kotlin: enum class).
+// - Al borrar una serie se borran sus tomos, títulos y enlaces a autores, pero no sus archivos. Al borrar
+//   un archivo se borran su progreso, sus marcadores y su fila de revisión. Las filas que solo unen dos
+//   cosas (series_author, review_match) se borran con cualquiera de ellas. En las demás referencias, la
+//   columna queda vacía: quitar una carpeta nunca borra archivos.
 // - Las tablas marcadas "Después del MVP" ya están decididas, pero no se crean en el MVP.
 
 Project raccoontail {
@@ -31,7 +35,7 @@ Table watched_folder {
 
 Table book_file {
   id integer [pk, increment, note: 'Long']
-  folder_id integer [not null, ref: > watched_folder.id, note: 'Long']
+  folder_id integer [ref: > watched_folder.id, note: 'Long?. Vacío si se abrió suelto o si se quitó su carpeta']
   volume_id integer [ref: > volume.id, note: 'Long?. Vacío hasta que el usuario aprueba el archivo en la revisión']
   document_uri text [not null, unique, note: 'String. Dirección del archivo dentro de la carpeta']
   relative_path text [not null, note: 'String. Ruta dentro de la carpeta vigilada; sirve como pista para reconocerlo']
@@ -39,7 +43,7 @@ Table book_file {
   format text [not null, note: 'BookFormat: EPUB (MVP), PDF, CBZ']
   size_bytes integer [not null, note: 'Long']
   last_modified_at integer [not null, note: 'Instant. Fecha de modificación que informa Android']
-  fingerprint text [not null, note: 'String. Huella: tamaño más un resumen del contenido. Reconoce el archivo aunque se mueva o se renombre']
+  fingerprint text [note: 'String?. Huella: tamaño más un resumen del contenido. Reconoce el archivo aunque se mueva o se renombre. Vacía hasta que la revisión de carpetas la calcula']
   presence text [not null, default: 'PRESENT', note: 'FilePresence: PRESENT, MISSING ("archivo no encontrado")']
   missing_since integer [note: 'Instant?. Cuándo se dejó de encontrar']
   ignored_reason text [note: 'IgnoreReason?: DUPLICATE (copia exacta), REPLACED (reemplazado por otro archivo del tomo), REMOVED_FROM_LIBRARY (serie quitada), UNREADABLE (DRM o dañado). Vacío si no está ignorado. Un archivo ignorado no vuelve a la revisión; se recupera desde Ajustes']
@@ -57,7 +61,7 @@ Table book_file {
     volume_id
   }
 
-  Note: 'Cada archivo encontrado en una carpeta vigilada. Un tomo puede tener varios archivos (idiomas o formatos), también en el MVP: se elige cuál leer la primera vez que se abre.'
+  Note: 'Cada archivo encontrado en una carpeta vigilada o abierto suelto. Un tomo puede tener varios archivos (idiomas o formatos), también en el MVP: se elige cuál leer la primera vez que se abre.'
 }
 
 // ---------------------------------------------------------------
@@ -85,6 +89,9 @@ Table review_item {
 
   Indexes {
     status
+    target_series_id
+    duplicate_of_file_id
+    chosen_catalog_entry_id
   }
 
   Note: 'Lista de revisión. La cola automática de consultas pendientes son las filas con status PENDING_LOOKUP.'
@@ -98,6 +105,7 @@ Table review_match {
 
   Indexes {
     (review_item_id, catalog_entry_id) [unique]
+    catalog_entry_id
   }
 
   Note: 'Coincidencias encontradas cuando hay varias, para que el usuario elija.'
@@ -134,6 +142,10 @@ Table series {
   catalog_entry_id integer [ref: > catalog_entry.id, note: 'Long?. Obra del catálogo con la que se identificó']
   created_at integer [not null, note: 'Instant']
 
+  Indexes {
+    catalog_entry_id
+  }
+
   Note: 'Una obra en un formato. La light novel y el manga de una misma obra son dos series.'
 }
 
@@ -163,6 +175,7 @@ Table series_author {
 
   Indexes {
     (series_id, author_id) [pk]
+    author_id
   }
 
   Note: 'Se guarda desde el MVP; el filtro por autor llega después.'
@@ -171,7 +184,7 @@ Table series_author {
 Table volume {
   id integer [pk, increment, note: 'Long']
   series_id integer [not null, ref: > series.id, note: 'Long']
-  number real [note: 'Double?. Número de tomo; real para admitir tomos como 1.5']
+  number real [note: 'Double?. Número de tomo; real para admitir tomos como 1.5. Vacío en un libro suelto, que es una serie con un solo tomo sin número']
   title text [note: 'String?. Título propio del tomo, si lo tiene']
   cover_path text [note: 'String?. Portada elegida, en la carpeta privada de la app']
   cover_source text [note: 'CoverSource?: FILE, CATALOG, USER']
@@ -182,6 +195,7 @@ Table volume {
 
   Indexes {
     (series_id, number)
+    last_read_file_id
   }
 
   Note: 'Un tomo de una serie, tal como se ve en el estante.'
@@ -194,6 +208,7 @@ Table volume {
 Table reading_progress {
   file_id integer [pk, ref: - book_file.id, note: 'Long. El progreso es por archivo']
   locator_json text [not null, note: 'String. Posición exacta en el formato de Readium (Locator)']
+  return_locator_json text [note: 'String?. Página a la que lleva "Volver a donde estabas", en el formato de Readium. Vacío si no hay ningún salto que deshacer']
   progression real [not null, note: 'Double. Avance total, de 0 a 1']
   active_reading_ms integer [not null, default: 0, note: 'Long. Tiempo de lectura activa acumulado mientras el tomo está pendiente; a los 2 minutos el tomo pasa a READING (docs/interfaz-y-navegacion.md)']
   updated_at integer [not null, note: 'Instant']

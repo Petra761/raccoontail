@@ -6,6 +6,7 @@ androidGradlePlugin = "9.5.3"
 kotlin = "2.5.0"
 spotless = "8.12.0"
 ktlint = "1.8.0"
+ksp = "2.3.16"
 
 androidxCore = "1.20.0"
 androidxActivity = "1.13.1"
@@ -14,6 +15,9 @@ androidxComposeBom = "2026.12.00"
 androidxNavigation3 = "1.2.2"
 androidxDatastore = "1.3.0"
 androidxFragment = "1.9.2"
+androidxRoom = "2.8.5"
+androidxHilt = "1.4.0"
+hilt = "2.61"
 kotlinxSerialization = "1.13.0"
 kotlinxCoroutines = "1.11.0"
 readium = "3.4.0"
@@ -43,6 +47,19 @@ androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runt
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "androidxNavigation3" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "androidxDatastore" }
 androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "androidxFragment" }
+# Room: la base de datos. El compilador escribe el código de las consultas.
+androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "androidxRoom" }
+androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "androidxRoom" }
+
+# Hilt: entrega a cada pieza lo que necesita, en vez de que lo cree ella misma.
+hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
+hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
+# Hilt 2.61 trae una copia que solo entiende hasta Kotlin 2.4. Se puede quitar cuando
+# una versión nueva de Hilt entienda la de este proyecto.
+kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
+# Crea los ViewModel de las pantallas de Compose con Hilt.
+androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "androidxHilt" }
+
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 
 # Readium: abre los libros (shared y streamer) y los muestra (navigator).
@@ -66,6 +83,9 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 # Plugins de Gradle que usan los plugins de convención de build-logic/.
 android-gradlePlugin = { module = "com.android.tools.build:gradle", version.ref = "androidGradlePlugin" }
 kotlin-gradlePlugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+ksp-gradlePlugin = { module = "com.google.devtools.ksp:symbol-processing-gradle-plugin", version.ref = "ksp" }
+hilt-gradlePlugin = { module = "com.google.dagger:hilt-android-gradle-plugin", version.ref = "hilt" }
+androidx-room-gradlePlugin = { module = "androidx.room:room-gradle-plugin", version.ref = "androidxRoom" }
 kotlin-composeGradlePlugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 kotlin-serializationGradlePlugin = { module = "org.jetbrains.kotlin:kotlin-serialization", version.ref = "kotlin" }
 spotless-gradlePlugin = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless" }

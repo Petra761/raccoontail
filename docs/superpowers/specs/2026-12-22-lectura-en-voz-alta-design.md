@@ -60,7 +60,7 @@ El motor se cambia con otro `TtsEngineProvider` de Readium, en un solo punto del
 
 - Automáticas, en la PC: velocidades, contrato, reproductor y estado del lector.
 - A mano, en el celular: un capítulo completo con la pantalla apagada, la notificación y una llamada.
-- La regla del tartamudeo se compara con la voz de Google y decide el usuario.
+- El texto se lee tal cual viene escrito. La regla del tartamudeo queda para la sesión de voces orgánicas, por decisión del usuario.
 
 ## Fuera de alcance
 

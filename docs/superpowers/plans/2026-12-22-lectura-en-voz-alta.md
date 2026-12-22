@@ -26,29 +26,29 @@ Fecha de redacción: 22-12-2026
 
 ### 1. Piezas compartidas (`data`)
 
-- [ ] Mover `BookOpener` y `TableOfContents` con sus pruebas a `app.raccoontail.data.book`, públicos.
-- [ ] `VoiceContract`: orden de abrir y datos que publica el servicio.
-- [ ] `VoiceSettingsRepository`: `speed: Flow<Float>`, `saveSpeed(Float)`, `bookUri(): String?`, `saveBookUri(String)`; `nextVoiceSpeed(current: Float): Float`.
+- [x] Mover `BookOpener` y `TableOfContents` con sus pruebas a `app.raccoontail.data.book`, públicos.
+- [x] `VoiceContract`: orden de abrir y datos que publica el servicio.
+- [x] `VoiceSettingsRepository`: `speed: Flow<Float>`, `saveSpeed(Float)`, `bookUri(): String?`, `saveBookUri(String)`; `nextVoiceSpeed(current: Float): Float`.
 
 ### 2. Servicio (`voice`)
 
-- [ ] `VoicePlayer`: `SimpleBasePlayer` sobre el navegador de Readium, con frase anterior y siguiente, velocidad y capítulo.
-- [ ] `VoiceAudioFocus`: pausa en interrupciones y sigue al terminar.
-- [ ] `VoiceService`: abre el libro, notificación, posición cada pocos segundos y celular despierto mientras suena.
+- [x] `VoicePlayer`: `SimpleBasePlayer` sobre el navegador de Readium, con frase anterior y siguiente, velocidad y capítulo.
+- [x] `VoiceAudioFocus`: pausa en interrupciones y sigue al terminar.
+- [x] `VoiceService`: abre el libro, notificación, posición cada pocos segundos y celular despierto mientras suena.
 
 ### 3. Lector (`reader`)
 
-- [ ] `VoiceConnection`: estado de la voz como `StateFlow<VoiceState>` y órdenes.
-- [ ] `ReaderViewModel`: seguir u hojear, y qué posición se guarda. Pruebas de los casos 3, 4 y 5.
-- [ ] Barra de voz, botones al hojear, resaltado y diálogo de voz no disponible.
+- [x] `VoiceControl`: estado de la voz como `StateFlow<VoiceState>` y órdenes.
+- [x] `ReaderViewModel`: seguir u hojear, y qué posición se guarda. Pruebas de los casos 3, 4 y 5.
+- [x] Barra de voz, botones al hojear, resaltado y diálogo de voz no disponible.
 
 ### 4. Entrada (`app`)
 
-- [ ] Servicio para el lector y abrirlo desde la notificación.
+- [x] Servicio para el lector y abrirlo desde la notificación.
 
 ### 5. Tartamudeo
 
-- [ ] Regla con prueba y audios de comparación con la voz de Google en `tmp/`.
+- [x] Audios de comparación con la voz de Google en `tmp/`. Decisión del usuario: sin regla por ahora.
 
 ### 6. Cierre
 

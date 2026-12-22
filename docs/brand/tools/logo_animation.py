@@ -2,12 +2,14 @@
 
 Las posturas de la cola están en tail_poses.json: 13 dibujos, del logo quieto (el primero) a la
 cola del otro lado (el último). Salen de ajustar las formas del logo a cada cuadro de
-source/logo-animated-reference.gif. El navegador dibuja los pasos intermedios.
+source/logo-animated-reference.gif. Entre postura y postura el movimiento sigue
+una curva, para que la cola no cambie de velocidad de golpe.
 El libro no se mueve y los colores los pone el tema.
 """
 import hashlib
 import json
 import pathlib
+import re
 
 from logo_geometry import OUTLINE, PIECES, RING_BOTTOM, RING_TOP, TAIL
 
@@ -44,13 +46,42 @@ def _load_poses():
 POSES = _load_poses()
 
 
+def _smooth(poses):
+    """Las posturas con otra intercalada entre cada dos, sobre una curva que pasa por todas.
+
+    El navegador une las posturas en línea recta: con pocas, se nota un tirón en cada una.
+    Es la curva de Catmull-Rom, la misma que usa AnimatedLogo.kt en la app.
+    """
+    points = [[float(n) for n in re.findall(r"-?[\d.]+", pose)] for pose in poses]
+    shape = re.sub(r"-?[\d.]+", "{}", poses[0])
+    last = len(points) - 1
+    out = []
+    for i in range(last):
+        # Antes de la primera y después de la última, la cola vuelve sobre sus pasos.
+        before, start, end, after = points[abs(i - 1)], points[i], points[i + 1], points[last - abs(last - i - 2)]
+        for t in (0, 0.5):
+            out.append(shape.format(*(f"{_curve(*p, t):.0f}" for p in zip(before, start, end, after))))
+    return out + [poses[-1]]
+
+
+def _curve(before, start, end, after, t):
+    """El valor en `t` (de 0 a 1) entre `start` y `end`, según hacia dónde iba y hacia dónde va."""
+    speed_start, speed_end = (end - before) / 2, (after - start) / 2
+    return (
+        start
+        + speed_start * t
+        + (3 * (end - start) - 2 * speed_start - speed_end) * t**2
+        + (2 * (start - end) + speed_start + speed_end) * t**3
+    )
+
+
 def _round_trip(values):
     """Ida y vuelta: 1 2 3 -> 1 2 3 2 1. Así el bucle no tiene corte."""
     return values + values[-2::-1]
 
 
 def _tail_piece(piece, fill, stroke=""):
-    values = ";".join(_round_trip(POSES[piece]))
+    values = ";".join(_round_trip(_smooth(POSES[piece])))
     return (
         f'<path fill="{fill}"{stroke} d="{POSES[piece][0]}">'
         f'<animate attributeName="d" dur="{SECONDS}s" repeatCount="indefinite" values="{values}"/></path>'

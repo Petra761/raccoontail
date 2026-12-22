@@ -13,9 +13,13 @@ internal val TintaInk = Color(0xFF2B2F3E)
 internal val TintaDarkBackground = Color(0xFF141A26)
 internal val TintaDarkCover = Color(0xFF5B8DEB)
 internal val TintaDarkSpine = Color(0xFF3A66C2)
+internal val TintaDarkInk = Color(0xFF2B3350)
 
 /** Crema de las páginas del logo; igual en claro y en oscuro. */
 internal val Paper = Color(0xFFF7F2EA)
+
+/** Páginas traseras del logo; igual en claro y en oscuro. */
+internal val PageBack = Color(0xFFE3D3BE)
 
 // Tonos intermedios que la paleta no trae y Material 3 necesita (barra
 // inferior, textos secundarios). Salen de mezclar los colores de marca.

@@ -1,20 +1,28 @@
 package app.raccoontail
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.raccoontail.data.reading.ReadingPositionRepository
 import app.raccoontail.main.MainScreen
+import app.raccoontail.main.rememberBookPicker
 import app.raccoontail.main.sampleMainUiState
 import app.raccoontail.navigation.MainRoute
+import app.raccoontail.navigation.ReaderRoute
 import app.raccoontail.navigation.ReviewRoute
 import app.raccoontail.navigation.SearchRoute
 import app.raccoontail.navigation.SeriesRoute
 import app.raccoontail.navigation.SettingsRoute
 import app.raccoontail.navigation.goBack
 import app.raccoontail.navigation.open
+import app.raccoontail.reader.ReaderScreen
 import app.raccoontail.review.ReviewScreen
 import app.raccoontail.search.SearchScreen
 import app.raccoontail.series.SeriesScreen
@@ -45,8 +53,21 @@ fun RaccoonTailApp() {
         entryProvider =
             entryProvider {
                 entry<MainRoute> {
+                    // Entrada provisional al lector, hasta que exista la biblioteca.
+                    val context = LocalContext.current
+                    val lastBook by
+                        remember { ReadingPositionRepository.create(context).lastBook }
+                            .collectAsStateWithLifecycle(initialValue = null)
+                    val pickBook =
+                        rememberBookPicker { bookUri -> backStack.open(ReaderRoute(bookUri)) }
+
                     MainScreen(
                         state = sampleMainUiState(),
+                        lastBookTitle = lastBook?.title,
+                        onOpenBookClick = pickBook,
+                        onLastBookClick = {
+                            lastBook?.let { book -> backStack.open(ReaderRoute(book.uri)) }
+                        },
                         onSearchClick = { backStack.open(SearchRoute) },
                         onSettingsClick = { backStack.open(SettingsRoute) },
                         onReviewClick = { backStack.open(ReviewRoute) },
@@ -56,6 +77,9 @@ fun RaccoonTailApp() {
                 entry<SearchRoute> { SearchScreen(onBack = { backStack.goBack() }) }
                 // La ficha usará route.seriesId cuando haya series que cargar.
                 entry<SeriesRoute> { SeriesScreen(onBack = { backStack.goBack() }) }
+                entry<ReaderRoute> { route ->
+                    ReaderScreen(bookUri = route.bookUri, onBack = { backStack.goBack() })
+                }
                 entry<ReviewRoute> { ReviewScreen(onBack = { backStack.goBack() }) }
                 entry<SettingsRoute> { SettingsScreen(onBack = { backStack.goBack() }) }
             }

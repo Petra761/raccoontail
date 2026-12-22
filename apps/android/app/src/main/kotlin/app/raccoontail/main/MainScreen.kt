@@ -15,12 +15,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -56,6 +58,9 @@ private val MinTouchHeight = 48.dp
 @Composable
 fun MainScreen(
     state: MainUiState,
+    lastBookTitle: String?,
+    onOpenBookClick: () -> Unit,
+    onLastBookClick: () -> Unit,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onReviewClick: () -> Unit,
@@ -87,6 +92,13 @@ fun MainScreen(
         // Todo se desplaza junto. innerPadding deja libre la barra superior y
         // las del sistema (la app se dibuja de borde a borde, ver MainActivity).
         LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = innerPadding) {
+            item {
+                OpenBookActions(
+                    lastBookTitle = lastBookTitle,
+                    onOpenBookClick = onOpenBookClick,
+                    onLastBookClick = onLastBookClick
+                )
+            }
             if (state.pendingReviewCount > 0) {
                 item { ReviewNotice(count = state.pendingReviewCount, onClick = onReviewClick) }
             }
@@ -98,6 +110,35 @@ fun MainScreen(
             items(state.shelf, key = { series -> series.seriesId }) { series ->
                 ShelfRow(series = series, onClick = { onSeriesClick(series.seriesId) })
             }
+        }
+    }
+}
+
+/**
+ * Botones provisionales para probar el lector: elegir un EPUB a mano y volver al
+ * último. Se quitan cuando los libros salgan de la biblioteca.
+ */
+@Composable
+private fun OpenBookActions(
+    lastBookTitle: String?,
+    onOpenBookClick: () -> Unit,
+    onLastBookClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenMargin, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (lastBookTitle != null) {
+            Button(onClick = onLastBookClick, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = stringResource(R.string.main_resume_book, lastBookTitle),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        OutlinedButton(onClick = onOpenBookClick, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.main_open_book))
         }
     }
 }
@@ -234,6 +275,9 @@ private fun MainScreenPreview() {
     RaccoonTailTheme {
         MainScreen(
             state = sampleMainUiState(),
+            lastBookTitle = "Libro de ejemplo",
+            onOpenBookClick = {},
+            onLastBookClick = {},
             onSearchClick = {},
             onSettingsClick = {},
             onReviewClick = {},

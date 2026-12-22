@@ -69,7 +69,20 @@ Los módulos sin código todavía están vacíos, pero ya declaran de quién dep
 - No espera por su cuenta: aparecer después de 1 segundo y quedarse al menos medio, como pide [Interfaz y navegación](../../docs/interfaz-y-navegacion.md#cargas-y-estados-vacíos), le toca a la pantalla que lo use.
 - Los trazados de `res/values/logo_paths.xml` los genera el script de la marca y no se editan a mano: ver [Brand](../../docs/brand/README.md#en-la-app-de-android).
 
+## Lector
+
+El módulo `reader` abre los EPUB con [Readium](https://github.com/readium/kotlin-toolkit) 3.4.0. El diseño está en [Diseño del lector EPUB mínimo](../../docs/superpowers/specs/2026-12-21-lector-epub-minimo-design.md).
+
+- `BookOpener` abre el archivo y calcula sus posiciones en segundo plano.
+- `EpubPages` es el puente entre Compose y las páginas de Readium, que son un _fragment_ (una pieza de pantalla anterior a Compose). Por eso `MainActivity` es una `FragmentActivity`.
+- `ReaderViewModel` guarda la posición en cada cambio de página, con el repositorio del módulo `data`.
+
+## Pruebas
+
+`./gradlew test` las corre en la PC, sin celular. Las que necesitan algo de Android usan Robolectric, que lo imita; está fijado en Android 14 porque las versiones más nuevas piden Java 21.
+
 ## Pendientes
 
 - `applicationId` es `app.raccoontail`. Cambiarlo más adelante obliga a reinstalar la app y se pierden sus datos, así que conviene confirmarlo antes de guardar datos reales.
-- No hay pruebas todavía: las herramientas se eligen al planificar la construcción, como dice [Arquitectura](../../docs/arquitectura.md#pruebas). El paso de pruebas del CI corre, pero hoy no encuentra ninguna.
+- El lector guarda la posición en DataStore. En la sesión 4 pasa a Room, y con ella entra Hilt: hoy el repositorio se crea a mano.
+- Los botones "Abrir EPUB" y "Seguir leyendo" son provisionales, hasta que exista la biblioteca.

@@ -14,5 +14,6 @@ Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Chan
 - Logo animado en la app de Android (`AnimatedLogo`), para las pantallas de espera.
 - Archivos base del repositorio, licencia GPL-3.0 y skills de Android y Gradle.
 - Esqueleto de la app de Android en `apps/android/`: los 8 módulos de la arquitectura, catálogo de versiones y plugins de convención, tema `tinta` claro y oscuro, icono adaptable, pantalla principal con accesos a búsqueda, ajustes, revisión y ficha de serie, todavía vacías (Navigation 3), y pantalla de borde a borde.
+- Lector EPUB mínimo con Readium: abrir un archivo elegido a mano, modo paginado, índice de capítulos y posición recordada al cerrar la app.
 - Formato con ktlint (Spotless) y Android Lint.
 - Workflow de CI para el PR de `develop` a `master`.

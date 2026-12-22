@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pantalla principal</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      @page {
+        size: 1060px 660px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <h1>Pantalla principal (V01 a V04, V28)</h1>
+      <div class="grid" style="--cols: 4">
+        <div>
+          <p class="cap">V01 Uso normal</p>
+          <div class="ph">
+            <div class="top">
+              <span style="flex: 1">RaccoonTail</span><i class="n">1</i><i class="ti ti-search"></i><i class="n">2</i><i class="ti ti-settings"></i>
+            </div>
+            <div class="body">
+              <div class="alert">
+                <span><i class="n">3</i> 3 libros nuevos para revisar</span><i class="ti ti-chevron-right"></i>
+              </div>
+              <div class="lbl"><span>Continúa leyendo <i class="n">4</i></span></div>
+              <div class="row" style="overflow: hidden; align-items: stretch">
+                <div class="card" style="width: 150px; flex-shrink: 0">
+                  <div style="position: relative; width: 42px; height: 50px">
+                    <div class="cv" style="position: absolute; left: 8px; top: 0; opacity: 0.55"></div>
+                    <div class="cv" style="position: absolute; left: 0; top: 2px"></div>
+                  </div>
+                  <div style="flex: 1">
+                    <div>Make Heroine</div>
+                    <div class="mu">Tomo 2 · 60 %</div>
+                    <div class="bar"><span></span></div>
+                    <div class="mu" style="margin-top: 2px">Sigue: tomo 3</div>
+                  </div>
+                </div>
+                <div class="card" style="width: 120px; flex-shrink: 0">
+                  <div class="cv"></div>
+                  <div><div>Otra serie</div><div class="mu">Tomo 5</div></div>
+                </div>
+              </div>
+              <div class="lbl">
+                <span>Tu estante</span><span><i class="n">5</i> <i class="ti ti-layout-grid"></i> <i class="n">6</i> <i class="ti ti-adjustments-horizontal"></i></span>
+              </div>
+              <div class="row"><span class="chip">Light novel</span><span class="chip">Leyendo</span></div>
+              <div><i class="n">7</i> Make Heroine ga Oosugiru! <i class="ti ti-chevron-right"></i></div>
+              <div class="row">
+                <i class="n">8</i>
+                <div class="cv"><b>2</b></div>
+                <div class="cv next"><b>3</b></div>
+                <div class="cv"><b>4</b></div>
+                <div class="more">+4</div>
+              </div>
+              <div>Otra serie <i class="ti ti-chevron-right"></i></div>
+              <div class="row">
+                <div class="cv"><b>4</b></div>
+                <div class="cv"><b>5</b><i class="ti ti-file-off" style="position: absolute; top: 2px; right: 2px; color: var(--danger-text)"></i></div>
+              </div>
+            </div>
+            <div class="mini">
+              <i class="n">9</i><i class="ti ti-player-pause" style="font-size: 16px"></i><span style="flex: 1">Make Heroine t.2 · voz</span><i class="ti ti-x"></i>
+            </div>
+          </div>
+          <p class="sub">El aviso de revisión solo aparece con pendientes. El mini reproductor (V28), solo con la voz sonando.</p>
+        </div>
+
+        <div>
+          <p class="cap">V02 Primera vez</p>
+          <div class="ph">
+            <div class="top"><span style="flex: 1">RaccoonTail</span><i class="ti ti-settings"></i></div>
+            <div class="ctr">
+              <i class="ti ti-folder-open" style="font-size: 30px; color: var(--text-2)"></i>
+              <div style="font-size: 13px; font-weight: 600">Elige dónde guardas tus libros</div>
+              <div class="mu" style="max-width: 180px; line-height: 1.5">RaccoonTail lee tus EPUB desde esa carpeta sin moverlos ni cambiarles el nombre.</div>
+              <div class="b big"><i class="n">10</i> Elegir carpeta</div>
+            </div>
+          </div>
+          <p class="sub">Sin pantallas de bienvenida: el estante vacío explica qué hacer.</p>
+        </div>
+
+        <div>
+          <p class="cap">V03 Primera revisión</p>
+          <div class="ph">
+            <div class="top"><span>RaccoonTail</span></div>
+            <div class="ctr">
+              <div class="logo"><i class="ti ti-book"></i></div>
+              <div class="mu" style="font-size: 9.5px">logo animado; quieto si se reduce el movimiento</div>
+              <div style="font-weight: 600; font-size: 12px"><i class="n">11</i> Revisando Light novels</div>
+              <div class="bar" style="width: 70%"><span style="width: 32%"></span></div>
+              <div class="mu">40 de 124 libros</div>
+              <div class="mu" style="line-height: 1.5; max-width: 180px">Puedes salir: sigue en segundo plano y los libros pasan a revisión.</div>
+            </div>
+          </div>
+          <p class="sub">Logo y avance real. Antes de 1 segundo no aparece nada.</p>
+        </div>
+
+        <div>
+          <p class="cap">V04 Carpeta sin EPUB</p>
+          <div class="ph">
+            <div class="top"><span style="flex: 1">RaccoonTail</span><i class="ti ti-settings"></i></div>
+            <div class="ctr">
+              <i class="ti ti-folder-question" style="font-size: 30px; color: var(--text-2)"></i>
+              <div style="font-weight: 600; font-size: 12px"><i class="n">12</i> No encontramos EPUB en "Descargas"</div>
+              <div class="mu" style="line-height: 1.5; max-width: 180px">Por ahora RaccoonTail abre EPUB. PDF y CBZ llegan después.</div>
+              <div class="b big">Elegir otra carpeta</div>
+            </div>
+          </div>
+          <p class="sub">Explica por qué el estante está vacío.</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,97 +1,63 @@
 package app.raccoontail
 
-import android.content.res.Configuration
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.navigation3.runtime.NavKey
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import app.raccoontail.books.BooksScreen
-import app.raccoontail.home.HomeScreen
-import app.raccoontail.more.MoreScreen
-import app.raccoontail.navigation.BooksRoute
-import app.raccoontail.navigation.HomeRoute
-import app.raccoontail.navigation.MoreRoute
-import app.raccoontail.navigation.Navigator
-import app.raccoontail.navigation.TopLevelDestination
-import app.raccoontail.navigation.rememberNavigationState
-import app.raccoontail.ui.theme.RaccoonTailTheme
+import app.raccoontail.main.MainScreen
+import app.raccoontail.main.sampleMainUiState
+import app.raccoontail.navigation.MainRoute
+import app.raccoontail.navigation.ReviewRoute
+import app.raccoontail.navigation.SearchRoute
+import app.raccoontail.navigation.SeriesRoute
+import app.raccoontail.navigation.SettingsRoute
+import app.raccoontail.navigation.goBack
+import app.raccoontail.navigation.open
+import app.raccoontail.review.ReviewScreen
+import app.raccoontail.search.SearchScreen
+import app.raccoontail.series.SeriesScreen
+import app.raccoontail.settings.SettingsScreen
 
-/** Estructura principal: la pantalla activa arriba y la barra inferior abajo. */
+/**
+ * Estructura de la app: una pantalla principal y las que se abren encima de
+ * ella (ver "Mapa de navegación" en docs/interfaz-y-navegacion.md).
+ */
 @Composable
 fun RaccoonTailApp() {
-    val navigationState =
-        rememberNavigationState(
-            startRoute = HomeRoute,
-            topLevelRoutes = TopLevelDestination.entries.map { it.route }.toSet()
-        )
-    val navigator = remember(navigationState) { Navigator(navigationState) }
+    // Se conserva al girar el celular y cuando Android cierra la app en segundo
+    // plano.
+    val backStack = rememberNavBackStack(MainRoute)
 
-    // Qué pantalla corresponde a cada ruta.
-    val entryProvider =
-        entryProvider {
-            entry<HomeRoute> { HomeScreen() }
-            entry<BooksRoute> { BooksScreen() }
-            entry<MoreRoute> { MoreScreen() }
-        }
-
-    // Scaffold reparte el espacio y deja libre la zona de las barras del
-    // sistema (la app se dibuja de borde a borde, ver MainActivity).
-    Scaffold(
-        bottomBar = {
-            BottomBar(
-                currentRoute = navigationState.topLevelRoute,
-                onSelect = { destination -> navigator.navigate(destination.route) }
-            )
-        }
-    ) { innerPadding ->
-        NavDisplay(
-            entries = navigationState.toDecoratedEntries(entryProvider),
-            onBack = navigator::goBack,
-            modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
-        )
-    }
-}
-
-/** Barra inferior con Inicio, Libros y Más. */
-@Composable
-private fun BottomBar(currentRoute: NavKey, onSelect: (TopLevelDestination) -> Unit) {
-    NavigationBar {
-        TopLevelDestination.entries.forEach { destination ->
-            val selected = destination.route == currentRoute
-            val iconRes = if (selected) destination.selectedIcon else destination.unselectedIcon
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onSelect(destination) },
-                icon = {
-                    Icon(
-                        painter = painterResource(iconRes),
-                        // El texto de la etiqueta ya describe el botón.
-                        contentDescription = null
+    NavDisplay(
+        backStack = backStack,
+        onBack = { backStack.goBack() },
+        // Cada pantalla abierta guarda su propio estado (desplazamiento de
+        // listas, ViewModel...) y lo pierde al cerrarse.
+        entryDecorators =
+            listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator()
+            ),
+        // Qué pantalla corresponde a cada ruta. Las pantallas no conocen la
+        // navegación: solo avisan de lo que se tocó.
+        entryProvider =
+            entryProvider {
+                entry<MainRoute> {
+                    MainScreen(
+                        state = sampleMainUiState(),
+                        onSearchClick = { backStack.open(SearchRoute) },
+                        onSettingsClick = { backStack.open(SettingsRoute) },
+                        onReviewClick = { backStack.open(ReviewRoute) },
+                        onSeriesClick = { seriesId -> backStack.open(SeriesRoute(seriesId)) }
                     )
-                },
-                label = { Text(stringResource(destination.label)) }
-            )
-        }
-    }
-}
-
-@Preview(name = "Claro")
-@Preview(name = "Oscuro", uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun RaccoonTailAppPreview() {
-    RaccoonTailTheme {
-        RaccoonTailApp()
-    }
+                }
+                entry<SearchRoute> { SearchScreen(onBack = { backStack.goBack() }) }
+                // La ficha usará route.seriesId cuando haya series que cargar.
+                entry<SeriesRoute> { SeriesScreen(onBack = { backStack.goBack() }) }
+                entry<ReviewRoute> { ReviewScreen(onBack = { backStack.goBack() }) }
+                entry<SettingsRoute> { SettingsScreen(onBack = { backStack.goBack() }) }
+            }
+    )
 }

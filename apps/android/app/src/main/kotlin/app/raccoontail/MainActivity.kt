@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         // ajusta solo el color de sus iconos según el tema claro u oscuro.
         enableEdgeToEdge()
         // Sin el velo semitransparente que Android pone en la barra de
-        // navegación: la barra inferior de la app llega hasta el borde.
+        // navegación: el contenido de la app llega hasta el borde.
         window.isNavigationBarContrastEnforced = false
         setContent {
             RaccoonTailTheme {

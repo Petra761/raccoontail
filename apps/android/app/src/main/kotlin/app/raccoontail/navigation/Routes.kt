@@ -1,0 +1,31 @@
+package app.raccoontail.navigation
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+// Rutas: cada pantalla a la que se puede navegar tiene una. Llevan
+// @Serializable para que Android pueda guardar la navegación si cierra la app
+// en segundo plano y restaurarla al volver.
+//
+// Los códigos (V01, V06...) son los del inventario de vistas de
+// docs/interfaz-y-navegacion.md.
+
+/** Pantalla principal (V01): la primera al abrir la app. */
+@Serializable
+data object MainRoute : NavKey
+
+/** Búsqueda (V06). */
+@Serializable
+data object SearchRoute : NavKey
+
+/** Ficha de serie (V07). Lleva qué serie mostrar. */
+@Serializable
+data class SeriesRoute(val seriesId: Long) : NavKey
+
+/** Revisión de libros nuevos (V11). */
+@Serializable
+data object ReviewRoute : NavKey
+
+/** Ajustes (V17). */
+@Serializable
+data object SettingsRoute : NavKey

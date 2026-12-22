@@ -3,10 +3,16 @@ package app.raccoontail.reader
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.book.BookOpener
+import app.raccoontail.data.book.testBookFinder
 import app.raccoontail.data.book.writeTestEpub
+import app.raccoontail.data.database.BookFileEntity
+import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.reading.testReadingPositions
+import app.raccoontail.domain.BookFormat
 import java.io.File
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +27,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -34,6 +41,8 @@ import org.readium.r2.shared.util.Url
 import org.readium.r2.shared.util.mediatype.MediaType
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+
+private const val OLD_URI = "content://carpeta/direccion-anterior"
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -50,7 +59,9 @@ class ReaderViewModelTest {
         Uri.fromFile(File(folder.root, "libro.epub").also(::writeTestEpub)).toString()
     }
 
-    private val positions = testReadingPositions(RuntimeEnvironment.getApplication())
+    private val database = testDatabase(RuntimeEnvironment.getApplication())
+    private val positions =
+        testReadingPositions(RuntimeEnvironment.getApplication(), database = database)
 
     @Test
     fun `al saltar se puede volver a la pagina anterior`() = readerTest {
@@ -182,6 +193,44 @@ class ReaderViewModelTest {
         assertEquals(true, viewModel.reading().followingVoice)
     }
 
+    @Test
+    fun `un libro que se mudo se abre con su direccion anterior`() = readerTest {
+        moveBookFrom(OLD_URI)
+
+        val viewModel = openBook(OLD_URI)
+
+        assertEquals("Libro de prueba", viewModel.reading().title)
+    }
+
+    @Test
+    fun `la voz se reconoce aunque empezara con otra direccion del libro`() = readerTest {
+        moveBookFrom(OLD_URI)
+        val viewModel = openBook()
+
+        voice.reads(OLD_URI, page("cap1.xhtml", 0.2))
+
+        // Sin esto, la voz sonaría sin controles y las dos guardarían su página.
+        withTimeout(5.seconds) {
+            while (viewModel.reading().voice == null) delay(10)
+        }
+    }
+
+    /** Deja registrado que el libro estaba en [oldUri] y ahora está en [bookUri]. */
+    private suspend fun moveBookFrom(oldUri: String) {
+        val file =
+            BookFileEntity(
+                documentUri = oldUri,
+                relativePath = "libro.epub",
+                fileName = "libro.epub",
+                format = BookFormat.EPUB,
+                sizeBytes = 1,
+                lastModifiedAt = Instant.fromEpochSeconds(1),
+                addedAt = Instant.fromEpochSeconds(1)
+            )
+        val files = database.bookFileDao()
+        files.move(file.copy(id = files.insert(file)), newUri = bookUri)
+    }
+
     /**
      * Ejecuta la prueba y el lector en un mismo hilo, como en la app, donde todo pasa por el
      * hilo principal. En hilos distintos, uno puede pisar lo que acaba de guardar el otro.
@@ -203,9 +252,10 @@ class ReaderViewModelTest {
         uiState.first { (it as? ReaderUiState.Reading)?.voice != null }
     }
 
-    private suspend fun openBook(): ReaderViewModel {
+    private suspend fun openBook(uri: String = bookUri): ReaderViewModel {
+        val finder = testBookFinder(RuntimeEnvironment.getApplication(), database)
         val opener = BookOpener(RuntimeEnvironment.getApplication())
-        val viewModel = ReaderViewModel(bookUri, opener, positions, voice)
+        val viewModel = ReaderViewModel(uri, finder, opener, positions, voice)
         openedReaders += viewModel
         viewModel.reading()
         return viewModel

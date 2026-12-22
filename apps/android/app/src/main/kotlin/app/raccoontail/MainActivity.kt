@@ -9,9 +9,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import app.raccoontail.data.voice.VoiceContract
+import app.raccoontail.folders.FolderScans
 import app.raccoontail.reader.discardRestoredPages
 import app.raccoontail.ui.theme.RaccoonTailTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * Única actividad de la app: todas las pantallas son de Compose. Es una
@@ -19,6 +21,8 @@ import dagger.hilt.android.AndroidEntryPoint
  */
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
+    @Inject lateinit var folderScans: FolderScans
+
     /** Se tocó la notificación de la voz: falta abrir el libro que lee. */
     private var openVoiceBook by mutableStateOf(false)
 
@@ -40,6 +44,12 @@ class MainActivity : FragmentActivity() {
                 )
             }
         }
+    }
+
+    /** También al volver a la app: es cuando se acaba de copiar un libro. */
+    override fun onStart() {
+        super.onStart()
+        folderScans.onAppOpened()
     }
 
     /** Llega aquí si la app ya estaba abierta. */

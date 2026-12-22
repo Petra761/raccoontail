@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import app.raccoontail.data.book.FileFingerprinter
 import app.raccoontail.data.book.LooseFiles
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.database.testDatabase
@@ -24,7 +25,7 @@ fun testReadingPositions(
     legacyStorage: DataStore<Preferences> = testLegacyStorage(context),
     clock: Clock = Clock.System
 ): ReadingPositionRepository {
-    val files = LooseFiles(context, database, clock)
+    val files = LooseFiles(context, database, FileFingerprinter(context), clock)
     return ReadingPositionRepository(
         database = database,
         files = files,

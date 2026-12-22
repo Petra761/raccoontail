@@ -27,7 +27,7 @@ data class WatchedFolderEntity(
 
 /**
  * Archivo de un libro. Los que se abren sueltos, fuera de las carpetas vigiladas, no
- * tienen [folderId] ni [fingerprint].
+ * tienen [folderId].
  *
  * Quitar su carpeta o su tomo no lo borra: solo deja vacía esa columna.
  */
@@ -75,4 +75,25 @@ data class BookFileEntity(
     @ColumnInfo(name = "embedded_series") val embeddedSeries: String? = null,
     @ColumnInfo(name = "embedded_volume_number") val embeddedVolumeNumber: Double? = null,
     @ColumnInfo(name = "added_at") val addedAt: Instant
+)
+
+/**
+ * Otra dirección por la que se conoció un archivo: la que tenía antes de moverse o la que
+ * dio "Abrir EPUB". Un lector o una voz que ya estaban abiertos solo conocen esa.
+ */
+@Entity(
+    tableName = "previous_address",
+    foreignKeys = [
+        ForeignKey(
+            entity = BookFileEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["file_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("file_id")]
+)
+data class PreviousAddressEntity(
+    @PrimaryKey @ColumnInfo(name = "document_uri") val documentUri: String,
+    @ColumnInfo(name = "file_id") val fileId: Long
 )

@@ -17,6 +17,7 @@ androidxDatastore = "1.3.0"
 androidxFragment = "1.9.2"
 androidxRoom = "2.8.5"
 androidxHilt = "1.4.0"
+androidxWork = "2.12.0"
 hilt = "2.61"
 kotlinxSerialization = "1.13.0"
 kotlinxCoroutines = "1.11.0"
@@ -50,6 +51,11 @@ androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref
 # Room: la base de datos. El compilador escribe el código de las consultas.
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "androidxRoom" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "androidxRoom" }
+# Crea la base de datos de una versión anterior, para probar que actualizar no pierde nada.
+androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "androidxRoom" }
+# WorkManager: tareas que siguen aunque se salga de la app o se reinicie el celular.
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidxWork" }
+androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "androidxWork" }
 
 # Hilt: entrega a cada pieza lo que necesita, en vez de que lo cree ella misma.
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
@@ -59,6 +65,9 @@ hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hil
 kotlin-metadata-jvm = { module = "org.jetbrains.kotlin:kotlin-metadata-jvm", version.ref = "kotlin" }
 # Crea los ViewModel de las pantallas de Compose con Hilt.
 androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "androidxHilt" }
+# Permite que Hilt cree las tareas de WorkManager.
+androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "androidxHilt" }
+androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "androidxHilt" }
 
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -21,14 +22,19 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -37,8 +43,12 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.ui.components.AnimatedLogo
+import app.raccoontail.ui.components.CenteredMessage
 import app.raccoontail.ui.theme.RaccoonTailTheme
 
 /** Margen a los lados de todo el contenido de la pantalla. */
@@ -48,24 +58,30 @@ private val ScreenMargin = 16.dp
 private val MinTouchHeight = 48.dp
 
 /**
- * Pantalla principal (V01): aviso de revisión, "Continúa leyendo" y el estante.
+ * Pantalla principal (V01 a V04): lo que falta para tener biblioteca o, si ya la hay, el
+ * aviso de revisión, "Continúa leyendo" y el estante.
  *
- * Solo tiene la estructura. Faltan las portadas, los filtros, el cambio de vista
- * y el mini reproductor. Las pestañas Todo, Libros y Manga llegan con el manga
- * (decisión 3 de docs/interfaz-y-navegacion.md) y van sobre el estante.
+ * El estante solo tiene la estructura y aún no recibe series. Faltan las portadas, los
+ * filtros, el cambio de vista y el mini reproductor. Las pestañas Todo, Libros y Manga
+ * llegan con el manga (decisión 3 de docs/interfaz-y-navegacion.md) y van sobre el estante.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
-    state: MainUiState,
+    content: MainContent,
     lastBookTitle: String?,
+    snackbar: SnackbarHostState,
+    onChooseFolderClick: () -> Unit,
+    onFoldersClick: () -> Unit,
     onOpenBookClick: () -> Unit,
     onLastBookClick: () -> Unit,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onReviewClick: () -> Unit,
     onSeriesClick: (seriesId: Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    continueReading: List<ReadingSeries> = emptyList(),
+    shelf: List<ShelfSeries> = emptyList()
 ) {
     Scaffold(
         modifier = modifier,
@@ -87,7 +103,8 @@ fun MainScreen(
                     }
                 }
             )
-        }
+        },
+        snackbarHost = { SnackbarHost(snackbar) }
     ) { innerPadding ->
         // Todo se desplaza junto. innerPadding deja libre la barra superior y
         // las del sistema (la app se dibuja de borde a borde, ver MainActivity).
@@ -99,16 +116,33 @@ fun MainScreen(
                     onLastBookClick = onLastBookClick
                 )
             }
-            if (state.pendingReviewCount > 0) {
-                item { ReviewNotice(count = state.pendingReviewCount, onClick = onReviewClick) }
-            }
-            if (state.continueReading.isNotEmpty()) {
-                item { SectionTitle(stringResource(R.string.main_continue_reading)) }
-                item { ContinueReadingRow(state.continueReading) }
-            }
-            item { SectionTitle(stringResource(R.string.main_shelf)) }
-            items(state.shelf, key = { series -> series.seriesId }) { series ->
-                ShelfRow(series = series, onClick = { onSeriesClick(series.seriesId) })
+            when (content) {
+                is MainContent.Loading -> Unit
+
+                is MainContent.NoFolders -> item { NoFoldersMessage(onChooseFolderClick) }
+
+                is MainContent.FirstScan -> item { FirstScanMessage(content) }
+
+                is MainContent.NoBooks ->
+                    item { NoBooksMessage(content.folderName, onChooseFolderClick) }
+
+                is MainContent.Library -> {
+                    content.folderWithoutAccess?.let { folderName ->
+                        item { NoAccessNotice(folderName, onClick = onFoldersClick) }
+                    }
+                    if (content.newBookCount > 0) {
+                        item { ReviewNotice(content.newBookCount, onClick = onReviewClick) }
+                    }
+                    if (continueReading.isNotEmpty()) {
+                        item { SectionTitle(stringResource(R.string.main_continue_reading)) }
+                        item { ContinueReadingRow(continueReading) }
+                    }
+                    item { SectionTitle(stringResource(R.string.main_shelf)) }
+                    if (shelf.isEmpty()) item { EmptyShelf() }
+                    items(shelf, key = { series -> series.seriesId }) { series ->
+                        ShelfRow(series = series, onClick = { onSeriesClick(series.seriesId) })
+                    }
+                }
             }
         }
     }
@@ -143,37 +177,132 @@ private fun OpenBookActions(
     }
 }
 
+/** Primera vez (V02): qué hacer para tener libros. */
+@Composable
+private fun NoFoldersMessage(onChooseFolderClick: () -> Unit) {
+    CenteredMessage(
+        title = stringResource(R.string.main_no_folders_title),
+        message = stringResource(R.string.main_no_folders),
+        image = { FolderImage() },
+        action = {
+            Button(onClick = onChooseFolderClick) {
+                Text(stringResource(R.string.main_choose_folder))
+            }
+        }
+    )
+}
+
+/** Primera revisión (V03): por dónde va. */
+@Composable
+private fun FirstScanMessage(scan: MainContent.FirstScan) {
+    CenteredMessage(
+        title = stringResource(R.string.main_first_scan_title, scan.folderName),
+        message = stringResource(R.string.main_first_scan),
+        image = { AnimatedLogo(Modifier.width(120.dp)) },
+        action = {
+            if (scan.total == 0) {
+                LinearProgressIndicator()
+            } else {
+                LinearProgressIndicator(progress = { scan.done.toFloat() / scan.total })
+                Text(
+                    pluralStringResource(
+                        R.plurals.main_first_scan_count,
+                        scan.total,
+                        scan.done,
+                        scan.total
+                    )
+                )
+            }
+        }
+    )
+}
+
+/** Carpeta sin EPUB (V04): por qué no hay libros y qué hacer. */
+@Composable
+private fun NoBooksMessage(folderName: String?, onChooseFolderClick: () -> Unit) {
+    CenteredMessage(
+        title =
+            if (folderName == null) {
+                stringResource(R.string.main_no_books_title_several)
+            } else {
+                stringResource(R.string.main_no_books_title, folderName)
+            },
+        message = stringResource(R.string.main_no_books),
+        image = { FolderImage() },
+        action = {
+            Button(onClick = onChooseFolderClick) {
+                Text(stringResource(R.string.main_choose_other_folder))
+            }
+        }
+    )
+}
+
+@Composable
+private fun FolderImage() {
+    Icon(
+        painter = painterResource(R.drawable.ic_folder),
+        contentDescription = null,
+        modifier = Modifier.size(48.dp),
+        tint = MaterialTheme.colorScheme.primary
+    )
+}
+
 /** Aviso de que hay libros nuevos. Tocarlo abre la revisión. */
 @Composable
 private fun ReviewNotice(count: Int, onClick: () -> Unit) {
+    Notice(
+        // El primer count elige singular o plural; el segundo es el número que se
+        // escribe en el texto.
+        text = pluralStringResource(R.plurals.main_review_notice, count, count),
+        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        onClick = onClick
+    )
+}
+
+/** Aviso de que una carpeta ya no se puede leer. Tocarlo abre las carpetas. */
+@Composable
+private fun NoAccessNotice(folderName: String, onClick: () -> Unit) {
+    Notice(
+        text = stringResource(R.string.main_no_access_notice, folderName),
+        containerColor = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun Notice(text: String, containerColor: Color, contentColor: Color, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenMargin, vertical = 8.dp),
         colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-            )
+            CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor)
     ) {
         Row(
             modifier =
-                Modifier.heightIn(
-                    min = MinTouchHeight
-                ).padding(horizontal = 16.dp, vertical = 8.dp),
+                Modifier
+                    .heightIn(min = MinTouchHeight)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                // El primer count elige singular o plural; el segundo es el
-                // número que se escribe en el texto.
-                text = pluralStringResource(R.plurals.main_review_notice, count, count),
-                modifier = Modifier.weight(1f)
-            )
+            Text(text = text, modifier = Modifier.weight(1f))
             Icon(
                 painter = painterResource(R.drawable.ic_chevron_right),
                 contentDescription = null
             )
         }
     }
+}
+
+/** El estante todavía no tiene series aprobadas. */
+@Composable
+private fun EmptyShelf() {
+    Text(
+        text = stringResource(R.string.main_shelf_empty),
+        modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 8.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable
@@ -268,20 +397,41 @@ private fun formatPercent(fraction: Float): String {
     return NumberFormat.getPercentInstance(locale).format(fraction)
 }
 
+/** Un ejemplo de cada estado de la pantalla. */
+private class PreviewContents : PreviewParameterProvider<MainContent> {
+    override val values =
+        sequenceOf(
+            MainContent.NoFolders,
+            MainContent.FirstScan("Light novels", done = 40, total = 124),
+            MainContent.NoBooks("Documentos"),
+            MainContent.Library(newBookCount = 3, folderWithoutAccess = "Manga")
+        )
+}
+
 @Preview(name = "Claro", locale = "es")
 @Preview(name = "Oscuro", locale = "es", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun MainScreenPreview() {
+private fun MainScreenPreview(@PreviewParameter(PreviewContents::class) content: MainContent) {
     RaccoonTailTheme {
         MainScreen(
-            state = sampleMainUiState(),
+            content = content,
             lastBookTitle = "Libro de ejemplo",
+            snackbar = remember { SnackbarHostState() },
+            onChooseFolderClick = {},
+            onFoldersClick = {},
             onOpenBookClick = {},
             onLastBookClick = {},
             onSearchClick = {},
             onSettingsClick = {},
             onReviewClick = {},
-            onSeriesClick = {}
+            onSeriesClick = {},
+            continueReading =
+                listOf(
+                    ReadingSeries(1, "Serie de ejemplo A", volumeNumber = 2, progress = 0.6f),
+                    ReadingSeries(2, "Serie de ejemplo B", volumeNumber = 5, progress = 0.15f)
+                ),
+            shelf =
+                listOf(ShelfSeries(1, "Serie de ejemplo A"), ShelfSeries(2, "Serie de ejemplo B"))
         )
     }
 }

@@ -3,6 +3,7 @@ package app.raccoontail.reader
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.raccoontail.data.book.BookFinder
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.OpenBookError
 import app.raccoontail.data.book.OpenBookResult
@@ -79,6 +80,7 @@ internal const val PAGES_BEFORE_FORGETTING = 5
 @HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
 internal class ReaderViewModel @AssistedInject constructor(
     @Assisted private val bookUri: String,
+    private val bookFinder: BookFinder,
     private val bookOpener: BookOpener,
     private val positions: ReadingPositionRepository,
     private val voice: VoiceControl
@@ -97,11 +99,13 @@ internal class ReaderViewModel @AssistedInject constructor(
     }
 
     private suspend fun openBook() {
+        // Va primero: reconoce el libro aunque llegue con otra dirección o se haya movido.
+        val readableUri = bookFinder.find(bookUri)
         // La posición se lee antes de mostrar nada: el libro aparece ya en su página.
         val savedLocator = positions.position(bookUri)
         val savedReturnTo = positions.returnPosition(bookUri)
 
-        when (val result = bookOpener.open(bookUri.toUri())) {
+        when (val result = bookOpener.open(readableUri.toUri())) {
             is OpenBookResult.Failed -> _uiState.value = ReaderUiState.Failed(result.error)
 
             is OpenBookResult.Opened -> {
@@ -189,9 +193,11 @@ internal class ReaderViewModel @AssistedInject constructor(
 
     fun onVoiceFailureClosed() = updateReading { it.copy(voiceFailure = null) }
 
-    private fun onVoiceChanged(newVoice: VoiceState) {
+    private suspend fun onVoiceChanged(newVoice: VoiceState) {
+        // La voz pudo empezar con otra dirección del mismo libro.
+        val isThisBook = newVoice.bookUri?.let { bookFinder.isSameBook(it, bookUri) } ?: false
         val state = _uiState.value as? ReaderUiState.Reading ?: return
-        val voice = newVoice.takeIf { it.bookUri == bookUri }
+        val voice = newVoice.takeIf { isThisBook }
         _uiState.value =
             state.copy(
                 voice = voice,

@@ -33,3 +33,7 @@ data class ReaderRoute(val bookUri: String) : NavKey
 /** Ajustes (V17). */
 @Serializable
 data object SettingsRoute : NavKey
+
+/** Carpetas vigiladas (V18). */
+@Serializable
+data object FoldersRoute : NavKey

@@ -199,12 +199,14 @@ erDiagram
     volume ||--o{ book_file : "tiene archivos"
     book_file ||--o| reading_progress : avanza
     book_file ||--o{ bookmark : marca
+    book_file ||--o{ previous_address : "estuvo en"
 ```
 
 | Tabla                           | Qué guarda                                                                                                     | MVP     |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------- |
 | `watched_folder`                | Carpetas elegidas, con su permiso y la fecha de la última revisión                                             | Sí      |
 | `book_file`                     | Cada archivo encontrado: dirección, nombre real, formato, huella, si está presente y los datos que trae dentro | Sí      |
+| `previous_address`              | Direcciones que tuvo cada archivo antes de moverse, para seguir reconociéndolo                                 | Sí      |
 | `review_item`                   | Lista de revisión: estado, propuesta e intentos de consulta. Las filas que esperan conexión forman la cola     | Sí      |
 | `review_match`                  | Coincidencias cuando hay varias, para que el usuario elija                                                     | Sí      |
 | `catalog_entry`                 | Respuestas guardadas de AniList, MangaUpdates y Open Library, y su portada descargada                          | Sí      |
@@ -221,7 +223,7 @@ Reglas que el modelo refleja de documentos aprobados:
 
 - Un archivo no pertenece a ningún tomo hasta que el usuario lo aprueba en la revisión.
 - Un libro que no pertenece a una serie es una serie de un solo tomo **sin número**. Con número sería una serie de la que solo se tiene ese tomo.
-- Un archivo puede no tener carpeta ni huella (decidido por el usuario el 22-12-2026): son los que se abren sueltos con "Abrir EPUB". La revisión de carpetas calculará la huella que falta y unirá el archivo suelto con el de la carpeta, sin perder el progreso.
+- Un archivo puede no tener carpeta ni huella (decidido por el usuario el 22-12-2026): son los que se abren sueltos con "Abrir EPUB". La revisión de carpetas calcula la huella que falta y une el archivo suelto con el de la carpeta, sin perder el progreso.
 - Quitar una serie borra sus tomos, pero sus archivos quedan registrados. Quitar una carpeta no borra archivos ni progreso.
 - El progreso se guarda **por archivo**, y el tomo muestra el del último archivo leído.
 - Un tomo puede tener varios archivos, por ejemplo el mismo tomo en español y en inglés. **El selector de archivo entra en el MVP** (decidido por el usuario, adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después). Al aprobar un archivo de un tomo que ya está en el estante, se une a ese tomo. Al abrir por primera vez un tomo con varios archivos, el usuario elige cuál leer, con el español marcado por defecto; después se abre el último leído. Los archivos ignorados y "Quitar de la biblioteca" se describen en [Interfaz y navegación](./interfaz-y-navegacion.md).
@@ -241,14 +243,16 @@ Qué series aparecen en "Continúa leyendo" (decidido por el usuario). No se gua
 - El usuario elige cada carpeta con el selector de Android. Android le da a la app permiso de lectura duradero solo sobre esas carpetas.
 - La app nunca pide permiso de escritura ni "acceso a todos los archivos".
 - Si Android retira el permiso, la carpeta queda marcada sin acceso y la app pide volver a elegirla. Los datos no se pierden.
+- Android no deja elegir la carpeta "Descargas" entera ni la raíz del almacenamiento; una subcarpeta sí.
+- Ninguna carpeta vigilada está dentro de otra: si se elige una subcarpeta de una ya vigilada, no se agrega; si se elige la que la contiene, reemplaza a la pequeña. Así ningún archivo aparece dos veces.
 
 ### Cuándo se revisan
 
-| Momento                        | Cómo                                                               |
-| ------------------------------ | ------------------------------------------------------------------ |
-| Al abrir la app                | Revisión de todas las carpetas                                     |
-| Al tocar "buscar ahora" en Más | Revisión de todas las carpetas                                     |
-| Una vez al día                 | Trabajo programado con WorkManager, solo mientras el celular carga |
+| Momento                                      | Cómo                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| Al abrir la app                              | Revisión de todas las carpetas                                     |
+| Con "Buscar libros nuevos ahora", en Ajustes | Revisión de todas las carpetas                                     |
+| Una vez al día                               | Trabajo programado con WorkManager, solo mientras el celular carga |
 
 La detección no es instantánea: un archivo copiado con la app cerrada aparece la próxima vez que se abra o en la revisión diaria. Cubre el uso real del usuario, que copia el libro y luego abre la app para leerlo.
 
@@ -264,7 +268,7 @@ flowchart TD
     C -->|Misma dirección, contenido cambiado| K[Mismo archivo: nueva huella, conserva progreso y marcadores]
     C -->|Desconocido| E[Calcular huella]
     E --> F{La huella coincide con un archivo no encontrado}
-    F -->|Sí| G[Volver a enlazarlo: conserva tomo, progreso y marcadores]
+    F -->|Sí, o con uno suelto| G[Volver a enlazarlo: conserva tomo, progreso y marcadores]
     F -->|No| H[Archivo nuevo: pasa a importación y a la lista de revisión]
 ```
 
@@ -272,11 +276,34 @@ El orden importa: primero se marcan los que faltan y después se buscan coincide
 
 - **Movido a otra carpeta vigilada o renombrado:** la huella lo reconoce y se vuelve a enlazar solo.
 - **Borrado o movido fuera de las carpetas vigiladas:** queda como "archivo no encontrado", como ya está decidido, y se puede enlazar a mano.
-- **Huella:** tamaño del archivo más un resumen calculado sobre partes de su contenido. Qué partes y con qué método se decide al construir, buscando que sea rápido con archivos grandes.
+- **Archivo suelto o no encontrado con un gemelo presente en una carpeta** (misma huella): se unen. Queda el progreso más reciente y se juntan los marcadores; si el otro progreso iba más adelante, el lector ofrece volver a esa página. Cubre abrir con "Abrir EPUB" un libro que ya está en la carpeta, y copiar un archivo y borrar el original más tarde. Si los dos tienen tomos distintos, no se unen.
+- **Al abrir un libro** también se mira su huella, antes de leer la posición guardada. Un mismo libro puede llegar con varias direcciones (la de "Abrir EPUB", la de su carpeta o la que tenía antes de moverse) y así se abre siempre en su página.
+- **Libro abierto mientras se mueve:** el lector y la voz lo identifican por su dirección, así que el archivo recuerda todas las que tuvo (`previous_address`) y el progreso sigue en el mismo registro.
+- **Archivo que no se puede leer** (por ejemplo, a medio copiar): se salta y se intenta en la siguiente revisión, sin detener las demás.
 - Propuesta de Claude: si aparece un archivo con la misma huella que otro que sigue presente (una copia), entra a la lista de revisión marcado como posible duplicado (`duplicate_of_file_id`).
 - **Archivo cambiado en el mismo lugar** (mismo nombre, contenido nuevo): decisión de Claude, se trata como el mismo archivo y conserva progreso y marcadores. Si la posición exacta ya no sirve en la versión nueva, el lector abre en el mismo porcentaje de avance.
 - **Carpeta quitada por el usuario o sin permiso:** decisión de Claude, sus archivos quedan como "archivo no encontrado". No se borra ningún tomo, progreso ni marcador. Borrar datos de la colección será siempre una acción explícita del usuario.
-- **Archivos sueltos fuera de las carpetas vigiladas:** decisión de Claude, en el MVP los libros solo entran desde carpetas vigiladas, como dice la decisión 11 de [Biblioteca y estantes](./biblioteca-y-estantes.md). Abrir un archivo suelto o recibirlo con "Abrir con" queda para después, sin descartarse.
+- **Archivos sueltos fuera de las carpetas vigiladas:** a la biblioteca los libros solo entran desde carpetas vigiladas, como dice la decisión 11 de [Biblioteca y estantes](./biblioteca-y-estantes.md). "Abrir EPUB" abre un archivo suelto y guarda su progreso, pero no lo agrega. Recibirlo con "Abrir con" queda para después, sin descartarse.
+
+### Huella
+
+Es la firma que reconoce un archivo aunque se mueva o se renombre. El método es fijo: la web debe dar **exactamente el mismo texto**, y cambiarlo obligaría a recalcular todas las guardadas.
+
+1. **Inicio:** los primeros 65 536 bytes, o el archivo entero si es más corto.
+2. **Final:** los últimos 65 536 bytes de lo que quede después del inicio, o todo ese resto si es más corto. Puede estar vacío.
+3. SHA-256 de inicio y final, uno detrás de otro.
+4. La huella es el texto `1-<tamaño en bytes>-<SHA-256 en hexadecimal, en minúsculas>`. El `1` es la versión del método.
+
+Valores para comprobar otra implementación:
+
+| Contenido del archivo | Huella                                                                 |
+| --------------------- | ---------------------------------------------------------------------- |
+| Vacío                 | `1-0-e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` |
+| `hola`                | `1-4-b221d9dbb083a7f33428d7c2a3c3198ae925614d70210e28716ccaa7cd4ddb79` |
+
+- **Por qué no el archivo entero:** leer 128 KB tarda lo mismo con un libro de 1 MB que con uno de 100.
+- **Por qué basta:** EPUB y CBZ son ZIP, y al final de un ZIP hay un índice con una suma de control de cada archivo interno. Cambiar un capítulo cambia la huella. En un formato que no sea ZIP, como PDF, no se vería un cambio en el centro que conserve el tamaño.
+- **Cuándo se calcula:** al abrir un libro y, en la revisión de carpetas, solo para los archivos nuevos o cambiados, es decir, cuando varía el tamaño o la fecha.
 
 ## Lectura en voz alta en segundo plano
 
@@ -487,8 +514,9 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 
 - La voz en segundo plano ya se probó en el celular del usuario con uno de sus EPUB de fans: leyó un capítulo entero con la pantalla apagada, hizo pausa durante una llamada y respondió a los controles de la notificación.
 - Falta confirmar si la voz de Readium funciona igual con PDF. Si no, el PDF de la versión 2 necesitará su propia extracción de texto.
-- Falta medir cuánto tarda y cuánta batería gasta la revisión de carpetas con una colección grande. La revisión diaria solo mientras carga busca evitar el gasto.
-- Falta confirmar con un celular real que Android conserva el permiso duradero de las carpetas tras reiniciar y actualizar la app.
+- La revisión de carpetas se midió el 22-12-2026 en el celular del usuario: 124 archivos nuevos de 1 MB tardaron unos 5 segundos, y volver a revisar 125 sin cambios, menos de 2. Falta medir cuánta batería gasta con una colección grande.
+- Android conserva el permiso de las carpetas al actualizar la app (probado en el mismo celular). Falta confirmarlo tras reiniciar el celular.
+- Los archivos de una nube que solo se pueden leer de corrido, sin saltar al final, no reciben huella y no aparecen en la lista. Falta ver qué servicios lo hacen.
 - Room 3.0, que añade soporte web, está en versión de prueba desde marzo de 2026. No afecta al MVP.
 - AniList y MangaUpdates dan una portada por serie, no por tomo. Los tomos sin portada propia mostrarían la misma imagen. Decisión de Claude para el MVP: se acepta, porque la portada del EPUB va primero y casi siempre existe. Buscar portadas por tomo en otra fuente queda pendiente.
 - Siguen pendientes, heredados de [Biblioteca y estantes](./biblioteca-y-estantes.md), los límites de uso gratuito de AniList, MangaUpdates y Open Library.

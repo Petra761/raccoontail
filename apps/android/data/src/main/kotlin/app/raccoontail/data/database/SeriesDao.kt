@@ -55,4 +55,8 @@ interface SeriesDao {
 
     @Query("UPDATE volume SET last_read_file_id = :fileId WHERE id = :volumeId")
     suspend fun updateLastReadFile(volumeId: Long, fileId: Long)
+
+    /** El tomo que mostraba el progreso de un archivo pasa a mostrar el de otro igual. */
+    @Query("UPDATE volume SET last_read_file_id = :toFileId WHERE last_read_file_id = :fromFileId")
+    suspend fun replaceLastReadFile(fromFileId: Long, toFileId: Long)
 }

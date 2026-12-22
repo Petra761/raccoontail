@@ -19,6 +19,8 @@ android {
     testFixtures {
         enable = true
     }
+    // La prueba de migración lee de aquí cómo eran las tablas en cada versión.
+    sourceSets.getByName("test").assets.directories.add("$projectDir/schemas")
 }
 
 room {
@@ -42,8 +44,10 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
-    testFixturesImplementation(libs.androidx.room.runtime)
+    // api: la base de datos de prueba es un tipo de Room.
+    testFixturesApi(libs.androidx.room.runtime)
 
+    testImplementation(libs.androidx.room.testing)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

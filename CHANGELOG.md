@@ -10,6 +10,7 @@ Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Chan
 
 - Documentación de decisiones: formatos, biblioteca, plataforma, arquitectura, voces y respaldo.
 - Kit de marca en `docs/brand/`.
+- Logo animado en los seis temas de color, suelto y como portada, con versión quieta para "reducir movimiento".
 - Archivos base del repositorio, licencia GPL-3.0 y skills de Android y Gradle.
 - Esqueleto de la app de Android en `apps/android/`: los 8 módulos de la arquitectura, catálogo de versiones y plugins de convención, tema `tinta` claro y oscuro, icono adaptable, barra inferior con Inicio, Libros y Más (Navigation 3) y pantalla de borde a borde.
 - Formato con ktlint (Spotless) y Android Lint.

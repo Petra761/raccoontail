@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.raccoontail.data.book.TocEntry
 
 /** Índice (V22). Los marcadores llegan en la sesión 9. */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -17,6 +17,7 @@ androidxFragment = "1.9.2"
 kotlinxSerialization = "1.13.0"
 kotlinxCoroutines = "1.11.0"
 readium = "3.4.0"
+media3 = "1.11.2"
 desugarJdkLibs = "2.1.5"
 jsoup = "1.24.1"
 
@@ -48,6 +49,10 @@ kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serializa
 readium-shared = { module = "org.readium.kotlin-toolkit:readium-shared", version.ref = "readium" }
 readium-streamer = { module = "org.readium.kotlin-toolkit:readium-streamer", version.ref = "readium" }
 readium-navigator = { module = "org.readium.kotlin-toolkit:readium-navigator", version.ref = "readium" }
+# Recorre el libro frase a frase y se las pasa al motor de voz.
+readium-navigator-media-tts = { module = "org.readium.kotlin-toolkit:readium-navigator-media-tts", version.ref = "readium" }
+# Reproducción en segundo plano: servicio, notificación y control desde el lector.
+media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
 # Lee el HTML de los capítulos. Readium ya la trae y la usa por dentro.
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
 # Funciones nuevas de Java para Android antiguos. Readium exige activarlo.

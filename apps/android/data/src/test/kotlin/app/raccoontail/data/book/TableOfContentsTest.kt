@@ -1,4 +1,4 @@
-package app.raccoontail.reader
+package app.raccoontail.data.book
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

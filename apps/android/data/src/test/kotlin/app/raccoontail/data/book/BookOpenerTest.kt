@@ -1,4 +1,4 @@
-package app.raccoontail.reader
+package app.raccoontail.data.book
 
 import android.content.Context
 import android.net.Uri

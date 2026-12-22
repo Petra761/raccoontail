@@ -393,7 +393,7 @@ Sin controles, el texto ocupa toda la pantalla. Con "reducir movimiento", pasar 
 | #   | Elemento                  | Qué hace                                                                                                                              | Por qué así                                                  |
 | --- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | 1   | Leer desde aquí           | Aparece al hojear con la voz sonando; lleva la voz a la página visible                                                                | Ya decidido en [Arquitectura](./arquitectura.md)             |
-| 2   | Ir a la voz               | Regresa a la frase que se lee                                                                                                         | Lo contrario del 1: si solo se hojeaba, se vuelve sin buscar |
+| 2   | Ir a la voz               | Regresa a la frase que se lee. Mientras hay voz, ocupa el lugar de "Volver a donde estabas"                                           | Lo contrario del 1: si solo se hojeaba, se vuelve sin buscar |
 | 3   | Pausa y continuar         | Pausa o sigue la lectura                                                                                                              | Ya decidido                                                  |
 | 4   | Velocidad                 | Cada toque pasa a la siguiente: 0,75×, 1×, 1,25×, 1,5× y 2×. Se recuerda                                                              | Un solo botón que muestra el valor actual (heurística 1)     |
 | 5   | Detener                   | Apaga la voz y cierra la barra                                                                                                        | Ya decidido                                                  |
@@ -459,9 +459,7 @@ Llega después, sin descartarse:
 ## Pendientes y datos sin verificar
 
 - Los 2 minutos de lectura activa son un valor inicial: falta probarlos con los EPUB del usuario.
-- Falta comprobar que el navegador de voz de Readium expone "frase anterior" y "frase siguiente" a Media3, para usarlos en la notificación.
 - Falta comprobar cómo detecta Readium un EPUB con DRM o dañado al importar, para el caso "no se puede abrir".
-- Falta comprobar cómo se sabe si el celular tiene la voz de un idioma (para V27) con la voz del sistema.
 - Falta medir cuántas portadas de 48 dp o más caben en el ancho del celular del usuario; 4 es la estimación.
 - El diseño del logo animado se decide en su propia sesión.
 - Sigue pendiente, heredado de [Biblioteca y estantes](./biblioteca-y-estantes.md), qué título en español se usa cuando solo existe el de fans.

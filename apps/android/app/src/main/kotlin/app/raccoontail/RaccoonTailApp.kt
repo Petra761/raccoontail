@@ -1,6 +1,8 @@
 package app.raccoontail
 
+import android.content.ComponentName
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -11,6 +13,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.raccoontail.data.reading.ReadingPositionRepository
+import app.raccoontail.data.voice.VoiceSettingsRepository
 import app.raccoontail.main.MainScreen
 import app.raccoontail.main.rememberBookPicker
 import app.raccoontail.main.sampleMainUiState
@@ -27,16 +30,28 @@ import app.raccoontail.review.ReviewScreen
 import app.raccoontail.search.SearchScreen
 import app.raccoontail.series.SeriesScreen
 import app.raccoontail.settings.SettingsScreen
+import app.raccoontail.voice.VoiceService
 
 /**
  * Estructura de la app: una pantalla principal y las que se abren encima de
  * ella (ver "Mapa de navegación" en docs/interfaz-y-navegacion.md).
+ *
+ * Con [openVoiceBook] abre el libro que lee la voz y avisa con [onVoiceBookOpened].
  */
 @Composable
-fun RaccoonTailApp() {
+fun RaccoonTailApp(openVoiceBook: Boolean, onVoiceBookOpened: () -> Unit) {
     // Se conserva al girar el celular y cuando Android cierra la app en segundo
     // plano.
     val backStack = rememberNavBackStack(MainRoute)
+
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(openVoiceBook) {
+        if (!openVoiceBook) return@LaunchedEffect
+        VoiceSettingsRepository.create(appContext).bookUri()?.let { bookUri ->
+            backStack.open(ReaderRoute(bookUri))
+        }
+        onVoiceBookOpened()
+    }
 
     NavDisplay(
         backStack = backStack,
@@ -78,7 +93,11 @@ fun RaccoonTailApp() {
                 // La ficha usará route.seriesId cuando haya series que cargar.
                 entry<SeriesRoute> { SeriesScreen(onBack = { backStack.goBack() }) }
                 entry<ReaderRoute> { route ->
-                    ReaderScreen(bookUri = route.bookUri, onBack = { backStack.goBack() })
+                    ReaderScreen(
+                        bookUri = route.bookUri,
+                        voiceService = ComponentName(appContext, VoiceService::class.java),
+                        onBack = { backStack.goBack() }
+                    )
                 }
                 entry<ReviewRoute> { ReviewScreen(onBack = { backStack.goBack() }) }
                 entry<SettingsRoute> { SettingsScreen(onBack = { backStack.goBack() }) }

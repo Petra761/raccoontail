@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+  <!-- Seguir leyendo con la app cerrada o la pantalla apagada. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <!-- Que el procesador no se duerma entre una frase y la siguiente. -->
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+  <!-- Sin esto, Android oculta a la app los motores de voz instalados. -->
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.TTS_SERVICE" />
+    </intent>
+  </queries>
+
+  <application>
+    <!-- exported="false": solo RaccoonTail se conecta al servicio. La notificación,
+         la pantalla de bloqueo y los audífonos pasan por Android, no por aquí. -->
+    <service
+      android:name=".VoiceService"
+      android:exported="false"
+      android:foregroundServiceType="mediaPlayback">
+      <intent-filter>
+        <action android:name="androidx.media3.session.MediaSessionService" />
+      </intent-filter>
+    </service>
+  </application>
+
+</manifest>

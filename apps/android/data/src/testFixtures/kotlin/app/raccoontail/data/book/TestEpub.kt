@@ -1,4 +1,4 @@
-package app.raccoontail.reader
+package app.raccoontail.data.book
 
 import java.io.File
 import java.util.zip.CRC32
@@ -69,7 +69,7 @@ private fun chapter(title: String) = """<?xml version="1.0"?>
 </html>"""
 
 /** Escribe en [file] un EPUB válido de dos capítulos. */
-internal fun writeTestEpub(file: File) {
+fun writeTestEpub(file: File) {
     ZipOutputStream(file.outputStream()).use { zip ->
         // La norma pide que mimetype vaya primero y sin comprimir.
         val mimetype = "application/epub+zip".toByteArray()

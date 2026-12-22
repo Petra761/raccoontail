@@ -46,7 +46,7 @@ Todo lo demás depende de esto. Si la app se equivoca de obra o de tomo, el "sig
 4. Al importar, el usuario **revisa antes de que nada entre al estante**. La app propone y el usuario aprueba o corrige.
 5. Existe una opción **"Identificar libro"** para buscar a mano en el catálogo y elegir obra, formato y tomo, sin depender de los datos que traiga el archivo. Sirve al importar y para corregir después.
 6. La light novel y el manga de una misma obra son **series separadas**, enlazadas entre sí.
-7. La app tiene un **Inicio** con "Continúa leyendo" y dos secciones: **Libros** (light novels y otros libros) y **Manga**.
+7. La app tiene un **Inicio** con "Continúa leyendo" y dos secciones: **Libros** (light novels y otros libros) y **Manga**. Actualizado el 21-12-2026 en [Interfaz y navegación](./interfaz-y-navegacion.md): Inicio y estante son una sola pantalla, y Libros y Manga son pestañas dentro del estante.
 8. Cada sección permite **cambiar de vista**. En celular: portadas o lista. La vista de lomos queda para una futura versión web.
 9. Habrá **colecciones propias** creadas por el usuario, además de las series.
 10. El autor es una **opción de filtro**.
@@ -131,7 +131,7 @@ flowchart TD
 
 - Nada entra al estante sin la aprobación del usuario.
 - Se puede aprobar de uno en uno o todo junto lo que esté bien.
-- La lista de revisión está en la sección "Más" y conserva lo que quedó pendiente.
+- La lista de revisión conserva lo que quedó pendiente. Se abre desde un aviso en la pantalla principal (actualizado el 21-12-2026 en [Interfaz y navegación](./interfaz-y-navegacion.md); antes estaba en la sección "Más").
 
 ## Títulos y nombres
 
@@ -153,11 +153,11 @@ flowchart TD
 
 Propuesta: los estados cambian solos y se pueden cambiar a mano.
 
-| Estado    | Cuándo se asigna           |
-| --------- | -------------------------- |
-| Pendiente | El tomo no se ha abierto   |
-| Leyendo   | Al abrirlo por primera vez |
-| Terminado | Al llegar al final         |
+| Estado    | Cuándo se asigna                                                                                                                               |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pendiente | El tomo no se ha abierto                                                                                                                       |
+| Leyendo   | Al abrirlo por primera vez. Actualizado el 21-12-2026 en [Interfaz y navegación](./interfaz-y-navegacion.md): tras 2 minutos de lectura activa |
+| Terminado | Al llegar al final                                                                                                                             |
 
 El cambio manual sirve, por ejemplo, para marcar como terminado algo leído en otra app.
 
@@ -174,6 +174,8 @@ Propuesta:
 Diseñado primero para celular. Que la app sea primero para Android es una preferencia del usuario, no una decisión de plataforma (ver temas fuera de este documento).
 
 ### Navegación
+
+> **Reemplazado el 21-12-2026** por [Interfaz y navegación](./interfaz-y-navegacion.md): una sola pantalla principal sin barra inferior, con la revisión anunciada en un aviso y los ajustes en un engranaje. La tabla queda como registro de la propuesta original.
 
 Barra inferior con cuatro secciones, más una búsqueda arriba:
 

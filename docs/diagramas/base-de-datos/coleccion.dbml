@@ -42,6 +42,8 @@ Table book_file {
   fingerprint text [not null, note: 'String. Huella: tamaño más un resumen del contenido. Reconoce el archivo aunque se mueva o se renombre']
   presence text [not null, default: 'PRESENT', note: 'FilePresence: PRESENT, MISSING ("archivo no encontrado")']
   missing_since integer [note: 'Instant?. Cuándo se dejó de encontrar']
+  ignored_reason text [note: 'IgnoreReason?: DUPLICATE (copia exacta), REPLACED (reemplazado por otro archivo del tomo), REMOVED_FROM_LIBRARY (serie quitada), UNREADABLE (DRM o dañado). Vacío si no está ignorado. Un archivo ignorado no vuelve a la revisión; se recupera desde Ajustes']
+  ignored_at integer [note: 'Instant?. Cuándo se ignoró']
   language text [note: 'String?. Código de idioma, por ejemplo es o en']
   embedded_title text [note: 'String?. Título que trae el archivo por dentro']
   embedded_author text [note: 'String?. Autor que trae el archivo por dentro']
@@ -55,7 +57,7 @@ Table book_file {
     volume_id
   }
 
-  Note: 'Cada archivo encontrado en una carpeta vigilada. Un tomo puede tener varios archivos (idiomas o formatos); en el MVP, uno.'
+  Note: 'Cada archivo encontrado en una carpeta vigilada. Un tomo puede tener varios archivos (idiomas o formatos), también en el MVP: se elige cuál leer la primera vez que se abre.'
 }
 
 // ---------------------------------------------------------------
@@ -65,7 +67,8 @@ Table book_file {
 Table review_item {
   id integer [pk, increment, note: 'Long']
   file_id integer [not null, unique, ref: - book_file.id, note: 'Long']
-  status text [not null, note: 'ReviewStatus: PENDING_LOOKUP (espera conexión), READY (propuesta lista), NO_MATCH (el catálogo no encontró nada), LOOKUP_FAILED (falló tras varios intentos), POSTPONED (el usuario lo dejó para después), APPROVED, SUGGESTION (libro ya aprobado sin conexión con una sugerencia nueva del catálogo), DISMISSED (sugerencia descartada)']
+  status text [not null, note: 'ReviewStatus: PENDING_LOOKUP (espera conexión), READY (propuesta lista), NO_MATCH (el catálogo no encontró nada), LOOKUP_FAILED (falló tras varios intentos), POSTPONED (el usuario lo dejó para después), APPROVED, SUGGESTION (libro ya aprobado sin conexión con una sugerencia nueva del catálogo), DISMISSED (sugerencia descartada), UNREADABLE (no se puede abrir), IGNORED (el archivo pasó a ignorados)']
+  unreadable_reason text [note: 'UnreadableReason?: DRM, DAMAGED. Solo con status UNREADABLE']
   approved_offline integer [not null, default: 0, note: 'Boolean. 1 si se aprobó sin consultar el catálogo; la consulta sigue pendiente para sugerir']
   proposal_source text [not null, note: 'ProposalSource: FILE_ONLY (sin internet), CATALOG']
   proposed_kind text [note: 'SeriesKind?: LIGHT_NOVEL, MANGA, OTHER']
@@ -192,6 +195,7 @@ Table reading_progress {
   file_id integer [pk, ref: - book_file.id, note: 'Long. El progreso es por archivo']
   locator_json text [not null, note: 'String. Posición exacta en el formato de Readium (Locator)']
   progression real [not null, note: 'Double. Avance total, de 0 a 1']
+  active_reading_ms integer [not null, default: 0, note: 'Long. Tiempo de lectura activa acumulado mientras el tomo está pendiente; a los 2 minutos el tomo pasa a READING (docs/interfaz-y-navegacion.md)']
   updated_at integer [not null, note: 'Instant']
 
   Note: 'Posición actual en cada archivo. La escriben el lector y la voz.'

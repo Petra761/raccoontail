@@ -51,7 +51,7 @@ Datos aportados por el usuario:
 13. Las pruebas siguen el modelo de **muchas pruebas rápidas abajo y pocas arriba**, más una lista corta de pruebas a mano en el celular (opción A).
 14. Las pantallas se hacen con **Jetpack Compose** y el lector se apoya en **Readium** (confirmadas las dos propuestas de [Plataforma](./plataforma.md)).
 15. Si la voz suena y el usuario pasa páginas, **la voz no se mueve** y aparece un botón "leer desde aquí". Si se abre otro libro, la voz sigue con el suyo hasta que el usuario la detenga.
-16. **El selector de archivo de un tomo entra en el MVP**: un tomo en español y en inglés es un solo tomo, y al abrirlo se elige cuál leer, con el español por defecto. Adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después del MVP.
+16. **El selector de archivo de un tomo entra en el MVP**: un tomo en español y en inglés es un solo tomo, y al abrirlo se elige cuál leer, con el español por defecto. Adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después del MVP. Precisado el 21-12-2026 en [Interfaz y navegación](./interfaz-y-navegacion.md): se pregunta solo la primera vez; después se abre el último archivo leído.
 17. Un libro aprobado sin conexión se consulta igual cuando vuelve internet, y el resultado llega como **sugerencia** que el usuario acepta o descarta. Nada aprobado cambia sin su permiso.
 18. En "Continúa leyendo", al terminar un tomo **la tarjeta avanza al siguiente** si el usuario lo tiene. Si no lo tiene, la serie sale y vuelve sola cuando se importe.
 19. Nada de lo propuesto se descarta: el MVP solo define qué llega primero.
@@ -115,7 +115,7 @@ raccoontail/
 | `importing`         | Importación | Convierte archivos nuevos en propuestas para la lista de revisión y ejecuta la cola de consultas                        | Android     |
 | `reader`            | Lector      | Muestra el libro con Readium, guarda posición y marcadores                                                              | Android     |
 | `voice`             | Voz         | Servicio de lectura en voz alta en segundo plano                                                                        | Android     |
-| `app`               | Pantallas   | Inicio, Libros, Más, revisión, búsqueda y ajustes; navegación y unión de todas las piezas                               | Android     |
+| `app`               | Pantallas   | Pantalla principal, ficha de serie, revisión, búsqueda y ajustes; navegación y unión de todas las piezas                | Android     |
 
 Las pantallas de biblioteca, revisión y ajustes viven dentro de `app`, cada una en su propio paquete. Si alguna crece mucho, puede pasar a su propio módulo más adelante.
 
@@ -221,7 +221,7 @@ Reglas que el modelo refleja de documentos aprobados:
 
 - Un archivo no pertenece a ningún tomo hasta que el usuario lo aprueba en la revisión.
 - El progreso se guarda **por archivo**, y el tomo muestra el del último archivo leído.
-- Un tomo puede tener varios archivos, por ejemplo el mismo tomo en español y en inglés. **El selector de archivo entra en el MVP** (decidido por el usuario, adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después). Al aprobar un archivo de un tomo que ya está en el estante, se une a ese tomo. Al abrir un tomo con varios archivos, el usuario elige cuál leer, con el español marcado por defecto.
+- Un tomo puede tener varios archivos, por ejemplo el mismo tomo en español y en inglés. **El selector de archivo entra en el MVP** (decidido por el usuario, adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después). Al aprobar un archivo de un tomo que ya está en el estante, se une a ese tomo. Al abrir por primera vez un tomo con varios archivos, el usuario elige cuál leer, con el español marcado por defecto; después se abre el último leído. Los archivos ignorados y "Quitar de la biblioteca" se describen en [Interfaz y navegación](./interfaz-y-navegacion.md).
 - Un archivo no encontrado conserva su tomo, su progreso y sus marcadores.
 - El estado de lectura cambia solo y se puede cambiar a mano. `status_set_manually` evita que el cambio automático pise lo que eligió el usuario.
 

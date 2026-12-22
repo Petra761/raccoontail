@@ -8,6 +8,9 @@
   <!-- Pantalla principal -->
   <string name="main_search">Buscar</string>
   <string name="main_settings">Ajustes</string>
+  <!-- Provisionales, hasta que exista la biblioteca -->
+  <string name="main_open_book">Abrir EPUB</string>
+  <string name="main_resume_book">Seguir leyendo: %1$s</string>
   <plurals name="main_review_notice">
     <item quantity="one">%d libro nuevo para revisar</item>
     <item quantity="other">%d libros nuevos para revisar</item>

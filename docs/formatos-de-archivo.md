@@ -186,6 +186,9 @@ Requisito nacido de una mala experiencia previa del usuario con una light novel 
 
 - Tocar una ilustración la abre a pantalla completa.
 - El zoom debe ser cómodo con gestos habituales.
+- **Ilustraciones horizontales** (pedido por el usuario el 21-12-2026): en vertical ocupan una franja pequeña y desperdician el resto de la página. La app detecta que la imagen es más ancha que alta y la muestra girada, ocupando toda la pantalla, aunque el celular tenga bloqueado el giro.
+- **Recuadro de ubicación** (pedido por el usuario el 21-12-2026): con zoom aparece una miniatura de la ilustración con un recuadro que marca la parte visible. Permite moverse a otra parte sin quitar el zoom.
+- Dato del primer EPUB de fans probado: 18 de sus 38 imágenes son horizontales. Nueve son dibujos de 399 x 300, así que hay que decidir si las pequeñas también se giran.
 - No se alteran los colores. Las imágenes no deben verse en blanco y negro ni mal rellenadas.
 - Cómo se logra técnicamente queda para cuando se construya.
 

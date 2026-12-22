@@ -26,6 +26,10 @@ data class SeriesRoute(val seriesId: Long) : NavKey
 @Serializable
 data object ReviewRoute : NavKey
 
+/** Lector (V21). Lleva la dirección del archivo que dio Android al elegirlo. */
+@Serializable
+data class ReaderRoute(val bookUri: String) : NavKey
+
 /** Ajustes (V17). */
 @Serializable
 data object SettingsRoute : NavKey

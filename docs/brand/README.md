@@ -2,7 +2,7 @@
 
 Fecha de redacción: 20-12-2026
 
-Kit de identidad visual de RaccoonTail: logo, iconos, portadas y paleta. El logo se vectorizó a partir de [la imagen original](./source/logo-original.webp) y se agregaron las rayitas de curiosidad junto a la cola.
+Kit de identidad visual de RaccoonTail: logo, iconos, portadas y paleta. El logo se redibujó con curvas limpias a partir de [la imagen original](./source/logo-original.webp) y se agregaron las rayitas de curiosidad junto a la cola.
 
 Estos archivos no usan la licencia del código: ver la [Licencia del kit de marca](./LICENSE.md).
 
@@ -17,8 +17,8 @@ docs/brand/
 ├── repo/          Portada (2:1) y banner (4:1) para el README, una por tema
 ├── colors/        Paleta en JSON y en variables CSS
 ├── explorations/  Hojas comparativas de paletas descartadas o pendientes
-├── source/        Imagen original de la que se trazó el logo
-└── tools/         Script, geometría del logo y la fuente DynaPuff con su licencia
+├── source/        Imagen original en la que se basa el logo
+└── tools/         Script, dibujo del logo y la fuente DynaPuff con su licencia
 ```
 
 ## Temas
@@ -28,15 +28,30 @@ El tema principal de la primera versión es `tinta`. Los demás son variantes qu
 | Tema           | Papel             | Tapas     | Lomo      | Cola      | Fondo     |
 | -------------- | ----------------- | --------- | --------- | --------- | --------- |
 | `tinta`        | Principal         | `#3E5C8E` | `#2C4470` | `#2B2F3E` | `#E6ECF4` |
-| `tinta-dark`   | Principal, oscuro | `#6F93D1` | `#4D6FAE` | `#6B7597` | `#141A26` |
+| `tinta-dark`   | Principal, oscuro | `#5B8DEB` | `#3A66C2` | `#2B3350` | `#141A26` |
 | `violeta`      | Variante          | `#6C52A3` | `#50397F` | `#2E2840` | `#ECE8F5` |
-| `violeta-dark` | Variante, oscuro  | `#9A82D6` | `#7A60B8` | `#756D9A` | `#1A1626` |
+| `violeta-dark` | Variante, oscuro  | `#9B7BF0` | `#7450CC` | `#352B52` | `#1A1626` |
 | `sakura`       | Variante          | `#CD5F80` | `#B7466A` | `#4D3343` | `#FDE3E9` |
-| `sakura-dark`  | Variante, oscuro  | `#D9688C` | `#B04D72` | `#76607F` | `#1E1620` |
+| `sakura-dark`  | Variante, oscuro  | `#F0668F` | `#C23F6B` | `#46304A` | `#1E1620` |
 
-Todos comparten el crema del contorno, las páginas y los anillos de la cola (`paper`) y el tono de las páginas traseras (`page-back`). Las rayitas de curiosidad usan el color de las tapas. Los valores completos están en [palette.json](./colors/palette.json) y [palette.css](./colors/palette.css), con un bloque `[data-theme="..."]` por tema.
+Cada tema tiene además un crema para las páginas delanteras y los anillos de la cola (`paper`) y un tono más oscuro para las páginas traseras (`page-back`). Las rayitas de curiosidad usan el color de las tapas. Los valores completos están en [palette.json](./colors/palette.json) y [palette.css](./colors/palette.css), con un bloque `[data-theme="..."]` por tema.
 
-En los temas oscuros la cola se aclara para que no se pierda contra el fondo: su contraste con el fondo es de 3,1 o más.
+En los temas oscuros la cola sigue siendo oscura y lleva un borde crema (`tail-outline`) que la separa del fondo. En los temas claros no lleva borde.
+
+## Piezas del logo
+
+Cada pieza está dibujada completa, también la parte que otra tapa, para que no queden rendijas y para poder moverlas por separado en una animación. En los SVG cada una lleva su nombre como `id`, en grupos que van de atrás hacia adelante:
+
+| Grupo         | Piezas                                       | Qué es                                                       |
+| ------------- | -------------------------------------------- | ------------------------------------------------------------ |
+| `pages-back`  | `page-back-left`, `page-back-right`          | Páginas traseras, en beige                                   |
+| `tail`        | `tail-outline`, `tail-rings`, `tail-stripes` | Cola: borde (solo en oscuro), anillos crema, franjas oscuras |
+| `pages-front` | `page-front-left`, `page-front-right`        | Páginas delanteras, en crema; tapan la base de la cola       |
+| `cover`       | `cover-left`, `cover-right`                  | Tapas                                                        |
+| `spine-group` | `spine`                                      | Lomo                                                         |
+| `marks`       | `mark-top`, `mark-bottom`                    | Rayitas de curiosidad                                        |
+
+En las versiones de una tinta no hay piezas crema: son huecos transparentes, recortados de las demás.
 
 ## Variantes del logo
 
@@ -65,14 +80,16 @@ La tipografía DynaPuff es de Google Fonts con licencia SIL Open Font License; e
 
 ## Icono de la app de Android
 
-El script también genera las capas del icono adaptable de Android en `apps/android/app/src/main/res/drawable/`: `ic_launcher_foreground.xml` (tema `tinta`) y `ic_launcher_monochrome.xml` (para los iconos con el color del sistema). El logo completo, con sus rayitas, ocupa el 58 % del ancho para quedar dentro de la zona que Android nunca recorta. El fondo es el color `background` de `tinta`, definido en `colors.xml` de la app.
+El script también genera las capas del icono adaptable de Android en `apps/android/app/src/main/res/drawable/`: `ic_launcher_foreground.xml` (tema `tinta`) y `ic_launcher_monochrome.xml` (para los iconos con el color del sistema). El logo va sin rayitas, que a ese tamaño no se distinguen, y ocupa justo la zona que Android nunca recorta.
+
+El fondo es un celeste vivo (`#8DB8F5`), definido en `colors.xml` de la app: el fondo claro del tema se confundía con los fondos de pantalla claros. Los iconos de los temas claros tienen sus propios colores, más vivos que los del logo, en `ICONS` dentro del script; en la paleta su fondo es `icon-background`. Los iconos de los temas oscuros usan los colores de su tema.
 
 ## Regenerar los archivos
 
-Hay que cambiar o agregar un tema en `THEMES`, dentro de [build_brand.py](./tools/build_brand.py), y volver a ejecutarlo. El script borra y recrea `logo/`, `app/`, `web/`, `repo/` y `colors/`. Desde esta carpeta:
+Hay que cambiar o agregar un tema en `THEMES`, dentro de [build_brand.py](./tools/build_brand.py), y volver a ejecutarlo. Las formas del logo están en [logo_geometry.py](./tools/logo_geometry.py). El script borra y recrea `logo/`, `app/`, `web/`, `repo/` y `colors/`. Desde esta carpeta:
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install cairosvg pillow fonttools uharfbuzz
+python3 -m venv .venv && .venv/bin/pip install cairosvg pillow fonttools uharfbuzz skia-pathops
 .venv/bin/python tools/build_brand.py
 ```
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Genera todos los archivos de marca de RaccoonTail a partir de logo-paths.json.
+"""Genera todos los archivos de marca de RaccoonTail a partir de logo_geometry.py.
 
 Uso (desde la carpeta docs/brand/):
-    python3 -m venv .venv && .venv/bin/pip install cairosvg pillow
+    python3 -m venv .venv && .venv/bin/pip install cairosvg pillow fonttools uharfbuzz skia-pathops
     .venv/bin/python tools/build_brand.py
 
 Para una paleta nueva, agrega un tema a THEMES y vuelve a correr el script.
@@ -10,29 +10,36 @@ Para una paleta nueva, agrega un tema a THEMES y vuelve a correr el script.
 import json
 import pathlib
 import io
-import re
 
 import cairosvg
 from PIL import Image
 
+from logo_geometry import MONO_PIECES, PIECES
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-DATA = json.loads((ROOT / "tools" / "logo-paths.json").read_text())
-BBOX = DATA["viewBox_bbox"]  # cuerpo (libro y cola); centra iconos y portadas
-FULL = DATA["viewBox_full"]  # cuerpo y marcas de curiosidad; recorte de los logos sueltos
-LAYERS = DATA["layers"]
+BBOX = [582, 733, 3184, 3036]  # cuerpo (libro y cola)
+FULL = [582, 733, 3414, 3036]  # cuerpo y rayitas de curiosidad; recorte de los logos sueltos
+# Círculo más chico que encierra el cuerpo: centra los iconos, que Android y la web pueden recortar.
+ICON_CX, ICON_CY, ICON_R = 1900, 1850, 1404
 CX = (BBOX[0] + BBOX[2]) / 2
 CY = (BBOX[1] + BBOX[3]) / 2
-W = BBOX[2] - BBOX[0]
-H = BBOX[3] - BBOX[1]
 FW = FULL[2] - FULL[0]
 FH = FULL[3] - FULL[1]
 FCX = (FULL[0] + FULL[2]) / 2
 FCY = (FULL[1] + FULL[3]) / 2
 
-# Orden de pintado: de atrás hacia adelante.
-ORDER = ["sil", "pb", "cover", "spine", "td", "marks"]
-# Roles: sil = crema (contorno, páginas, anillos de la cola), pb = páginas traseras,
-# cover = tapas, spine = lomo, td = cola oscura, marks = rayitas de curiosidad.
+# Orden de pintado, de atrás hacia adelante. Cada grupo lleva su nombre como id en el SVG,
+# y el segundo valor es el color del tema que usa cada pieza:
+# sil = crema (páginas delanteras y anillos), pb = páginas traseras, cover = tapas, spine = lomo,
+# td = cola oscura, outline = borde de la cola (None = sin borde), marks = rayitas de curiosidad.
+GROUPS = [
+    ("pages-back", [("page-back-left", "pb"), ("page-back-right", "pb")]),
+    ("tail", [("tail-outline", "outline"), ("tail-rings", "sil"), ("tail-stripes", "td")]),
+    ("pages-front", [("page-front-left", "sil"), ("page-front-right", "sil")]),
+    ("cover", [("cover-left", "cover"), ("cover-right", "cover")]),
+    ("spine-group", [("spine", "spine")]),
+    ("marks", [("mark-top", "marks"), ("mark-bottom", "marks")]),
+]
 THEMES = {
     # Tema principal de la primera versión (opción C, azul tinta).
     "tinta": {
@@ -42,8 +49,8 @@ THEMES = {
     },
     "tinta-dark": {
         "bg": "#141A26", "sil": "#F7F2EA", "pb": "#E3D3BE",
-        "cover": "#6F93D1", "spine": "#4D6FAE", "td": "#6B7597", "marks": "#6F93D1",
-        "t1": "#F7F2EA", "t2": "#6F93D1",
+        "cover": "#5B8DEB", "spine": "#3A66C2", "td": "#2B3350", "marks": "#5B8DEB",
+        "t1": "#F7F2EA", "t2": "#5B8DEB", "outline": "#F7F2EA",
     },
     # Variante de tema: violeta (opción D).
     "violeta": {
@@ -53,8 +60,8 @@ THEMES = {
     },
     "violeta-dark": {
         "bg": "#1A1626", "sil": "#F8F3EE", "pb": "#E5D5C9",
-        "cover": "#9A82D6", "spine": "#7A60B8", "td": "#756D9A", "marks": "#9A82D6",
-        "t1": "#F8F3EE", "t2": "#9A82D6",
+        "cover": "#9B7BF0", "spine": "#7450CC", "td": "#352B52", "marks": "#9B7BF0",
+        "t1": "#F8F3EE", "t2": "#9B7BF0", "outline": "#F8F3EE",
     },
     # Variante de tema: sakura (la primera paleta).
     "sakura": {
@@ -64,8 +71,8 @@ THEMES = {
     },
     "sakura-dark": {
         "bg": "#1E1620", "sil": "#FDF0E9", "pb": "#F6CDBD",
-        "cover": "#D9688C", "spine": "#B04D72", "td": "#76607F", "marks": "#D9688C",
-        "t1": "#FDF0E9", "t2": "#D9688C",
+        "cover": "#F0668F", "spine": "#C23F6B", "td": "#46304A", "marks": "#F0668F",
+        "t1": "#FDF0E9", "t2": "#F0668F", "outline": "#FDF0E9",
     },
     # Monocromos: sin la capa crema, que queda como hueco transparente.
     "mono-ink": {
@@ -83,21 +90,41 @@ COLOR_THEMES = [k for k in THEMES if not k.startswith("mono")]
 MAIN = "tinta"
 MAIN_DARK = "tinta-dark"
 
+# Colores propios del icono en los temas claros: fondo y tapas más vivos, para que se
+# distinga en la pantalla del celular. Los iconos oscuros usan los colores de su tema.
+ICONS = {
+    "tinta": {"bg": "#8DB8F5", "cover": "#3565B8", "spine": "#24488C", "td": "#232738"},
+    "violeta": {"bg": "#C3AFF7", "cover": "#6440B8", "spine": "#482A8C", "td": "#2A2340"},
+    "sakura": {"bg": "#F9AFC3", "cover": "#C23A66", "spine": "#96264B", "td": "#43293A"},
+}
 
-def logo_group(theme):
+
+def icon_theme(name):
+    return {**THEMES[name], **ICONS.get(name, {})}
+
+
+def pieces_of(theme):
+    """Las piezas que usa el tema: los de una tinta (sin crema) llevan las suyas, ya recortadas."""
+    return MONO_PIECES if theme["sil"] is None else PIECES
+
+
+def logo_group(theme, marks=True):
+    pieces = pieces_of(theme)
     out = []
-    for layer in ORDER:
-        color = theme[layer]
-        if color is None:
+    for group, parts in GROUPS:
+        if group == "marks" and not marks:
             continue
-        paths = "".join(f'<path d="{d}"/>' for d in LAYERS[layer])
-        if layer == "marks":
-            paths = f'<g transform="{DATA["marks_transform"]}">{paths}</g>'
-        out.append(f'<g fill="{color}">{paths}</g>')
+        paths = "".join(
+            f'<path id="{piece}" fill="{theme[role]}" d="{pieces[piece]}"/>'
+            for piece, role in parts
+            if theme.get(role) and piece in pieces
+        )
+        if paths:
+            out.append(f'<g id="{group}">{paths}</g>')
     return "".join(out)
 
 
-def svg(theme, vb_w, vb_h, bg=False, rx=0, px_w=None, px_h=None, desc="Logo de RaccoonTail", cx=None, cy=None):
+def svg(theme, vb_w, vb_h, bg=False, rx=0, px_w=None, px_h=None, desc="Logo de RaccoonTail", cx=None, cy=None, marks=True):
     x = (CX if cx is None else cx) - vb_w / 2
     y = (CY if cy is None else cy) - vb_h / 2
     size = f' width="{px_w}" height="{px_h}"' if px_w else ""
@@ -109,14 +136,14 @@ def svg(theme, vb_w, vb_h, bg=False, rx=0, px_w=None, px_h=None, desc="Logo de R
         )
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x:.0f} {y:.0f} {vb_w:.0f} {vb_h:.0f}"{size} '
-        f'role="img"><title>{desc}</title>{rect}{logo_group(theme)}</svg>'
+        f'role="img"><title>{desc}</title>{rect}{logo_group(theme, marks)}</svg>'
     )
 
 
-def square(theme, side_ratio, **kw):
-    """Cuadrado donde el logo ocupa side_ratio del ancho."""
-    s = W / side_ratio
-    return svg(theme, s, s, **kw)
+def icon(theme, circle, **kw):
+    """Icono cuadrado, sin rayitas; el logo cabe en un círculo que mide `circle` del lado."""
+    side = 2 * ICON_R / circle
+    return svg(theme, side, side, bg=True, cx=ICON_CX, cy=ICON_CY, marks=False, **kw)
 
 
 def write(path, text):
@@ -219,38 +246,30 @@ ANDROID_RES = ROOT.parent.parent / "apps/android/app/src/main/res/drawable"
 
 
 def android_vector(theme, comment):
-    """Capa de icono adaptable de Android (108 dp) con el logo completo dentro de la zona segura.
+    """Capa de icono adaptable de Android (108 dp) con el logo dentro de la zona segura.
 
-    Android recorta el icono con la forma del celular y solo garantiza visibles los 66 dp del
-    centro; el logo, con sus rayitas, ocupa el 58 % del ancho para quedar dentro.
+    Android recorta el icono con la forma del celular y solo garantiza visible un círculo de
+    66 dp en el centro: el logo, sin sus rayitas, lo ocupa justo.
     """
-    side = FW / 0.58
-    x0, y0 = FCX - side / 2, FCY - side / 2
-    groups = []
-    for layer in ORDER:
-        color = theme[layer]
-        if color is None:
-            continue
-        paths = "".join(
-            f'\n      <path android:fillColor="{color}" android:pathData="{d}" />' for d in LAYERS[layer]
-        )
-        if layer == "marks":
-            tx, ty, s = re.match(r"translate\((\S+) (\S+)\) scale\((\S+)\)", DATA["marks_transform"]).groups()
-            paths = (
-                f'\n      <group android:translateX="{tx}" android:translateY="{ty}" '
-                f'android:scaleX="{s}" android:scaleY="{s}">{paths}\n      </group>'
-            )
-        groups.append(paths)
+    side = 2 * ICON_R * 108 / 66
+    x0, y0 = ICON_CX - side / 2, ICON_CY - side / 2
+    pieces = pieces_of(theme)
+    paths = "".join(
+        f'\n    <path android:fillColor="{theme[role]}" android:pathData="{pieces[piece]}" />'
+        for group, parts in GROUPS
+        if group != "marks"
+        for piece, role in parts
+        if theme.get(role) and piece in pieces
+    )
     return (
         f'<?xml version="1.0" encoding="utf-8"?>\n<!-- {comment} Generado por docs/brand/tools/build_brand.py. -->\n'
-        f'<!-- Los trazados son largos, pero el sistema dibuja el icono una sola vez y lo guarda. -->\n'
         '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
         '  xmlns:tools="http://schemas.android.com/tools"\n'
         '  android:width="108dp"\n  android:height="108dp"\n'
         '  tools:ignore="VectorPath"\n'
         f'  android:viewportWidth="{side:.0f}"\n  android:viewportHeight="{side:.0f}">\n'
         f'  <group android:translateX="{-x0:.0f}" android:translateY="{-y0:.0f}">'
-        + "".join(groups)
+        + paths
         + "\n  </group>\n</vector>\n"
     )
 
@@ -259,7 +278,7 @@ def android_icons():
     """Capas del icono adaptable de la app de Android (tema principal y monocroma)."""
     ANDROID_RES.mkdir(parents=True, exist_ok=True)
     (ANDROID_RES / "ic_launcher_foreground.xml").write_text(
-        android_vector(THEMES[MAIN], f"Logo del icono de la app, tema {MAIN}.")
+        android_vector(icon_theme(MAIN), f"Logo del icono de la app, tema {MAIN}.")
     )
     (ANDROID_RES / "ic_launcher_monochrome.xml").write_text(
         android_vector(THEMES["mono-white"], "Logo monocromo para los iconos temáticos de Android.")
@@ -284,18 +303,18 @@ def main():
     write("logo/raccoontail-logo.svg", (ROOT / f"logo/raccoontail-logo-{MAIN}.svg").read_text())
     # --- Iconos de app, uno por tema de color ---
     for name in COLOR_THEMES:
-        icon = square(t[name], 0.70, bg=True)
-        write(f"app/{name}/app-icon-master.svg", icon)
-        png(icon, f"app/{name}/app-icon-1024.png", 1024, 1024)
+        app_icon = icon(icon_theme(name), 0.82)
+        write(f"app/{name}/app-icon-master.svg", app_icon)
+        png(app_icon, f"app/{name}/app-icon-1024.png", 1024, 1024)
     # --- Web: solo el tema principal ---
-    icon = square(t[MAIN], 0.70, bg=True)
-    maskable = square(t[MAIN], 0.60, bg=True)
+    web_icon = icon(icon_theme(MAIN), 0.82)
+    maskable = icon(icon_theme(MAIN), 0.78)  # la web garantiza un círculo del 80 %
     write("web/maskable-icon.svg", maskable)
     png(maskable, "web/icon-maskable-512.png", 512, 512)
-    png(icon, "web/icon-192.png", 192, 192)
-    png(icon, "web/icon-512.png", 512, 512)
-    png(icon, "web/apple-touch-icon.png", 180, 180)
-    fav = square(t[MAIN], 0.88, bg=True, rx=(W / 0.88) * 0.22)
+    png(web_icon, "web/icon-192.png", 192, 192)
+    png(web_icon, "web/icon-512.png", 512, 512)
+    png(web_icon, "web/apple-touch-icon.png", 180, 180)
+    fav = icon(icon_theme(MAIN), 0.94, rx=(2 * ICON_R / 0.94) * 0.22)
     write("web/favicon.svg", fav)
     for n in (16, 32, 48):
         png(fav, f"web/favicon-{n}.png", n, n)
@@ -328,8 +347,12 @@ def main():
         png(s, f"repo/banner-{name}-1280x320.png", 1280, 320)
     # --- Paleta ---
     names = {"bg": "background", "sil": "paper", "pb": "page-back", "cover": "cover",
-             "spine": "spine", "td": "ink", "marks": "marks"}
-    tokens = {n: {names[k]: v for k, v in t[n].items() if k in names and k != "marks"} for n in COLOR_THEMES}
+             "spine": "spine", "td": "ink"}
+    tokens = {n: {names[k]: v for k, v in t[n].items() if k in names} for n in COLOR_THEMES}
+    for n in COLOR_THEMES:
+        if t[n].get("outline"):
+            tokens[n]["tail-outline"] = t[n]["outline"]
+        tokens[n]["icon-background"] = icon_theme(n)["bg"]
     (ROOT / "colors").mkdir(exist_ok=True)
     (ROOT / "colors/palette.json").write_text(json.dumps({"main": MAIN, "themes": tokens}, indent=2) + "\n")
     css = ["/* Paleta de marca de RaccoonTail. Generada por tools/build_brand.py */",

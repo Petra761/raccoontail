@@ -35,15 +35,19 @@ import app.raccoontail.ui.theme.RaccoonTailTheme
 fun SettingsScreen(
     onBack: () -> Unit,
     onFoldersClick: () -> Unit,
+    onIgnoredClick: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val folderCount by viewModel.folderCount.collectAsStateWithLifecycle()
+    val ignoredCount by viewModel.ignoredCount.collectAsStateWithLifecycle()
     val search by viewModel.search.collectAsStateWithLifecycle()
     SettingsContent(
         folderCount = folderCount,
+        ignoredCount = ignoredCount,
         search = search,
         onBack = onBack,
         onFoldersClick = onFoldersClick,
+        onIgnoredClick = onIgnoredClick,
         onSearchNow = viewModel::onSearchNow
     )
 }
@@ -51,9 +55,11 @@ fun SettingsScreen(
 @Composable
 private fun SettingsContent(
     folderCount: Int?,
+    ignoredCount: Int?,
     search: SearchStatus,
     onBack: () -> Unit,
     onFoldersClick: () -> Unit,
+    onIgnoredClick: () -> Unit,
     onSearchNow: () -> Unit
 ) {
     Scaffold(
@@ -76,6 +82,7 @@ private fun SettingsContent(
             if (folderCount != null && folderCount > 0) {
                 item { SearchNowRow(search, onSearchNow) }
             }
+            item { IgnoredRow(ignoredCount, onIgnoredClick) }
         }
     }
 }
@@ -104,6 +111,29 @@ private fun FoldersRow(folderCount: Int?, onClick: () -> Unit) {
         }
     ) {
         Text(stringResource(R.string.folders_title))
+    }
+}
+
+@Composable
+private fun IgnoredRow(count: Int?, onClick: () -> Unit) {
+    ListItem(
+        modifier = Modifier.clickable(onClick = onClick),
+        supportingContent = {
+            if (count != null) {
+                Text(
+                    if (count == 0) {
+                        stringResource(R.string.settings_no_ignored)
+                    } else {
+                        pluralStringResource(R.plurals.settings_ignored_count, count, count)
+                    }
+                )
+            }
+        },
+        trailingContent = {
+            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null)
+        }
+    ) {
+        Text(stringResource(R.string.ignored_title))
     }
 }
 
@@ -157,9 +187,11 @@ private fun SettingsPreview() {
     RaccoonTailTheme {
         SettingsContent(
             folderCount = 2,
+            ignoredCount = 1,
             search = SearchStatus.Finished(newBookCount = 3),
             onBack = {},
             onFoldersClick = {},
+            onIgnoredClick = {},
             onSearchNow = {}
         )
     }

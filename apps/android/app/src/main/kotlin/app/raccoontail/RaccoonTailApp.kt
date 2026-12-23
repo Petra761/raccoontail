@@ -12,23 +12,32 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.raccoontail.edit.EditBooksScreen
 import app.raccoontail.folders.FolderResultMessage
 import app.raccoontail.folders.FoldersScreen
 import app.raccoontail.folders.rememberFolderPicker
+import app.raccoontail.ignored.IgnoredFilesScreen
 import app.raccoontail.main.MainScreen
 import app.raccoontail.main.MainViewModel
 import app.raccoontail.main.rememberBookPicker
+import app.raccoontail.navigation.EditBooksRoute
 import app.raccoontail.navigation.FoldersRoute
+import app.raccoontail.navigation.IgnoredFilesRoute
 import app.raccoontail.navigation.MainRoute
 import app.raccoontail.navigation.ReaderRoute
+import app.raccoontail.navigation.ReviewGroupRoute
 import app.raccoontail.navigation.ReviewRoute
 import app.raccoontail.navigation.SearchRoute
 import app.raccoontail.navigation.SeriesRoute
 import app.raccoontail.navigation.SettingsRoute
+import app.raccoontail.navigation.close
 import app.raccoontail.navigation.goBack
 import app.raccoontail.navigation.open
 import app.raccoontail.reader.ReaderScreen
+import app.raccoontail.review.ReviewGroupScreen
+import app.raccoontail.review.ReviewMessages
 import app.raccoontail.review.ReviewScreen
+import app.raccoontail.review.ReviewViewModel
 import app.raccoontail.search.SearchScreen
 import app.raccoontail.series.SeriesScreen
 import app.raccoontail.settings.SettingsScreen
@@ -43,7 +52,8 @@ import app.raccoontail.settings.SettingsScreen
 fun RaccoonTailApp(
     openVoiceBook: Boolean,
     onVoiceBookOpened: () -> Unit,
-    viewModel: MainViewModel = hiltViewModel()
+    viewModel: MainViewModel = hiltViewModel(),
+    reviewViewModel: ReviewViewModel = hiltViewModel()
 ) {
     // Se conserva al girar el celular y cuando Android cierra la app en segundo
     // plano.
@@ -54,6 +64,11 @@ fun RaccoonTailApp(
         viewModel.voiceBookUri()?.let { bookUri -> backStack.open(ReaderRoute(bookUri)) }
         onVoiceBookOpened()
     }
+
+    // Uno para todas las pantallas: un aviso con "Deshacer" sigue visible al cambiar de una
+    // a otra.
+    val snackbar = remember { SnackbarHostState() }
+    ReviewMessages(reviewViewModel, snackbar)
 
     NavDisplay(
         backStack = backStack,
@@ -76,8 +91,8 @@ fun RaccoonTailApp(
                         rememberBookPicker { bookUri -> backStack.open(ReaderRoute(bookUri)) }
 
                     val content by viewModel.content.collectAsStateWithLifecycle()
+                    val shelf by viewModel.shelf.collectAsStateWithLifecycle()
                     val folderResult by viewModel.folderResult.collectAsStateWithLifecycle()
-                    val snackbar = remember { SnackbarHostState() }
                     FolderResultMessage(folderResult, snackbar, viewModel::onFolderResultShown)
 
                     MainScreen(
@@ -93,12 +108,18 @@ fun RaccoonTailApp(
                         onSearchClick = { backStack.open(SearchRoute) },
                         onSettingsClick = { backStack.open(SettingsRoute) },
                         onReviewClick = { backStack.open(ReviewRoute) },
-                        onSeriesClick = { seriesId -> backStack.open(SeriesRoute(seriesId)) }
+                        onSeriesClick = { seriesId -> backStack.open(SeriesRoute(seriesId)) },
+                        shelf = shelf
                     )
                 }
                 entry<SearchRoute> { SearchScreen(onBack = { backStack.goBack() }) }
-                // La ficha usará route.seriesId cuando haya series que cargar.
-                entry<SeriesRoute> { SeriesScreen(onBack = { backStack.goBack() }) }
+                entry<SeriesRoute> { route ->
+                    SeriesScreen(
+                        seriesId = route.seriesId,
+                        onBack = { backStack.goBack() },
+                        onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) }
+                    )
+                }
                 entry<ReaderRoute> { route ->
                     ReaderScreen(
                         bookUri = route.bookUri,
@@ -107,15 +128,39 @@ fun RaccoonTailApp(
                 }
                 entry<ReviewRoute> {
                     ReviewScreen(
+                        viewModel = reviewViewModel,
+                        snackbar = snackbar,
                         onBack = { backStack.goBack() },
-                        onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) }
+                        onOpenGroup = { fileIds -> backStack.open(ReviewGroupRoute(fileIds)) },
+                        onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) }
+                    )
+                }
+                entry<ReviewGroupRoute> { route ->
+                    ReviewGroupScreen(
+                        fileIds = route.fileIds,
+                        viewModel = reviewViewModel,
+                        snackbar = snackbar,
+                        // Se cierra sola al aprobar todo: se quita ella y no la que esté encima.
+                        onBack = { backStack.close(route) },
+                        onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) },
+                        onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) }
+                    )
+                }
+                entry<EditBooksRoute> { route ->
+                    EditBooksScreen(
+                        fileIds = route.fileIds,
+                        onClose = { backStack.close(route) }
                     )
                 }
                 entry<SettingsRoute> {
                     SettingsScreen(
                         onBack = { backStack.goBack() },
-                        onFoldersClick = { backStack.open(FoldersRoute) }
+                        onFoldersClick = { backStack.open(FoldersRoute) },
+                        onIgnoredClick = { backStack.open(IgnoredFilesRoute) }
                     )
+                }
+                entry<IgnoredFilesRoute> {
+                    IgnoredFilesScreen(onBack = { backStack.goBack() })
                 }
                 entry<FoldersRoute> { FoldersScreen(onBack = { backStack.goBack() }) }
             }

@@ -6,6 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import app.raccoontail.domain.SeriesKind
+import app.raccoontail.domain.UnreadableReason
 import kotlin.time.Instant
 
 /** Respuesta de un catálogo en línea, guardada para usarla sin conexión. */
@@ -74,6 +75,8 @@ data class ReviewItemEntity(
     @ColumnInfo(name = "proposed_kind") val proposedKind: SeriesKind? = null,
     @ColumnInfo(name = "proposed_title") val proposedTitle: String? = null,
     @ColumnInfo(name = "proposed_volume_number") val proposedVolumeNumber: Double? = null,
+    @ColumnInfo(name = "proposed_author") val proposedAuthor: String? = null,
+    @ColumnInfo(name = "needs_check", defaultValue = "0") val needsCheck: Boolean = false,
     @ColumnInfo(name = "proposed_cover_path") val proposedCoverPath: String? = null,
     @ColumnInfo(name = "target_series_id") val targetSeriesId: Long? = null,
     @ColumnInfo(name = "duplicate_of_file_id") val duplicateOfFileId: Long? = null,

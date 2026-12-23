@@ -3,6 +3,7 @@ package app.raccoontail.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.folders.WatchedFolderRepository
+import app.raccoontail.data.review.ReviewRepository
 import app.raccoontail.folders.FolderScans
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -28,11 +29,18 @@ sealed interface SearchStatus {
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     folders: WatchedFolderRepository,
+    review: ReviewRepository,
     private val folderScans: FolderScans
 ) : ViewModel() {
     /** Cuántas carpetas hay. Es `null` mientras se leen de la base de datos. */
     val folderCount: StateFlow<Int?> =
         folders.folders
+            .map { it.size }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Cuántos archivos se ignoran. Es `null` mientras se leen de la base de datos. */
+    val ignoredCount: StateFlow<Int?> =
+        review.ignored
             .map { it.size }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

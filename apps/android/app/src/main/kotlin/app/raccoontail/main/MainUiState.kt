@@ -45,9 +45,6 @@ data class ReadingSeries(
     val progress: Float
 )
 
-/** Una serie del estante. */
-data class ShelfSeries(val seriesId: Long, val title: String)
-
 /** Decide qué mostrar. [folders] es `null` mientras se leen de la base de datos. */
 fun mainContent(
     folders: List<WatchedFolder>?,

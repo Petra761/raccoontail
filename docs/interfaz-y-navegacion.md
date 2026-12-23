@@ -325,6 +325,15 @@ La búsqueda cubre solo la biblioteca, por cualquier título conocido de la seri
 | 11  | Grupo en revisión (V12)   | Cada archivo con el tomo asignado y un lápiz para corregirlo. Lo dudoso queda fuera de "Aprobar N"; "Sacar del grupo" | Comprobar antes de aprobar varios a la vez                                        |
 | 12  | Revisión vacía            | "Todo revisado" y qué aparecerá aquí                                                                                  | Heurística 1                                                                      |
 
+**Construido el 22-12-2026** (V11, V12, V13, V16 y V19), con estas diferencias hasta que lleguen los catálogos:
+
+- Los casos 3, 4 y 5 dependen del catálogo y llegan con él. Lo dudoso se marca "por comprobar" y se resuelve con "Completar datos" (V16), que se abre desde la tarjeta o el lápiz.
+- "Sacar del grupo" no está: cambiar el título de un archivo lo saca. En su lugar, "Completar datos" corrige el grupo entero y cada archivo conserva su tomo.
+- El tomo se corrige con − y +, o escribiéndolo, por los intermedios como el 4.5.
+- Tocar un libro dentro del grupo lo abre, para comprobar cuál es (heurística 6). "Ya tienes este tomo" lleva también un lápiz, por si la app se equivocó de tomo (heurística 9).
+- "Deshacer" aparece también al ignorar, y el aviso sigue visible al cambiar de pantalla (heurística 3).
+- El estante y la ficha de serie son una lista provisional hasta la sesión de la biblioteca.
+
 ## Identificar libro
 
 ![Identificar libro: buscar, tomo y portada, y completar a mano](./diagramas/wireframes/05-identificar-libro.png)

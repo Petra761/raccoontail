@@ -24,14 +24,18 @@ internal fun testScanner(context: Context, database: RaccoonTailDatabase) = Fold
 )
 
 /** Prepara WorkManager para que cree las tareas con [scanner], como hace Hilt en la app. */
-internal fun startTestWorkManager(context: Context, scanner: FolderScanner) {
+internal fun startTestWorkManager(
+    context: Context,
+    scanner: FolderScanner,
+    afterScan: AfterScan = AfterScan {}
+) {
     val factory =
         object : WorkerFactory() {
             override fun createWorker(
                 appContext: Context,
                 workerClassName: String,
                 workerParameters: WorkerParameters
-            ): ListenableWorker = ScanWorker(appContext, workerParameters, scanner)
+            ): ListenableWorker = ScanWorker(appContext, workerParameters, scanner, afterScan)
         }
     WorkManagerTestInitHelper.initializeTestWorkManager(
         context,

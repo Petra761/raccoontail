@@ -36,14 +36,7 @@ class MigrationTest {
             )
         }
 
-        // Room aplica las migraciones al abrirla, igual que al actualizar la app.
-        val database =
-            Room
-                .databaseBuilder(
-                    RuntimeEnvironment.getApplication(),
-                    RaccoonTailDatabase::class.java,
-                    DATABASE_NAME
-                ).build()
+        val database = openCurrentDatabase()
 
         val file = checkNotNull(database.bookFileDao().byUri("content://libro"))
         assertEquals(3L, file.id)
@@ -51,4 +44,35 @@ class MigrationTest {
         assertEquals(0.4, database.readingProgressDao().byFile(3)?.progression)
         database.close()
     }
+
+    @Test
+    fun `actualizar conserva la lista de revision`() = runBlocking {
+        helper.createDatabase(DATABASE_NAME, 2).use { old ->
+            old.execSQL(
+                "INSERT INTO book_file (id, document_uri, relative_path, file_name, format, " +
+                    "size_bytes, last_modified_at, added_at) " +
+                    "VALUES (3, 'content://libro', 'libro.epub', 'libro.epub', 'EPUB', 10, 1, 1)"
+            )
+            old.execSQL(
+                "INSERT INTO review_item (file_id, status, proposal_source, proposed_title, " +
+                    "created_at, updated_at) VALUES (3, 'READY', 'FILE_ONLY', 'Overlord', 1, 1)"
+            )
+        }
+
+        val database = openCurrentDatabase()
+
+        val item = checkNotNull(database.reviewDao().byFile(3))
+        assertEquals("Overlord", item.proposedTitle)
+        assertEquals(false, item.needsCheck)
+        assertEquals(null, item.proposedAuthor)
+        database.close()
+    }
+
+    /** Room aplica las migraciones al abrirla, igual que al actualizar la app. */
+    private fun openCurrentDatabase(): RaccoonTailDatabase = Room
+        .databaseBuilder(
+            RuntimeEnvironment.getApplication(),
+            RaccoonTailDatabase::class.java,
+            DATABASE_NAME
+        ).build()
 }

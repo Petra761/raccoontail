@@ -39,7 +39,21 @@ sealed interface OpenBookResult {
 
 /** Abre archivos EPUB con Readium. */
 class BookOpener @Inject constructor(@param:ApplicationContext private val context: Context) {
+    /** Abre el libro para leerlo. */
     suspend fun open(uri: Uri): OpenBookResult = withContext(Dispatchers.IO) {
+        openWithoutPages(uri).also { result ->
+            // El lector de Readium necesita estas posiciones y, si no están listas, las
+            // calcula congelando la pantalla. Aquí se calculan en segundo plano y
+            // quedan guardadas dentro de publication.
+            if (result is OpenBookResult.Opened) result.publication.positionsByReadingOrder()
+        }
+    }
+
+    /**
+     * Abre el libro solo para consultar sus datos y su portada. Es más rápido que [open]:
+     * no calcula las páginas.
+     */
+    suspend fun openWithoutPages(uri: Uri): OpenBookResult = withContext(Dispatchers.IO) {
         val url =
             uri.toAbsoluteUrl()
                 ?: return@withContext OpenBookResult.Failed(OpenBookError.UNREADABLE)
@@ -79,11 +93,6 @@ class BookOpener @Inject constructor(@param:ApplicationContext private val conte
             publication.close()
             return@withContext OpenBookResult.Failed(error)
         }
-
-        // El lector de Readium necesita estas posiciones y, si no están listas, las
-        // calcula congelando la pantalla. Aquí se calculan en segundo plano y
-        // quedan guardadas dentro de publication.
-        publication.positionsByReadingOrder()
 
         OpenBookResult.Opened(publication)
     }

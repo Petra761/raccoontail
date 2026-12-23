@@ -5,6 +5,7 @@ import app.raccoontail.data.database.BookmarkEntity
 import app.raccoontail.data.database.FilePresence
 import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.fileRow
+import app.raccoontail.data.database.newBooks
 import app.raccoontail.data.database.progressRow
 import app.raccoontail.data.database.seriesRow
 import app.raccoontail.data.database.testDatabase
@@ -46,8 +47,10 @@ class FolderFilesRepositoryTest {
         assertTrue(files.save(folderId, found("Serie/a.epub"), "huella-a"))
 
         assertEquals(
-            listOf(NewFile(uri("Serie/a.epub"), "a.epub", "Novelas", "Serie/a.epub")),
-            folders.newFiles.first()
+            Triple(uri("Serie/a.epub"), "Novelas", "Serie/a.epub"),
+            database.newBooks.first().single().let {
+                Triple(it.uri, it.watchedFolderName, it.relativePath)
+            }
         )
     }
 
@@ -58,7 +61,7 @@ class FolderFilesRepositoryTest {
         assertTrue(files.confirmUnchanged(folderId, found("a.epub")))
 
         assertFalse(files.save(folderId, found("a.epub"), "huella-a"))
-        assertEquals(1, folders.newFiles.first().size)
+        assertEquals(1, database.newBooks.first().size)
     }
 
     @Test
@@ -107,7 +110,7 @@ class FolderFilesRepositoryTest {
 
             assertEquals(FilePresence.MISSING, file("a.epub").presence)
             assertNotNull(file("a.epub").missingSince)
-            assertEquals(listOf("b.epub"), folders.newFiles.first().map { it.name })
+            assertEquals(listOf("b.epub"), database.newBooks.first().map { it.fileName })
 
             assertTrue(files.confirmUnchanged(folderId, found("a.epub")))
 
@@ -128,7 +131,7 @@ class FolderFilesRepositoryTest {
 
             assertEquals(looseId, file("a.epub").id)
             assertEquals(looseId, dao.byUri(LOOSE_URI)?.id)
-            assertEquals(1, folders.newFiles.first().size)
+            assertEquals(1, database.newBooks.first().size)
             assertEquals(emptyList<String>(), files.looseWithoutFingerprint())
         }
 
@@ -252,7 +255,7 @@ class FolderFilesRepositoryTest {
 
         files.joinTwins()
 
-        assertEquals(2, folders.newFiles.first().size)
+        assertEquals(2, database.newBooks.first().size)
     }
 
     @Test
@@ -267,7 +270,7 @@ class FolderFilesRepositoryTest {
             foundUris = listOf("nuevo", "ignorado", "aprobado").map { uri("$it.epub") }.toSet()
         )
 
-        assertEquals(listOf("nuevo.epub"), folders.newFiles.first().map { it.name })
+        assertEquals(listOf("nuevo.epub"), database.newBooks.first().map { it.fileName })
     }
 
     private suspend fun approvedVolume(): Long {

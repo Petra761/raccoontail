@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
+import androidx.room.Update
 import app.raccoontail.domain.ReadingStatus
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -28,6 +29,39 @@ data class SeriesWithVolumes(
     val volumes: List<VolumeWithLastRead>
 )
 
+/** Una serie del estante con sus títulos, sus tomos y los archivos de cada uno. */
+data class ShelfSeriesRow(
+    @Embedded val series: SeriesEntity,
+    @Relation(
+        entity = SeriesTitleEntity::class,
+        parentColumn = "id",
+        entityColumn = "series_id",
+        projection = ["title"]
+    )
+    val otherTitles: List<String>,
+    @Relation(entity = VolumeEntity::class, parentColumn = "id", entityColumn = "series_id")
+    val volumes: List<ShelfVolumeRow>
+)
+
+data class ShelfVolumeRow(
+    @Embedded val volume: VolumeEntity,
+    @Relation(entity = BookFileEntity::class, parentColumn = "id", entityColumn = "volume_id")
+    val files: List<ShelfFileRow>
+)
+
+data class ShelfFileRow(
+    @Embedded val file: BookFileEntity,
+    @Relation(parentColumn = "id", entityColumn = "file_id")
+    val progress: ReadingProgressEntity?,
+    @Relation(
+        entity = BookmarkEntity::class,
+        parentColumn = "id",
+        entityColumn = "file_id",
+        projection = ["id"]
+    )
+    val bookmarkIds: List<Long>
+)
+
 /** Consultas de series y tomos. Room escribe el código a partir de cada anotación. */
 @Dao
 interface SeriesDao {
@@ -41,6 +75,67 @@ interface SeriesDao {
     @Transaction
     @Query("SELECT * FROM series")
     fun observeAll(): Flow<List<SeriesWithVolumes>>
+
+    @Transaction
+    @Query("SELECT * FROM series")
+    fun observeShelf(): Flow<List<ShelfSeriesRow>>
+
+    @Transaction
+    @Query("SELECT * FROM series")
+    suspend fun shelf(): List<ShelfSeriesRow>
+
+    @Insert
+    suspend fun insertTitles(titles: List<SeriesTitleEntity>): List<Long>
+
+    @Query("DELETE FROM series_title WHERE id IN (:titleIds)")
+    suspend fun deleteTitles(titleIds: List<Long>)
+
+    @Query("INSERT OR IGNORE INTO author (name) VALUES (:name)")
+    suspend fun insertAuthor(name: String)
+
+    @Query(
+        """
+        INSERT OR IGNORE INTO series_author (series_id, author_id)
+        SELECT :seriesId, id FROM author WHERE name = :name
+        """
+    )
+    suspend fun linkAuthor(seriesId: Long, name: String)
+
+    @Query(
+        """
+        SELECT name FROM author JOIN series_author ON author_id = author.id
+        WHERE series_id = :seriesId
+        """
+    )
+    suspend fun authors(seriesId: Long): List<String>
+
+    /** El tomo con ese número. Con `null`, el que no tiene. */
+    @Query("SELECT * FROM volume WHERE series_id = :seriesId AND number IS :number LIMIT 1")
+    suspend fun volume(seriesId: Long, number: Double?): VolumeEntity?
+
+    @Query("SELECT COUNT(*) FROM book_file WHERE volume_id = :volumeId")
+    suspend fun fileCount(volumeId: Long): Int
+
+    @Update
+    suspend fun update(volume: VolumeEntity)
+
+    /** Borra los tomos de la lista que se quedaron sin archivos. */
+    @Query(
+        """
+        DELETE FROM volume WHERE id IN (:volumeIds)
+            AND NOT EXISTS (SELECT 1 FROM book_file WHERE volume_id = volume.id)
+        """
+    )
+    suspend fun deleteEmptyVolumes(volumeIds: List<Long>)
+
+    /** Borra las series de la lista que se quedaron sin tomos. */
+    @Query(
+        """
+        DELETE FROM series WHERE id IN (:seriesIds)
+            AND NOT EXISTS (SELECT 1 FROM volume WHERE series_id = series.id)
+        """
+    )
+    suspend fun deleteEmptySeries(seriesIds: List<Long>)
 
     @Query("SELECT * FROM volume WHERE id = :volumeId")
     suspend fun volume(volumeId: Long): VolumeEntity?

@@ -16,10 +16,14 @@ import dagger.assisted.AssistedInject
 internal class ScanWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted parameters: WorkerParameters,
-    private val scanner: FolderScanner
+    private val scanner: FolderScanner,
+    private val afterScan: AfterScan
 ) : CoroutineWorker(context, parameters) {
-    override suspend fun doWork(): Result =
-        Result.success(workDataOf(NEW_BOOK_COUNT to scanner.scan()))
+    override suspend fun doWork(): Result {
+        val newBookCount = scanner.scan()
+        afterScan.run()
+        return Result.success(workDataOf(NEW_BOOK_COUNT to newBookCount))
+    }
 
     companion object {
         /** Con qué nombre devuelve cuántos libros nuevos encontró. */

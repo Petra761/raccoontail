@@ -89,6 +89,8 @@ Table review_item {
   proposed_kind text [note: 'SeriesKind?: LIGHT_NOVEL, MANGA, OTHER']
   proposed_title text [note: 'String?. Título propuesto']
   proposed_volume_number real [note: 'Double?. Tomo propuesto']
+  proposed_author text [note: 'String?. Autor propuesto']
+  needs_check integer [not null, default: 0, note: 'Boolean. 1 si las pistas faltan o se contradicen: no se aprueba junto con las demás']
   proposed_cover_path text [note: 'String?. Portada propuesta, en la carpeta privada de la app']
   target_series_id integer [ref: > series.id, note: 'Long?. Serie ya existente a la que se uniría, por ejemplo el tomo 2 con el tomo 1']
   duplicate_of_file_id integer [ref: > book_file.id, note: 'Long?. Archivo presente con la misma huella (posible duplicado)']

@@ -73,13 +73,21 @@ Todo lo demás depende de esto. Si la app se equivoca de obra o de tomo, el "sig
 | PDF     | Casi nada; a veces un título en las propiedades del archivo | Nombre del archivo y de la carpeta; primera página |
 | CBZ     | Nada en la mayoría de los casos                             | Nombre del archivo y de la carpeta; primera imagen |
 
-En los EPUB de fans estos datos pueden venir vacíos o mal puestos, así que no bastan como única fuente (ver pendientes).
+En los cinco EPUB de fans del usuario vinieron completos y coherentes (ver pendientes). En otros pueden faltar o estar mal, así que no bastan como única fuente.
 
 ### Pistas que usa la propuesta automática
 
 1. Los datos internos del archivo, si existen.
 2. El nombre del archivo, por ejemplo `m4k3ine001`, que daría "makeine" y tomo 1.
 3. El nombre de la carpeta que lo contiene.
+
+Cómo se combinan (construido el 22-12-2026; el porqué está en el [Diseño de la importación](./superpowers/specs/2026-12-22-importacion-y-reconocimiento-design.md)):
+
+- **Título:** el de la serie interna; si no hay, el título interno; si no, el nombre del archivo; y si no, la carpeta. Se quitan las etiquetas entre corchetes o paréntesis, como `[NL]` o `[Vlady]`.
+- **Tomo:** el de la serie interna; si no hay, el del título interno; y si no, el del nombre del archivo.
+- **Si el nombre del archivo dice otro tomo,** mandan la serie y el título internos cuando coinciden entre sí. Los nombres pueden contar los tomos de otra manera: `Youzitsu Vol 15` es por dentro el tomo 4 de _COTE 2nd Year_.
+- **Por comprobar:** si las pistas se contradicen, falta el tomo de una serie o el título sale solo de la carpeta, el libro no se aprueba junto con los demás hasta que el usuario lo corrige o lo confirma.
+- **Otros títulos:** la serie recuerda todos los que traen sus archivos, y un tomo nuevo la encuentra por cualquiera de ellos.
 
 Con esas pistas la app busca en el catálogo y propone una obra, un tomo y una portada.
 
@@ -249,7 +257,7 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 
 - Falta comprobar qué tan bien cubren AniList, MangaUpdates y Open Library los títulos en español, y sus condiciones de uso gratuito.
 - Falta decidir qué título en español se muestra cuando solo existe el de una traducción de fans.
-- Falta probar con EPUB reales del usuario qué tan completos y correctos vienen sus datos internos (título, autor, serie y tomo).
-- Falta probar con nombres de archivo reales qué tan bien se deducen la obra y el tomo.
+- Datos internos, probados el 22-12-2026 con cinco EPUB reales de dos obras y dos grupos de traducción: los cinco traían título, autor, serie, tomo, idioma y portada, y quedaron en sus dos series en el orden correcto. Son pocos y de grupos cuidadosos: falta ver otros.
+- Nombres de archivo de esos cinco: el tomo se deduce en todos, pero en dos no es el de la serie interna. El título cambia de un archivo a otro ("Makeine", "Makiene", "¡Demasiadas Heroína Perdedoras!"), así que solo con los nombres no quedarían agrupados. La carpeta tampoco es segura: dos libros estaban en la de otra serie.
 - Falta definir cómo se ordenan los otros libros que no pertenecen a una serie.
 - Falta definir si las web novels y los capítulos sueltos se agrupan como tomos de una serie (pendiente heredado de [Formatos de archivo](./formatos-de-archivo.md)).

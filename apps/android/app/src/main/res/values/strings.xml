@@ -1,10 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
   <string name="app_name" translatable="false">RaccoonTail</string>
+  <!-- Idioma en que están escritos estos textos. -->
+  <string name="app_language">es</string>
 
   <!-- Común a varias pantallas -->
   <string name="action_back">Volver</string>
   <string name="action_cancel">Cancelar</string>
+
+  <!-- Libros y tomos. %1$s es el número ya con formato ("4.5"). -->
+  <string name="volume_name">Tomo %1$s</string>
+  <string name="volume_unknown">Sin número de tomo</string>
+  <!-- Tomos seguidos: "1 a 10". -->
+  <string name="volume_range">%1$s a %2$s</string>
+  <!-- %1$s son los tomos: "1 a 3, 5". -->
+  <plurals name="volume_summary">
+    <item quantity="one">tomo %1$s</item>
+    <item quantity="other">tomos %1$s</item>
+  </plurals>
+  <string name="kind_light_novel">Light novel</string>
+  <string name="kind_manga">Manga</string>
+  <string name="kind_other">Otros</string>
 
   <!-- Pantalla principal -->
   <string name="main_search">Buscar</string>
@@ -38,8 +54,6 @@
   <string name="main_choose_other_folder">Elegir otra carpeta</string>
 
   <!-- Pantallas todavía vacías -->
-  <string name="series_title">Ficha de serie</string>
-  <string name="series_empty">Aquí aparecerán los tomos de la serie.</string>
   <string name="search_title">Buscar</string>
   <string name="search_empty">Aquí podrás buscar en tu biblioteca.</string>
 
@@ -47,6 +61,93 @@
   <string name="review_title">Revisión</string>
   <string name="review_empty_title">Todo revisado</string>
   <string name="review_empty">Los libros nuevos de tus carpetas aparecerán aquí.</string>
+  <!-- %1$d son los ya leídos; %2$d, todos. -->
+  <string name="review_reading">Leyendo libros nuevos: %1$d de %2$d…</string>
+  <plurals name="review_approve_ready">
+    <item quantity="one">Aprobar %d listo</item>
+    <item quantity="other">Aprobar %d listos</item>
+  </plurals>
+  <string name="review_approve">Aprobar</string>
+  <string name="review_approve_some">Aprobar %1$d</string>
+  <string name="review_see_volumes">Ver tomos</string>
+  <string name="review_see_book">Ver libro</string>
+  <string name="review_open_book">abrir el libro</string>
+  <string name="review_complete">Completar datos</string>
+  <string name="review_edit">Corregir %1$s</string>
+  <plurals name="review_files">
+    <item quantity="one">%d archivo</item>
+    <item quantity="other">%d archivos</item>
+  </plurals>
+  <plurals name="review_to_check">
+    <item quantity="one">%d por comprobar</item>
+    <item quantity="other">%d por comprobar</item>
+  </plurals>
+  <!-- %1$s es "Tomo 4" o "Sin número de tomo". -->
+  <string name="review_check_volume">%1$s · comprobar</string>
+  <string name="review_repeated">Tomo repetido: primero se aprueba el otro archivo</string>
+  <string name="review_volume">tomo %1$s</string>
+  <string name="review_same_volume">Ya tienes este tomo:</string>
+  <!-- %1$s es el idioma: "español". -->
+  <string name="review_same_volume_in">Ya tienes este tomo en %1$s:</string>
+  <string name="review_current_file">actual: %1$s</string>
+  <string name="review_new_file">nuevo: %1$s</string>
+  <string name="review_add">Agregar</string>
+  <string name="review_replace">Reemplazar</string>
+  <string name="review_exact_copy">Copia exacta de %1$s</string>
+  <string name="review_ignore_copy">Ignorar copia</string>
+  <string name="review_ignore_file">Ignorar archivo</string>
+  <string name="review_unreadable">No se puede abrir</string>
+  <string name="review_drm">Tiene protección DRM.</string>
+  <string name="review_damaged">El archivo está dañado o incompleto. Si lo copias otra vez, se revisará de nuevo.</string>
+  <plurals name="review_approved">
+    <item quantity="one">%d libro en tu estante</item>
+    <item quantity="other">%d libros en tu estante</item>
+  </plurals>
+  <string name="review_ignored">Archivo ignorado</string>
+  <string name="review_replaced">Archivo reemplazado. El anterior está en Archivos ignorados.</string>
+  <string name="review_not_replaced">No se pudo abrir el archivo nuevo. Todo sigue como estaba.</string>
+  <string name="review_undo">Deshacer</string>
+  <string name="replace_title">¿Reemplazar el archivo del tomo %1$s?</string>
+  <string name="replace_title_no_volume">¿Reemplazar el archivo de este libro?</string>
+  <string name="replace_old_file">El actual pasa a Archivos ignorados; no se borra.</string>
+  <string name="replace_progress">Sigues en el mismo punto: %1$s.</string>
+  <plurals name="replace_bookmarks">
+    <item quantity="one">Tu marcador se queda con el archivo actual.</item>
+    <item quantity="other">Tus %d marcadores se quedan con el archivo actual.</item>
+  </plurals>
+
+  <!-- Completar datos -->
+  <string name="edit_title">Completar datos</string>
+  <plurals name="edit_several_files">
+    <item quantity="one">%d archivo. Conserva su tomo.</item>
+    <item quantity="other">%d archivos. Cada uno conserva su tomo.</item>
+  </plurals>
+  <string name="edit_book_title">Título de la serie o del libro</string>
+  <string name="edit_title_missing">Escribe un título</string>
+  <string name="edit_kind">Tipo</string>
+  <!-- Android Lint cree que es "Author" mal escrito. -->
+  <string name="edit_author" tools:ignore="Typos">Autor (opcional)</string>
+  <string name="edit_volume">Tomo</string>
+  <string name="edit_volume_help">Déjalo vacío si el libro no tiene tomos</string>
+  <string name="edit_volume_wrong">Escribe solo un número, como 4 o 4.5</string>
+  <string name="edit_volume_previous">Tomo anterior</string>
+  <string name="edit_volume_next">Tomo siguiente</string>
+  <string name="edit_help">Si ya existe una serie con ese título, se une a ella.</string>
+  <string name="edit_save">Guardar</string>
+
+  <!-- Ficha de serie -->
+  <string name="series_missing_file">Archivo no encontrado</string>
+
+  <!-- Archivos ignorados -->
+  <string name="ignored_title">Archivos ignorados</string>
+  <string name="ignored_empty_title">Nada ignorado</string>
+  <string name="ignored_empty">Aquí aparecen las copias y los archivos que ignores en la revisión.</string>
+  <string name="ignored_duplicate">Copia exacta</string>
+  <string name="ignored_replaced">Reemplazado por otro archivo</string>
+  <string name="ignored_removed">Quitado de la biblioteca</string>
+  <string name="ignored_unreadable">No se puede abrir</string>
+  <string name="ignored_restore">Recuperar</string>
+  <string name="ignored_restore_file">Recuperar %1$s</string>
 
   <!-- Ajustes -->
   <string name="settings_title">Ajustes</string>
@@ -55,6 +156,11 @@
   <plurals name="settings_folder_count">
     <item quantity="one">%d carpeta</item>
     <item quantity="other">%d carpetas</item>
+  </plurals>
+  <string name="settings_no_ignored">Ninguno</string>
+  <plurals name="settings_ignored_count">
+    <item quantity="one">%d archivo</item>
+    <item quantity="other">%d archivos</item>
   </plurals>
   <string name="settings_search_now">Buscar libros nuevos ahora</string>
   <string name="settings_searching">Buscando…</string>

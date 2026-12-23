@@ -29,6 +29,10 @@ internal val TintaSecondaryContainer = Color(0xFFC5D3EA)
 internal val TintaOnSurfaceVariant = Color(0xFF4A5164)
 internal val TintaOutline = Color(0xFF767D90)
 
+/** Ocre para lo que hay que comprobar, sobre fondo claro y sobre fondo oscuro. */
+internal val Ochre = Color(0xFF7A5200)
+internal val DarkOchre = Color(0xFFE3C27A)
+
 internal val TintaDarkSurfaceContainer = Color(0xFF1D2433)
 internal val TintaDarkOnSurfaceVariant = Color(0xFFB4BCCF)
 internal val TintaDarkOutline = Color(0xFF8A93A8)

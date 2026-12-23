@@ -25,19 +25,7 @@ data class WatchedFolder(
     val lastScannedAt: Instant?
 )
 
-/**
- * Libro encontrado en una carpeta que el usuario todavía no aprobó.
- *
- * @property relativePath ruta dentro de la carpeta, con el nombre del archivo.
- */
-data class NewFile(
-    val uri: String,
-    val name: String,
-    val folderName: String,
-    val relativePath: String
-)
-
-/** Las carpetas vigiladas y los libros nuevos que hay en ellas. */
+/** Las carpetas vigiladas. */
 class WatchedFolderRepository @Inject constructor(
     private val database: RaccoonTailDatabase,
     private val clock: Clock
@@ -45,8 +33,6 @@ class WatchedFolderRepository @Inject constructor(
     private val dao = database.watchedFolderDao()
 
     val folders: Flow<List<WatchedFolder>> = dao.observeAll()
-
-    val newFiles: Flow<List<NewFile>> = dao.observeNewFiles()
 
     suspend fun all(): List<WatchedFolder> = dao.all()
 

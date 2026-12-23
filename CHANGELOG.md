@@ -8,11 +8,15 @@ Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Chan
 
 ### Agregado
 
-- Modelos de la colección (series, tomos y estados) y sus reglas: el estado solo avanza, qué tomo sigue y qué aparece en "Continúa leyendo". Todavía no los usa ninguna pantalla.
+- Modelos de la colección (series, tomos y estados) y sus reglas: el estado solo avanza, qué tomo sigue y qué aparece en "Continúa leyendo".
 - Base de datos de la colección con Room.
 - Carpetas del usuario: se eligen con el selector de Android y la app encuentra sus EPUB, también en subcarpetas, sin escribir en ellas. Un libro movido o renombrado conserva su progreso.
 - La app busca libros nuevos al abrirse, con "Buscar libros nuevos ahora" y una vez al día mientras el celular carga.
-- Pantallas de Ajustes y Carpetas. Revisión muestra por ahora la lista de EPUB encontrados, que se abren al tocarlos.
+- Pantallas de Ajustes y Carpetas.
+- Importación: cada EPUB nuevo se reconoce por sus datos internos, su nombre y su carpeta, y se propone con su serie, tomo, autor, idioma y portada.
+- Revisión de libros nuevos: aprobar uno, una serie o todos los listos, con "Deshacer"; completar datos a mano; agregar o reemplazar un tomo que ya está, conservando el avance; ignorar copias y archivos que no se abren.
+- Archivos ignorados en Ajustes, con "Recuperar".
+- El estante muestra las series aprobadas, y la ficha de cada una, sus tomos en orden. Es una versión provisional.
 
 ### Cambiado
 

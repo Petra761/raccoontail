@@ -280,10 +280,17 @@ El orden importa: primero se marcan los que faltan y después se buscan coincide
 - **Al abrir un libro** también se mira su huella, antes de leer la posición guardada. Un mismo libro puede llegar con varias direcciones (la de "Abrir EPUB", la de su carpeta o la que tenía antes de moverse) y así se abre siempre en su página.
 - **Libro abierto mientras se mueve:** el lector y la voz lo identifican por su dirección, así que el archivo recuerda todas las que tuvo (`previous_address`) y el progreso sigue en el mismo registro.
 - **Archivo que no se puede leer** (por ejemplo, a medio copiar): se salta y se intenta en la siguiente revisión, sin detener las demás.
-- Propuesta de Claude: si aparece un archivo con la misma huella que otro que sigue presente (una copia), entra a la lista de revisión marcado como posible duplicado (`duplicate_of_file_id`).
+- **Copia de un archivo que sigue presente** (misma huella): entra a la lista de revisión como copia exacta (`duplicate_of_file_id`), con "Ignorar copia". Si después se borra el original, su tomo pasa a la copia y deja de estar ignorada.
+- **Archivo sin aprobar o ignorado que cambia de contenido:** se importa otra vez. Cubre un libro que se revisó a medio copiar.
 - **Archivo cambiado en el mismo lugar** (mismo nombre, contenido nuevo): decisión de Claude, se trata como el mismo archivo y conserva progreso y marcadores. Si la posición exacta ya no sirve en la versión nueva, el lector abre en el mismo porcentaje de avance.
 - **Carpeta quitada por el usuario o sin permiso:** decisión de Claude, sus archivos quedan como "archivo no encontrado". No se borra ningún tomo, progreso ni marcador. Borrar datos de la colección será siempre una acción explícita del usuario.
 - **Archivos sueltos fuera de las carpetas vigiladas:** a la biblioteca los libros solo entran desde carpetas vigiladas, como dice la decisión 11 de [Biblioteca y estantes](./biblioteca-y-estantes.md). "Abrir EPUB" abre un archivo suelto y guarda su progreso, pero no lo agrega. Recibirlo con "Abrir con" queda para después, sin descartarse.
+
+### Importación
+
+Al terminar cada búsqueda, en la misma tarea en segundo plano, `importing` abre cada libro nuevo, lee sus datos y deja una propuesta en `review_item`. Cada libro se guarda por separado: si Android interrumpe la tarea, la siguiente búsqueda sigue con el resto. `folders` no conoce a `importing`: solo avisa a través de la interfaz `AfterScan`.
+
+La agrupación por serie no se guarda. `core-domain` la calcula al mostrar la lista, así que aprobar o corregir un libro reordena los demás.
 
 ### Huella
 
@@ -515,6 +522,7 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 - La voz en segundo plano ya se probó en el celular del usuario con uno de sus EPUB de fans: leyó un capítulo entero con la pantalla apagada, hizo pausa durante una llamada y respondió a los controles de la notificación.
 - Falta confirmar si la voz de Readium funciona igual con PDF. Si no, el PDF de la versión 2 necesitará su propia extracción de texto.
 - La revisión de carpetas se midió el 22-12-2026 en el celular del usuario: 124 archivos nuevos de 1 MB tardaron unos 5 segundos, y volver a revisar 125 sin cambios, menos de 2. Falta medir cuánta batería gasta con una colección grande.
+- Mientras no haya catálogos (sesión 7), todo libro entra a la revisión como propuesta lista (`READY`) hecha con sus datos (`FILE_ONLY`), y lo aprobado queda con `approved_offline` para consultarlo después.
 - Android conserva el permiso de las carpetas al actualizar la app (probado en el mismo celular). Falta confirmarlo tras reiniciar el celular.
 - Los archivos de una nube que solo se pueden leer de corrido, sin saltar al final, no reciben huella y no aparecen en la lista. Falta ver qué servicios lo hacen.
 - Room 3.0, que añade soporte web, está en versión de prueba desde marzo de 2026. No afecta al MVP.

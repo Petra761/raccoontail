@@ -374,7 +374,15 @@ Si el usuario aprobó el libro sin conexión (decidido por el usuario):
 
 - Cada catálogo es una pieza dentro de `core-catalog` que responde igual hacia el resto de la app: busca por texto y devuelve obras con sus títulos, tipo, año y portada.
 - Agregar o quitar un catálogo no toca las demás partes.
-- Las respuestas guardadas evitan repetir consultas y ayudan a respetar los límites de uso gratuito, que siguen pendientes de verificar.
+- Las respuestas guardadas evitan repetir consultas y ayudan a respetar los límites de uso gratuito, verificados el 22-12-2026: AniList admite 30 consultas por minuto; MangaUpdates, unas 2 búsquedas por segundo, y Open Library, 1 por segundo. La app espera entre consultas para no pasarlos.
+- La app se identifica ante ellos con su nombre, su versión y la dirección del repositorio público. Solo viaja el título que se busca.
+- Las condiciones completas y el reparto de cada paso están en el [Diseño de los catálogos en línea](./superpowers/specs/2026-12-22-catalogos-en-linea-design.md).
+
+### Los libros no salen a internet
+
+Un EPUB puede traer código. Mientras la app no tuvo permiso de internet, ese código no podía conectarse a nada; con los catálogos lo tiene. Por eso el lector manda todas las conexiones de sus páginas a una dirección del propio celular donde no escucha nadie. Las páginas del libro no lo notan, porque Readium las entrega sin usar la red.
+
+Comprobado el 22-12-2026 en el emulador con un EPUB de prueba: sin esta medida su código abría una conexión, y con ella falla. La opción `blockNetworkLoads` de Android no lo impedía.
 
 ## Preparado para compartir con otras plataformas
 
@@ -523,12 +531,13 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 - La voz en segundo plano ya se probó en el celular del usuario con uno de sus EPUB de fans: leyó un capítulo entero con la pantalla apagada, hizo pausa durante una llamada y respondió a los controles de la notificación.
 - Falta confirmar si la voz de Readium funciona igual con PDF. Si no, el PDF de la versión 2 necesitará su propia extracción de texto.
 - La revisión de carpetas se midió el 22-12-2026 en el celular del usuario: 124 archivos nuevos de 1 MB tardaron unos 5 segundos, y volver a revisar 125 sin cambios, menos de 2. Falta medir cuánta batería gasta con una colección grande.
-- Mientras no haya catálogos (sesión 7), todo libro entra a la revisión como propuesta lista (`READY`) hecha con sus datos (`FILE_ONLY`), y lo aprobado queda con `approved_offline` para consultarlo después.
+- Catálogos, detalles por corregir: si se deshace una aprobación, su consulta espera a la siguiente revisión de carpetas; una portada del catálogo que no se pudo bajar no se vuelve a pedir sola, y una portada equivocada se queda si después se corrige el título a mano.
+- Falta comprobar si el código de un EPUB puede salir por WebRTC, que no pasa por el proxy del lector.
 - Android conserva el permiso de las carpetas al actualizar la app (probado en el mismo celular). Falta confirmarlo tras reiniciar el celular.
 - Los archivos de una nube que solo se pueden leer de corrido, sin saltar al final, no reciben huella y no aparecen en la lista. Falta ver qué servicios lo hacen.
 - Room 3.0, que añade soporte web, está en versión de prueba desde marzo de 2026. No afecta al MVP.
 - AniList y MangaUpdates dan una portada por serie, no por tomo. Los tomos sin portada propia mostrarían la misma imagen. Decisión de Claude para el MVP: se acepta, porque la portada del EPUB va primero y casi siempre existe. Buscar portadas por tomo en otra fuente queda pendiente.
-- Siguen pendientes, heredados de [Biblioteca y estantes](./biblioteca-y-estantes.md), los límites de uso gratuito de AniList, MangaUpdates y Open Library.
+- El límite de AniList es provisional: lo normal son 90 consultas por minuto. Su uso gratuito es solo para proyectos no comerciales.
 
 Fuentes consultadas el 20-12-2026:
 

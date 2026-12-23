@@ -1,5 +1,6 @@
 package app.raccoontail.folders
 
+import app.raccoontail.data.database.newBooks
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.folders.FolderFilesRepository
 import app.raccoontail.data.folders.WatchedFolderRepository
@@ -199,7 +200,7 @@ class FolderScannerTest {
         return folders.add(storage.treeUri(path), path)
     }
 
-    private suspend fun newBooks() = folders.newFiles.first().map { it.name }.sorted()
+    private suspend fun newBooks() = database.newBooks.first().map { it.fileName }.sorted()
 
     /** Deja progreso en el libro y devuelve su número. */
     private suspend fun readBook(uri: String): Long {

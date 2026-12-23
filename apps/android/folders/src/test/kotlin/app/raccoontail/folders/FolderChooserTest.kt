@@ -1,5 +1,6 @@
 package app.raccoontail.folders
 
+import app.raccoontail.data.database.newBooks
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.folders.WatchedFolderRepository
 import java.io.File
@@ -45,7 +46,7 @@ class FolderChooserTest {
 
         assertEquals(AddFolderResult.Added, chooser.add(treeUri("Libros")))
 
-        assertEquals("a.epub", folders.newFiles.first { it.isNotEmpty() }.single().name)
+        assertEquals("a.epub", database.newBooks.first { it.isNotEmpty() }.single().fileName)
         assertEquals(listOf("Libros"), folders.all().map { it.name })
         assertEquals(listOf(treeUri("Libros")), permissions())
     }
@@ -76,14 +77,16 @@ class FolderChooserTest {
     fun `una carpeta que contiene a otra vigilada la reemplaza`() = runBlocking {
         storage.write("Libros/Makeine/a.epub")
         chooser.add(treeUri("Libros/Makeine"))
-        folders.newFiles.first { it.isNotEmpty() }
+        database.newBooks.first { it.isNotEmpty() }
         val oldUri = storage.fileUri("Libros/Makeine", "Libros/Makeine/a.epub")
         val fileId = checkNotNull(database.bookFileDao().atUri(oldUri)).id
         database.readingProgressDao().save(progress(fileId))
 
         assertEquals(AddFolderResult.Added, chooser.add(treeUri("Libros")))
 
-        val book = folders.newFiles.first { it.singleOrNull()?.folderName == "Libros" }.single()
+        val book = database.newBooks.first {
+            it.singleOrNull()?.watchedFolderName == "Libros"
+        }.single()
         assertEquals("Makeine/a.epub", book.relativePath)
         assertEquals(fileId, database.bookFileDao().atUri(book.uri)?.id)
         assertNotNull(database.readingProgressDao().byFile(fileId))
@@ -98,7 +101,7 @@ class FolderChooserTest {
 
         assertEquals(AddFolderResult.Added, chooser.chooseAgain(folderId, treeUri("Nueva")))
 
-        assertEquals("a.epub", folders.newFiles.first { it.isNotEmpty() }.single().name)
+        assertEquals("a.epub", database.newBooks.first { it.isNotEmpty() }.single().fileName)
         assertEquals(folderId, folders.all().single().id)
         assertEquals(listOf(treeUri("Nueva")), permissions())
     }

@@ -75,10 +75,24 @@ class FolderFilesRepository @Inject constructor(
             } else {
                 val located = saved.locatedAt(folderId, file).copy(fingerprint = fingerprint)
                 dao.move(located, newUri = file.uri)
+                if (saved.hasOtherContent(fingerprint)) reviewAgain(saved)
             }
             // Uno suelto no estaba en la lista de libros de las carpetas.
             saved == null || (moved != null && moved.isLoose)
         }
+
+    private fun BookFileEntity.hasOtherContent(newFingerprint: String) =
+        fingerprint != null && fingerprint != newFingerprint
+
+    /**
+     * Lo que se sabía de un libro sin aprobar era de su contenido anterior: quizá estaba a
+     * medio copiar. Se importa otra vez, también si estaba ignorado.
+     */
+    private suspend fun reviewAgain(file: BookFileEntity) {
+        if (file.volumeId != null) return
+        database.reviewDao().delete(file.id)
+        dao.updateIgnored(file.id, reason = null, at = null)
+    }
 
     /** Direcciones de los archivos sueltos a los que falta calcular la huella. */
     suspend fun looseWithoutFingerprint(): List<String> = dao.looseWithoutFingerprint()

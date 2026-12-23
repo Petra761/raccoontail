@@ -13,7 +13,7 @@ import androidx.room.TypeConverters
  * adapta los datos que el usuario ya tiene. Sin ella, la app no abriría.
  */
 @Database(
-    version = 2,
+    version = 3,
     entities = [
         WatchedFolderEntity::class,
         BookFileEntity::class,
@@ -32,7 +32,9 @@ import androidx.room.TypeConverters
     // Las escribe Room comparando los esquemas guardados en data/schemas/.
     autoMigrations = [
         // Añade la tabla previous_address.
-        AutoMigration(from = 1, to = 2)
+        AutoMigration(from = 1, to = 2),
+        // Añade review_item.needs_check y review_item.proposed_author.
+        AutoMigration(from = 2, to = 3)
     ]
 )
 @TypeConverters(Converters::class)
@@ -44,6 +46,8 @@ abstract class RaccoonTailDatabase : RoomDatabase() {
     abstract fun bookFileDao(): BookFileDao
 
     abstract fun previousAddressDao(): PreviousAddressDao
+
+    abstract fun reviewDao(): ReviewDao
 
     abstract fun readingProgressDao(): ReadingProgressDao
 

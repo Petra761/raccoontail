@@ -1,6 +1,7 @@
 package app.raccoontail.folders
 
 import androidx.work.WorkManager
+import app.raccoontail.data.database.newBooks
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.folders.WatchedFolderRepository
 import kotlin.time.Clock
@@ -28,10 +29,15 @@ class FolderScansTest {
     private val scans = FolderScans(context)
     private lateinit var storage: FakeStorage
 
+    /** Cuántos libros había cuando se avisó del final de cada búsqueda. */
+    private val booksAfterScan = mutableListOf<Int>()
+
     @Before
     fun start() {
         storage = FakeStorage.install(temporary.root)
-        startTestWorkManager(context, testScanner(context, database))
+        startTestWorkManager(context, testScanner(context, database)) {
+            booksAfterScan += database.newBooks.first().size
+        }
     }
 
     @After
@@ -45,6 +51,8 @@ class FolderScansTest {
 
         assertEquals(2, scans.scanNow())
         assertEquals(0, scans.scanNow())
+        // Al terminar cada búsqueda se importan los libros que ya están guardados.
+        assertEquals(listOf(2, 2), booksAfterScan)
     }
 
     @Test
@@ -68,6 +76,6 @@ class FolderScansTest {
 
         scans.onAppOpened()
 
-        assertEquals("a.epub", folders.newFiles.first { it.isNotEmpty() }.single().name)
+        assertEquals("a.epub", database.newBooks.first { it.isNotEmpty() }.single().fileName)
     }
 }

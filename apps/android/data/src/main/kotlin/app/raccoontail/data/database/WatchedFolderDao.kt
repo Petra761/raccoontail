@@ -3,7 +3,6 @@ package app.raccoontail.data.database
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
-import app.raccoontail.data.folders.NewFile
 import app.raccoontail.data.folders.WatchedFolder
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -23,23 +22,6 @@ interface WatchedFolderDao {
 
     @Query("SELECT EXISTS (SELECT 1 FROM watched_folder WHERE id = :folderId)")
     suspend fun exists(folderId: Long): Boolean
-
-    /** Libros presentes en alguna carpeta que el usuario aún no aprobó ni ignoró. */
-    @Query(
-        """
-        SELECT
-            book_file.document_uri AS uri,
-            book_file.file_name AS name,
-            watched_folder.display_name AS folderName,
-            book_file.relative_path AS relativePath
-        FROM book_file JOIN watched_folder ON watched_folder.id = book_file.folder_id
-        WHERE book_file.presence = 'PRESENT'
-            AND book_file.volume_id IS NULL
-            AND book_file.ignored_reason IS NULL
-        ORDER BY folderName COLLATE NOCASE, relativePath COLLATE NOCASE
-        """
-    )
-    fun observeNewFiles(): Flow<List<NewFile>>
 
     @Query(
         """

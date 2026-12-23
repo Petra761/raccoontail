@@ -1,0 +1,103 @@
+package app.raccoontail.data.review
+
+import androidx.room.withTransaction
+import app.raccoontail.data.database.BookFileEntity
+import app.raccoontail.data.database.IgnoreReason
+import app.raccoontail.data.database.RaccoonTailDatabase
+import app.raccoontail.data.database.ReviewStatus
+import app.raccoontail.data.series.toShelfSeries
+import app.raccoontail.domain.BookClues
+import app.raccoontail.domain.PendingBook
+import app.raccoontail.domain.ReviewEntry
+import app.raccoontail.domain.SeriesKind
+import app.raccoontail.domain.recognizeBook
+import app.raccoontail.domain.reviewList
+import javax.inject.Inject
+import kotlin.time.Clock
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+/** Un archivo que no vuelve a la revisión salvo que el usuario lo recupere. */
+data class IgnoredFile(val fileId: Long, val fileName: String, val reason: IgnoreReason)
+
+/** Lo que el usuario escribe en "Completar datos" y vale para uno o varios archivos. */
+data class BookCorrection(val title: String, val kind: SeriesKind, val author: String?)
+
+/** La lista de revisión y lo que se puede hacer con ella antes de aprobar. */
+class ReviewRepository @Inject constructor(
+    private val database: RaccoonTailDatabase,
+    private val clock: Clock
+) {
+    private val files = database.bookFileDao()
+    private val review = database.reviewDao()
+
+    /** Todos los libros por revisar, sin agrupar. */
+    val pending: Flow<List<PendingBook>> = review.observePending().distinctUntilChanged()
+
+    /** Las tarjetas de la lista. Se ordenan otra vez al cambiar un libro o el estante. */
+    val entries: Flow<List<ReviewEntry>> =
+        combine(pending, database.seriesDao().observeShelf()) { books, shelf ->
+            reviewList(books, shelf.map { it.toShelfSeries() })
+        }.distinctUntilChanged()
+
+    val ignored: Flow<List<IgnoredFile>> = review.observeIgnored().distinctUntilChanged()
+
+    /** Cambia los datos de un archivo. Lo que escribe el usuario ya no hay que comprobarlo. */
+    suspend fun correct(fileId: Long, correction: BookCorrection, volumeNumber: Double?) =
+        review.updateProposal(
+            fileId = fileId,
+            title = correction.title,
+            kind = correction.kind,
+            author = correction.author,
+            volumeNumber = volumeNumber,
+            needsCheck = false,
+            at = clock.now()
+        )
+
+    /** Cambia los datos de todo un grupo. Cada archivo conserva su tomo. */
+    suspend fun correctAll(fileIds: List<Long>, correction: BookCorrection) =
+        database.withTransaction {
+            for (fileId in fileIds) {
+                val item = review.byFile(fileId) ?: continue
+                val file = files.byId(fileId) ?: continue
+                review.updateProposal(
+                    fileId = fileId,
+                    title = correction.title,
+                    kind = correction.kind,
+                    author = correction.author,
+                    volumeNumber = item.proposedVolumeNumber,
+                    // El título ya es seguro. El tomo, solo si lo era.
+                    needsCheck = item.needsCheck && !recognizeBook(file.clues()).isVolumeSure,
+                    at = clock.now()
+                )
+            }
+        }
+
+    /** Deja de proponer un archivo que es una copia o que no se puede abrir. */
+    suspend fun ignore(fileId: Long) = database.withTransaction {
+        val isUnreadable = review.byFile(fileId)?.unreadableReason != null
+        val reason = if (isUnreadable) IgnoreReason.UNREADABLE else IgnoreReason.DUPLICATE
+        files.updateIgnored(fileId, reason, clock.now())
+        review.updateStatus(fileId, ReviewStatus.IGNORED, clock.now())
+    }
+
+    /** Devuelve a la revisión un archivo ignorado. */
+    suspend fun restore(fileId: Long) = database.withTransaction {
+        val isUnreadable = review.byFile(fileId)?.unreadableReason != null
+        files.updateIgnored(fileId, reason = null, at = null)
+        review.updateStatus(
+            fileId,
+            if (isUnreadable) ReviewStatus.UNREADABLE else ReviewStatus.READY,
+            clock.now()
+        )
+    }
+}
+
+/** Las pistas que quedaron guardadas al importar el archivo. */
+internal fun BookFileEntity.clues() = BookClues(
+    fileName = fileName,
+    title = embeddedTitle,
+    series = embeddedSeries,
+    volumeNumber = embeddedVolumeNumber
+)

@@ -32,6 +32,19 @@ interface BookFileDao {
     @Query("DELETE FROM book_file WHERE id = :fileId")
     suspend fun delete(fileId: Long)
 
+    @Query("SELECT * FROM book_file WHERE id = :fileId")
+    suspend fun byId(fileId: Long): BookFileEntity?
+
+    /** Pone el archivo en un tomo. Con `null` lo saca del que tenía. */
+    @Query("UPDATE book_file SET volume_id = :volumeId WHERE id = :fileId")
+    suspend fun updateVolume(fileId: Long, volumeId: Long?)
+
+    /** Lo ignora por [reason]. Con `null` deja de estar ignorado. */
+    @Query(
+        "UPDATE book_file SET ignored_reason = :reason, ignored_at = :at WHERE id = :fileId"
+    )
+    suspend fun updateIgnored(fileId: Long, reason: IgnoreReason?, at: Instant?)
+
     /** El archivo que está ahora en [documentUri], sin contar los que estuvieron antes. */
     @Query("SELECT * FROM book_file WHERE document_uri = :documentUri")
     suspend fun atUri(documentUri: String): BookFileEntity?
@@ -105,7 +118,7 @@ interface BookFileDao {
 
     /**
      * El archivo sin sitio que tiene esa huella. Si hay varios, el que más conviene
-     * conservar: el que tiene tomo o, si no, progreso.
+     * conservar: el que tiene tomo, el que no está ignorado o el que tiene progreso.
      */
     @Query(
         """
@@ -156,6 +169,7 @@ interface BookFileDao {
     private companion object {
         const val MOST_VALUABLE_FIRST = """
             volume_id IS NULL,
+            ignored_reason IS NOT NULL,
             NOT EXISTS (SELECT 1 FROM reading_progress WHERE file_id = book_file.id),
             id
         """

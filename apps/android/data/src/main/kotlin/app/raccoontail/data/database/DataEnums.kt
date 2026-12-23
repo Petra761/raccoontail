@@ -1,8 +1,8 @@
 package app.raccoontail.data.database
 
 // Valores fijos de las tablas. Se guardan por su nombre: cambiar uno obliga a escribir
-// una migración. Los que también usa el núcleo (BookFormat, SeriesKind y ReadingStatus)
-// están en core-domain.
+// una migración. Los que también usa el núcleo (BookFormat, SeriesKind, ReadingStatus y
+// UnreadableReason) están en core-domain.
 
 /** Si el archivo sigue en su carpeta. */
 enum class FilePresence {
@@ -57,12 +57,6 @@ enum class ReviewStatus {
 
     /** El archivo pasó a ignorados. */
     IGNORED
-}
-
-/** Por qué no se puede abrir un archivo en revisión. */
-enum class UnreadableReason {
-    DRM,
-    DAMAGED
 }
 
 /** De dónde salió la propuesta de la revisión. */

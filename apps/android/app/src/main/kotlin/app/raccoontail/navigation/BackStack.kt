@@ -17,3 +17,8 @@ fun MutableList<NavKey>.open(route: NavKey) {
 fun MutableList<NavKey>.goBack() {
     if (size > 1) removeAt(lastIndex)
 }
+
+/** Cierra [route] solo si sigue abierta. Sirve para las pantallas que se cierran solas. */
+fun MutableList<NavKey>.close(route: NavKey) {
+    if (size > 1) remove(route)
+}

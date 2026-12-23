@@ -5,7 +5,11 @@ import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.folders.WatchedFolderRepository
 import app.raccoontail.data.reading.LastBook
 import app.raccoontail.data.reading.ReadingPositionRepository
+import app.raccoontail.data.review.ReviewRepository
+import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.data.voice.VoiceSettingsRepository
+import app.raccoontail.domain.ShelfSeries
+import app.raccoontail.domain.titleKey
 import app.raccoontail.folders.AddFolderResult
 import app.raccoontail.folders.FolderChooser
 import app.raccoontail.folders.FolderScanner
@@ -16,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -28,18 +33,26 @@ class MainViewModel @Inject constructor(
     positions: ReadingPositionRepository,
     folders: WatchedFolderRepository,
     scanner: FolderScanner,
+    review: ReviewRepository,
+    series: SeriesRepository,
     private val folderChooser: FolderChooser,
     private val voiceSettings: VoiceSettingsRepository
 ) : ViewModel() {
     val content: StateFlow<MainContent> =
-        combine(folders.folders, folders.newFiles, scanner.progress) { all, newFiles, progress ->
-            mainContent(all, newFiles.size, progress)
+        combine(folders.folders, review.pending, scanner.progress) { all, pending, progress ->
+            mainContent(all, pending.size, progress)
         }.withoutFlicker()
             .stateIn(viewModelScope, WhileVisible, MainContent.Loading)
 
     /** Libro de "Seguir leyendo". Es `null` si aún no se ha leído ninguno. */
     val lastBook: StateFlow<LastBook?> =
         positions.lastBook.stateIn(viewModelScope, WhileVisible, null)
+
+    /** Las series aprobadas, por título. */
+    val shelf: StateFlow<List<ShelfSeries>> =
+        series.shelf
+            .map { all -> all.sortedBy { titleKey(it.title) } }
+            .stateIn(viewModelScope, WhileVisible, emptyList())
 
     private val _folderResult = MutableStateFlow<AddFolderResult?>(null)
 

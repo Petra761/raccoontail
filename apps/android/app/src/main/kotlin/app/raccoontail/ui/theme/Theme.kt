@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 // - background y surface: el fondo del tema.
 // - onBackground y onSurface (texto): la tinta en claro y el crema en oscuro,
 //   igual que el nombre del logo.
+// - tertiary: lo que el usuario tiene que comprobar.
+// - inverse...: los avisos que aparecen abajo, con los colores al revés que la pantalla.
 
 private val TintaLightColors =
     lightColorScheme(
@@ -27,7 +29,13 @@ private val TintaLightColors =
         onSurface = TintaInk,
         surfaceContainer = TintaSurfaceContainer,
         onSurfaceVariant = TintaOnSurfaceVariant,
-        outline = TintaOutline
+        outline = TintaOutline,
+        tertiary = Ochre,
+        surfaceContainerHigh = TintaSurfaceContainer,
+        surfaceContainerHighest = TintaSecondaryContainer,
+        inverseSurface = TintaInk,
+        inverseOnSurface = Paper,
+        inversePrimary = TintaSecondaryContainer
     )
 
 private val TintaDarkColors =
@@ -47,7 +55,13 @@ private val TintaDarkColors =
         onSurface = Paper,
         surfaceContainer = TintaDarkSurfaceContainer,
         onSurfaceVariant = TintaDarkOnSurfaceVariant,
-        outline = TintaDarkOutline
+        outline = TintaDarkOutline,
+        tertiary = DarkOchre,
+        surfaceContainerHigh = TintaDarkSurfaceContainer,
+        surfaceContainerHighest = TintaDarkInk,
+        inverseSurface = Paper,
+        inverseOnSurface = TintaInk,
+        inversePrimary = TintaCover
     )
 
 /**

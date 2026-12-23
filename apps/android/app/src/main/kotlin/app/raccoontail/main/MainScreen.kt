@@ -1,7 +1,6 @@
 package app.raccoontail.main
 
 import android.content.res.Configuration
-import android.icu.text.NumberFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -47,9 +45,14 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.domain.ShelfSeries
+import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.ui.components.AnimatedLogo
+import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.CenteredMessage
+import app.raccoontail.ui.formatPercent
 import app.raccoontail.ui.theme.RaccoonTailTheme
+import app.raccoontail.ui.volumeSummary
 
 /** Margen a los lados de todo el contenido de la pantalla. */
 private val ScreenMargin = 16.dp
@@ -61,8 +64,8 @@ private val MinTouchHeight = 48.dp
  * Pantalla principal (V01 a V04): lo que falta para tener biblioteca o, si ya la hay, el
  * aviso de revisión, "Continúa leyendo" y el estante.
  *
- * El estante solo tiene la estructura y aún no recibe series. Faltan las portadas, los
- * filtros, el cambio de vista y el mini reproductor. Las pestañas Todo, Libros y Manga
+ * El estante es provisional: una lista por título. Faltan los filtros, el cambio de vista y
+ * el mini reproductor. Las pestañas Todo, Libros y Manga
  * llegan con el manga (decisión 3 de docs/interfaz-y-navegacion.md) y van sobre el estante.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -139,8 +142,8 @@ fun MainScreen(
                     }
                     item { SectionTitle(stringResource(R.string.main_shelf)) }
                     if (shelf.isEmpty()) item { EmptyShelf() }
-                    items(shelf, key = { series -> series.seriesId }) { series ->
-                        ShelfRow(series = series, onClick = { onSeriesClick(series.seriesId) })
+                    items(shelf, key = { series -> series.id }) { series ->
+                        ShelfRow(series = series, onClick = { onSeriesClick(series.id) })
                     }
                 }
             }
@@ -356,7 +359,7 @@ private fun ReadingCard(series: ReadingSeries) {
                     stringResource(
                         R.string.main_volume_progress,
                         series.volumeNumber,
-                        formatPercent(series.progress)
+                        formatPercent(series.progress.toDouble())
                     ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -375,26 +378,26 @@ private fun ShelfRow(series: ShelfSeries, onClick: () -> Unit) {
                 .clickable(onClick = onClick)
                 .heightIn(min = MinTouchHeight)
                 .padding(horizontal = ScreenMargin, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = series.title,
-            modifier = Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyLarge
-        )
+        BookCover(series.volumes.firstNotNullOfOrNull { it.coverPath })
+        Column(Modifier.weight(1f)) {
+            Text(text = series.title, style = MaterialTheme.typography.bodyLarge)
+            volumeSummary(series.volumes.map { it.number })?.let { volumes ->
+                Text(
+                    text = volumes.replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
         Icon(
             painter = painterResource(R.drawable.ic_chevron_right),
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-}
-
-/** Escribe [fraction] (de 0 a 1) como lo hace cada idioma: "60 %" o "60%". */
-@Composable
-private fun formatPercent(fraction: Float): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return NumberFormat.getPercentInstance(locale).format(fraction)
 }
 
 /** Un ejemplo de cada estado de la pantalla. */
@@ -431,7 +434,14 @@ private fun MainScreenPreview(@PreviewParameter(PreviewContents::class) content:
                     ReadingSeries(2, "Serie de ejemplo B", volumeNumber = 5, progress = 0.15f)
                 ),
             shelf =
-                listOf(ShelfSeries(1, "Serie de ejemplo A"), ShelfSeries(2, "Serie de ejemplo B"))
+                listOf(
+                    ShelfSeries(
+                        id = 1,
+                        title = "Serie de ejemplo A",
+                        otherTitles = emptyList(),
+                        volumes = List(3) { ShelfVolume(it.toLong(), it + 1.0, emptyList()) }
+                    )
+                )
         )
     }
 }

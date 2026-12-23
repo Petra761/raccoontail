@@ -31,6 +31,7 @@ dependencies {
     implementation(libs.media3.session)
     implementation(libs.readium.shared)
     implementation(libs.readium.navigator)
+    implementation(libs.androidx.webkit)
     implementation(libs.jsoup)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

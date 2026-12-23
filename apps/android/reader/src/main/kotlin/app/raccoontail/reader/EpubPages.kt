@@ -95,6 +95,8 @@ internal fun EpubPages(
     onLinkTap: (link: Link, footnote: String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    if (!rememberPagesAreOffline()) return
+
     val fragmentManager = activity.supportFragmentManager
     val containerId = remember { View.generateViewId() }
     val currentOnPageChanged by rememberUpdatedState(onPageChanged)

@@ -22,3 +22,13 @@ fun MutableList<NavKey>.goBack() {
 fun MutableList<NavKey>.close(route: NavKey) {
     if (size > 1) remove(route)
 }
+
+/**
+ * Abre un libro pedido desde fuera de la app. Si se estaba leyendo otro, lo cierra: solo hay
+ * un lector abierto a la vez.
+ */
+fun MutableList<NavKey>.openInsteadOfCurrentBook(route: ReaderRoute) {
+    if (lastOrNull() == route) return
+    removeAll { it is ReaderRoute }
+    add(route)
+}

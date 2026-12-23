@@ -15,6 +15,7 @@ Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Chan
 - Pantallas de Ajustes y Carpetas.
 - Importación: cada EPUB nuevo se reconoce por sus datos internos, su nombre y su carpeta, y se propone con su serie, tomo, autor, idioma y portada.
 - Revisión de libros nuevos: aprobar uno, una serie o todos los listos, con "Deshacer"; completar datos a mano; agregar o reemplazar un tomo que ya está, conservando el avance; ignorar copias y archivos que no se abren.
+- RaccoonTail aparece en "Abrir con" al tocar un `.epub` en otra app.
 - Archivos ignorados en Ajustes, con "Recuperar".
 - El estante muestra las series aprobadas, y la ficha de cada una, sus tomos en orden. Es una versión provisional.
 

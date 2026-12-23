@@ -1,0 +1,43 @@
+{
+  "total_hits": 509,
+  "page": 1,
+  "per_page": 10,
+  "results": [
+    {
+      "record": {
+        "series_id": 59261587001,
+        "title": "Youkoso Jitsuryoku Shijou Shugi no Kyoushitsu e: 2-nensei-hen (Novel)",
+        "url": "https://www.mangaupdates.com/series/r82th6h/youkoso-jitsuryoku-shijou-shugi-no-kyoushitsu-e-2-nensei-hen-novel",
+        "image": {
+          "url": {
+            "original": "https://cdn.mangaupdates.com/image/i428059.jpg",
+            "thumb": "https://cdn.mangaupdates.com/image/thumb/i428059.jpg"
+          },
+          "height": 226,
+          "width": 160
+        },
+        "type": "Novel",
+        "year": "2020"
+      },
+      "hit_title": "Classroom of the Elite: 2nd Year (Novel)"
+    },
+    {
+      "record": {
+        "series_id": 46143943864,
+        "title": "One Year Marriage (Novel)",
+        "url": "https://www.mangaupdates.com/series/l74wuyg/one-year-marriage-novel",
+        "image": {
+          "url": {
+            "original": "https://cdn.mangaupdates.com/image/i484231.jpg",
+            "thumb": "https://cdn.mangaupdates.com/image/thumb/i484231.jpg"
+          },
+          "height": 400,
+          "width": 266
+        },
+        "type": "Novel",
+        "year": "2023"
+      },
+      "hit_title": "One Year Marriage (Novel)"
+    }
+  ]
+}

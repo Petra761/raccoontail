@@ -33,6 +33,7 @@ import app.raccoontail.navigation.SettingsRoute
 import app.raccoontail.navigation.close
 import app.raccoontail.navigation.goBack
 import app.raccoontail.navigation.open
+import app.raccoontail.navigation.openInsteadOfCurrentBook
 import app.raccoontail.reader.ReaderScreen
 import app.raccoontail.review.ReviewGroupScreen
 import app.raccoontail.review.ReviewMessages
@@ -46,12 +47,12 @@ import app.raccoontail.settings.SettingsScreen
  * Estructura de la app: una pantalla principal y las que se abren encima de
  * ella (ver "Mapa de navegación" en docs/interfaz-y-navegacion.md).
  *
- * Con [openVoiceBook] abre el libro que lee la voz y avisa con [onVoiceBookOpened].
+ * Con [openRequest] abre el libro que se pidió desde fuera y avisa con [onRequestOpened].
  */
 @Composable
 fun RaccoonTailApp(
-    openVoiceBook: Boolean,
-    onVoiceBookOpened: () -> Unit,
+    openRequest: OpenRequest?,
+    onRequestOpened: () -> Unit,
     viewModel: MainViewModel = hiltViewModel(),
     reviewViewModel: ReviewViewModel = hiltViewModel()
 ) {
@@ -59,10 +60,15 @@ fun RaccoonTailApp(
     // plano.
     val backStack = rememberNavBackStack(MainRoute)
 
-    LaunchedEffect(openVoiceBook) {
-        if (!openVoiceBook) return@LaunchedEffect
-        viewModel.voiceBookUri()?.let { bookUri -> backStack.open(ReaderRoute(bookUri)) }
-        onVoiceBookOpened()
+    LaunchedEffect(openRequest) {
+        val bookUri =
+            when (openRequest) {
+                is OpenRequest.Book -> openRequest.uri
+                OpenRequest.VoiceBook -> viewModel.voiceBookUri()
+                null -> return@LaunchedEffect
+            }
+        if (bookUri != null) backStack.openInsteadOfCurrentBook(ReaderRoute(bookUri))
+        onRequestOpened()
     }
 
     // Uno para todas las pantallas: un aviso con "Deshacer" sigue visible al cambiar de una

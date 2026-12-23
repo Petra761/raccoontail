@@ -284,7 +284,8 @@ El orden importa: primero se marcan los que faltan y después se buscan coincide
 - **Archivo sin aprobar o ignorado que cambia de contenido:** se importa otra vez. Cubre un libro que se revisó a medio copiar.
 - **Archivo cambiado en el mismo lugar** (mismo nombre, contenido nuevo): decisión de Claude, se trata como el mismo archivo y conserva progreso y marcadores. Si la posición exacta ya no sirve en la versión nueva, el lector abre en el mismo porcentaje de avance.
 - **Carpeta quitada por el usuario o sin permiso:** decisión de Claude, sus archivos quedan como "archivo no encontrado". No se borra ningún tomo, progreso ni marcador. Borrar datos de la colección será siempre una acción explícita del usuario.
-- **Archivos sueltos fuera de las carpetas vigiladas:** a la biblioteca los libros solo entran desde carpetas vigiladas, como dice la decisión 11 de [Biblioteca y estantes](./biblioteca-y-estantes.md). "Abrir EPUB" abre un archivo suelto y guarda su progreso, pero no lo agrega. Recibirlo con "Abrir con" queda para después, sin descartarse.
+- **Archivos sueltos fuera de las carpetas vigiladas:** a la biblioteca los libros solo entran desde carpetas vigiladas, como dice la decisión 11 de [Biblioteca y estantes](./biblioteca-y-estantes.md). "Abrir EPUB" abre un archivo suelto y guarda su progreso, pero no lo agrega. Lo mismo hace "Abrir con" desde otra app (pedido por el usuario el 22-12-2026).
+- **"Abrir con":** RaccoonTail aparece entre las opciones de Android para un `.epub`. Solo acepta archivos que comparte otra app (`content://`), porque cualquiera puede enviar la petición. El libro se abre en la ventana que ya existe y ocupa el lugar del que se leía: así nunca hay dos lectores guardando a la vez.
 
 ### Importación
 

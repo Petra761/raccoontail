@@ -25,7 +25,7 @@ import org.robolectric.RuntimeEnvironment
 class ImportRepositoryTest {
     private val database = testDatabase(RuntimeEnvironment.getApplication())
     private val review = ReviewRepository(database, Clock.System)
-    private val test = TestReview(database)
+    private val test = TestReview(database, RuntimeEnvironment.getApplication())
     private val imports = test.imports
 
     @After

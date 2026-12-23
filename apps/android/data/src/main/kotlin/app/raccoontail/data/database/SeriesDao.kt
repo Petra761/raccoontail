@@ -7,6 +7,8 @@ import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
+import app.raccoontail.domain.CatalogSource
 import app.raccoontail.domain.ReadingStatus
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
@@ -32,15 +34,18 @@ data class SeriesWithVolumes(
 /** Una serie del estante con sus títulos, sus tomos y los archivos de cada uno. */
 data class ShelfSeriesRow(
     @Embedded val series: SeriesEntity,
-    @Relation(
-        entity = SeriesTitleEntity::class,
-        parentColumn = "id",
-        entityColumn = "series_id",
-        projection = ["title"]
-    )
-    val otherTitles: List<String>,
+    @Relation(parentColumn = "id", entityColumn = "series_id")
+    val otherTitles: List<SeriesTitleEntity>,
     @Relation(entity = VolumeEntity::class, parentColumn = "id", entityColumn = "series_id")
-    val volumes: List<ShelfVolumeRow>
+    val volumes: List<ShelfVolumeRow>,
+    /** El catálogo de su obra. Está vacía si no se ha identificado. */
+    @Relation(
+        entity = CatalogEntryEntity::class,
+        parentColumn = "catalog_entry_id",
+        entityColumn = "id",
+        projection = ["source"]
+    )
+    val catalogSources: List<CatalogSource>
 )
 
 data class ShelfVolumeRow(
@@ -101,6 +106,9 @@ interface SeriesDao {
     )
     suspend fun linkAuthor(seriesId: Long, name: String)
 
+    @Query("DELETE FROM series_author WHERE series_id = :seriesId")
+    suspend fun unlinkAuthors(seriesId: Long)
+
     @Query(
         """
         SELECT name FROM author JOIN series_author ON author_id = author.id
@@ -113,11 +121,42 @@ interface SeriesDao {
     @Query("SELECT * FROM volume WHERE series_id = :seriesId AND number IS :number LIMIT 1")
     suspend fun volume(seriesId: Long, number: Double?): VolumeEntity?
 
+    @Query(
+        "SELECT EXISTS (SELECT 1 FROM volume WHERE series_id = :seriesId AND cover_path IS NULL)"
+    )
+    suspend fun hasVolumeWithoutCover(seriesId: Long): Boolean
+
     @Query("SELECT COUNT(*) FROM book_file WHERE volume_id = :volumeId")
     suspend fun fileCount(volumeId: Long): Int
 
     @Update
     suspend fun update(volume: VolumeEntity)
+
+    @Update
+    suspend fun update(series: SeriesEntity)
+
+    @Upsert
+    suspend fun upsert(series: SeriesEntity)
+
+    @Upsert
+    suspend fun upsertTitles(titles: List<SeriesTitleEntity>)
+
+    @Upsert
+    suspend fun upsertVolumes(volumes: List<VolumeEntity>)
+
+    /** Borra la serie con los tomos que le queden. */
+    @Query("DELETE FROM series WHERE id = :seriesId")
+    suspend fun delete(seriesId: Long)
+
+    /** Pone la portada de la obra a los tomos que no tienen ninguna. */
+    @Query(
+        """
+        UPDATE volume SET cover_path = :path, cover_source = 'CATALOG'
+        WHERE cover_path IS NULL
+            AND series_id IN (SELECT id FROM series WHERE catalog_entry_id = :entryId)
+        """
+    )
+    suspend fun fillCovers(entryId: Long, path: String)
 
     /** Borra los tomos de la lista que se quedaron sin archivos. */
     @Query(

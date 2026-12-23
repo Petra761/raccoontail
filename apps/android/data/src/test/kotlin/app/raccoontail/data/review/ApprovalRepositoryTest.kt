@@ -15,7 +15,6 @@ import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.ShelfSeries
-import app.raccoontail.domain.readyBooks
 import java.io.File
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -43,7 +42,7 @@ class ApprovalRepositoryTest {
     private val approvals =
         ApprovalRepository(database, BookOpener(RuntimeEnvironment.getApplication()), Clock.System)
     private val seriesRepository = SeriesRepository(database)
-    private val test = TestReview(database)
+    private val test = TestReview(database, RuntimeEnvironment.getApplication())
 
     @After
     fun closeDatabase() = database.close()
@@ -163,12 +162,12 @@ class ApprovalRepositoryTest {
     fun `corregir un libro lo cambia de grupo y ya no hay que comprobarlo`() = runBlocking {
         val id = test.import("x91k.epub")
         test.import("a.epub", volume("Overlord", 1.0))
-        assertEquals(1, review.entries.first().readyBooks.size)
+        assertEquals(1, review.approvable().size)
 
         review.correct(id, BookCorrection("overlord", SeriesKind.LIGHT_NOVEL, "Maruyama"), 2.0)
 
         val group = review.entries.first().single() as ReviewEntry.SeriesGroup
-        assertEquals(listOf(1.0, 2.0), group.ready.map { it.volumeNumber })
+        assertEquals(listOf(1.0, 2.0), group.approvable.map { it.volumeNumber })
         assertEquals("Maruyama", group.books[1].author)
     }
 
@@ -185,7 +184,7 @@ class ApprovalRepositoryTest {
         val group = review.entries.first().single() as ReviewEntry.SeriesGroup
         assertEquals("Make Heroine", group.title)
         // Con el título confirmado solo sigue en duda el que tiene dos tomos distintos.
-        assertEquals(listOf(1.0, 2.0), group.ready.map { it.volumeNumber })
+        assertEquals(listOf(1.0, 2.0), group.approvable.map { it.volumeNumber })
         assertEquals(3, group.books.size)
     }
 
@@ -298,8 +297,7 @@ class ApprovalRepositoryTest {
             assertEquals(original, database.bookFileDao().byUri("content://descargas/1")?.id)
         }
 
-    private suspend fun approveReady(): Approval =
-        approvals.approve(review.entries.first().readyBooks.map { it.fileId })
+    private suspend fun approveReady(): Approval = approvals.approve(review.approvable())
 
     private suspend fun shelf() = seriesRepository.shelf.first()
 

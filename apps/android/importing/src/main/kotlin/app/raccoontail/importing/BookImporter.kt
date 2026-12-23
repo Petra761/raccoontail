@@ -17,13 +17,14 @@ import kotlinx.coroutines.flow.asStateFlow
 data class ImportProgress(val done: Int, val total: Int)
 
 /**
- * Abre cada libro nuevo, deduce qué es y lo deja en la lista de revisión. Corre al terminar
- * cada búsqueda de libros. Es uno solo para toda la app: así las pantallas ven el avance.
+ * Abre cada libro nuevo, deduce qué es y lo deja en la lista de revisión. Al final pide que
+ * se consulten los catálogos. Corre al terminar cada búsqueda de libros. Es uno solo para toda la app: así las pantallas ven el avance.
  */
 @Singleton
 class BookImporter @Inject constructor(
     private val books: ImportRepository,
-    private val reader: BookDetailsReader
+    private val reader: BookDetailsReader,
+    private val lookups: LookupScheduler
 ) : AfterScan {
     private val _progress = MutableStateFlow<ImportProgress?>(null)
 
@@ -40,6 +41,8 @@ class BookImporter @Inject constructor(
         } finally {
             _progress.value = null
         }
+        // También si no hay libros nuevos: pudo quedar algo de otra vez.
+        lookups.lookUpSoon()
     }
 
     /** Guarda cada libro por separado: si se interrumpe, la próxima vez sigue con el resto. */

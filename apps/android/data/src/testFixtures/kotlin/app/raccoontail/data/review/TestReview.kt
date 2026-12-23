@@ -1,20 +1,21 @@
 package app.raccoontail.data.review
 
+import android.content.Context
 import app.raccoontail.data.book.BookDetails
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.folders.FolderFilesRepository
 import app.raccoontail.data.folders.FoundFile
 import app.raccoontail.data.folders.WatchedFolderRepository
+import app.raccoontail.domain.ReviewEntry
 import kotlin.time.Clock
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.robolectric.RuntimeEnvironment
 
 /** Una carpeta vigilada cuyos libros entran en la revisión con los datos que se digan. */
-internal class TestReview(val database: RaccoonTailDatabase) {
+class TestReview(private val database: RaccoonTailDatabase, context: Context) {
     val files = FolderFilesRepository(database, Clock.System)
-    val imports =
-        ImportRepository(database, CoverFiles(RuntimeEnvironment.getApplication()), Clock.System)
+    val imports = ImportRepository(database, CoverFiles(context), Clock.System)
     val folderId = runBlocking {
         WatchedFolderRepository(database, Clock.System).add("content://arbol", "Novelas")
     }
@@ -46,7 +47,13 @@ internal class TestReview(val database: RaccoonTailDatabase) {
     fun uri(path: String) = "content://arbol/$path"
 }
 
-internal fun volume(
+/** Los libros que se pueden aprobar, hayan pasado o no por los catálogos. */
+suspend fun ReviewRepository.approvable(): List<Long> = entries
+    .first()
+    .filterIsInstance<ReviewEntry.SeriesGroup>()
+    .flatMap { group -> group.approvable.map { it.fileId } }
+
+fun volume(
     series: String,
     number: Double?,
     title: String? = null,

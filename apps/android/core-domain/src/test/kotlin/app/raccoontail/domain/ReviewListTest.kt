@@ -118,6 +118,77 @@ class ReviewListTest {
         )
     }
 
+    @Test
+    fun `lo que espera conexion se aprueba aparte`() {
+        val list =
+            reviewList(
+                listOf(
+                    book(1, "Overlord", 1.0).copy(lookup = LookupState.WAITING),
+                    book(2, "COTE", 1.0)
+                ),
+                shelf = emptyList()
+            )
+
+        val waiting = list.map { it as ReviewEntry.SeriesGroup }.single { it.title == "Overlord" }
+        assertEquals(listOf(1L), waiting.approvable.map { it.fileId })
+        assertEquals(listOf(2L), list.readyBooks.map { it.fileId })
+    }
+
+    @Test
+    fun `lo que tiene opciones no se aprueba sin elegir`() {
+        val book = book(1, "COTE 2nd Year", 4.0).copy(optionCount = 1)
+
+        assertEquals(emptyList<PendingBook>(), group(book).approvable)
+        assertEquals(1, group(book.copy(catalogEntryId = 5)).approvable.size)
+    }
+
+    @Test
+    fun `un libro no se une al manga que se llama igual`() {
+        val manga =
+            shelfSeries("Make Heroine @comic", "Too Many Losing Heroines!", id = 1)
+                .copy(kind = SeriesKind.MANGA)
+        val novel = shelfSeries("Make Heroine", "Too Many Losing Heroines!", id = 2)
+        val book = book(1, "Too Many Losing Heroines!", 1.0)
+
+        assertEquals(2L, group(book, shelf = listOf(manga, novel)).seriesId)
+        assertEquals(null, group(book, shelf = listOf(manga)).seriesId)
+    }
+
+    @Test
+    fun `un libro no se une a otra obra del catalogo`() {
+        val shelf = listOf(shelfSeries("Overlord").copy(catalogEntryId = 5))
+        val book = book(1, "Overlord", 1.0)
+
+        assertEquals(null, group(book.copy(catalogEntryId = 6), shelf = shelf).seriesId)
+        assertEquals(7L, group(book, shelf = shelf).seriesId)
+    }
+
+    @Test
+    fun `se une a la serie de su misma obra aunque se llame distinto`() {
+        val shelf = listOf(shelfSeries("Mi nombre").copy(catalogEntryId = 5))
+
+        val book = book(1, "Overlord", 1.0).copy(catalogEntryId = 5)
+
+        assertEquals(7L, group(book, shelf = shelf).seriesId)
+    }
+
+    @Test
+    fun `un archivo sin tomo se agrupa con los de su serie`() {
+        val extra = book(2, "Overlord", null, needsCheck = true).copy(kind = SeriesKind.OTHER)
+
+        assertEquals(2, group(book(1, "Overlord", 1.0), extra).books.size)
+    }
+
+    @Test
+    fun `las sugerencias van despues de los libros nuevos`() {
+        val suggestion = ReviewEntry.Suggestion(7, "Overlord", workTitle = "Overlord", entryId = 5)
+
+        val list = reviewList(listOf(book(1, "COTE", 1.0)), emptyList(), listOf(suggestion))
+
+        assertEquals(suggestion, list.last())
+        assertEquals(2, list.size)
+    }
+
     private fun group(vararg books: PendingBook, shelf: List<ShelfSeries> = emptyList()) =
         reviewList(books.toList(), shelf).single() as ReviewEntry.SeriesGroup
 
@@ -145,7 +216,13 @@ class ReviewListTest {
         vararg otherTitles: String,
         id: Long = 7,
         volume: ShelfVolume? = null
-    ) = ShelfSeries(id, title, otherTitles.toList(), listOfNotNull(volume))
+    ) = ShelfSeries(
+        id = id,
+        title = title,
+        otherTitles = otherTitles.toList(),
+        volumes = listOfNotNull(volume),
+        kind = SeriesKind.LIGHT_NOVEL
+    )
 
     private fun shelfVolume(vararg files: ShelfFile) =
         ShelfVolume(id = 1, number = 1.0, files.toList())

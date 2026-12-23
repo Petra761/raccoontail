@@ -41,11 +41,14 @@ dependencies {
     implementation(libs.readium.streamer)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.room.runtime)
+    // Las obras de los catálogos se guardan como JSON.
+    implementation(libs.kotlinx.serialization.json)
     ksp(libs.androidx.room.compiler)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     // api: la base de datos de prueba es un tipo de Room.
     testFixturesApi(libs.androidx.room.runtime)
+    testFixturesImplementation(libs.kotlinx.coroutines.test)
 
     testImplementation(libs.androidx.room.testing)
     testImplementation(libs.junit)

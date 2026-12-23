@@ -7,6 +7,7 @@ import app.raccoontail.data.database.SeriesWithVolumes
 import app.raccoontail.data.database.ShelfFileRow
 import app.raccoontail.data.database.ShelfSeriesRow
 import app.raccoontail.data.database.VolumeWithLastRead
+import app.raccoontail.domain.CatalogTitle
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.Series
 import app.raccoontail.domain.ShelfFile
@@ -14,6 +15,7 @@ import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.domain.Volume
 import app.raccoontail.domain.advancedTo
+import app.raccoontail.domain.secondTitleFor
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -56,7 +58,15 @@ private fun SeriesWithVolumes.toSeries() = Series(
 internal fun ShelfSeriesRow.toShelfSeries() = ShelfSeries(
     id = series.id,
     title = series.primaryTitle,
-    otherTitles = otherTitles,
+    otherTitles = otherTitles.map { it.title },
+    kind = series.kind,
+    secondTitle =
+        secondTitleFor(
+            series.primaryTitle,
+            otherTitles.map { CatalogTitle(it.title, it.titleType) }
+        ),
+    catalogEntryId = series.catalogEntryId,
+    catalogSource = catalogSources.firstOrNull(),
     volumes =
         volumes
             .sortedWith(compareBy(nullsLast()) { it.volume.number })

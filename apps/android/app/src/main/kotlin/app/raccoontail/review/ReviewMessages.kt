@@ -29,11 +29,15 @@ fun ReviewMessages(viewModel: ReviewViewModel, snackbar: SnackbarHostState) {
 
             is ReviewMessage.Ignored -> stringResource(R.string.review_ignored)
 
+            is ReviewMessage.SeriesIdentified -> stringResource(R.string.review_identified)
+
+            is ReviewMessage.SuggestionDismissed -> stringResource(R.string.review_dismissed)
+
             ReviewMessage.Replaced -> stringResource(R.string.review_replaced)
 
             ReviewMessage.NotReplaced -> stringResource(R.string.review_not_replaced)
         }
-    val canUndo = current is ReviewMessage.Approved || current is ReviewMessage.Ignored
+    val canUndo = current != ReviewMessage.Replaced && current != ReviewMessage.NotReplaced
     val undo = stringResource(R.string.review_undo)
 
     LaunchedEffect(current) {

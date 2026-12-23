@@ -53,7 +53,8 @@ fun ReviewGroupScreen(
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onBookClick: (bookUri: String) -> Unit,
-    onEdit: (fileIds: List<Long>) -> Unit
+    onEdit: (fileIds: List<Long>) -> Unit,
+    onIdentify: (fileIds: List<Long>) -> Unit
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val group = entries?.groupOf(fileIds)
@@ -68,6 +69,7 @@ fun ReviewGroupScreen(
         onBack = onBack,
         onBookClick = onBookClick,
         onEdit = onEdit,
+        onIdentify = onIdentify,
         onApprove = viewModel::approve
     )
 }
@@ -79,6 +81,7 @@ private fun ReviewGroupContent(
     onBack: () -> Unit,
     onBookClick: (bookUri: String) -> Unit,
     onEdit: (fileIds: List<Long>) -> Unit,
+    onIdentify: (fileIds: List<Long>) -> Unit,
     onApprove: (List<PendingBook>) -> Unit
 ) {
     Scaffold(
@@ -86,9 +89,9 @@ private fun ReviewGroupContent(
         bottomBar = {
             if (group != null) {
                 GroupButtons(
-                    readyCount = group.ready.size,
-                    onEditAll = { onEdit(group.books.map { it.fileId }) },
-                    onApprove = { onApprove(group.ready) }
+                    approvableCount = group.approvable.size,
+                    onIdentify = { onIdentify(group.books.map { it.fileId }) },
+                    onApprove = { onApprove(group.approvable) }
                 )
             }
         },
@@ -96,6 +99,15 @@ private fun ReviewGroupContent(
     ) { innerPadding ->
         LazyColumn(Modifier.fillMaxSize().padding(innerPadding)) {
             if (group == null) return@LazyColumn
+            group.books.firstNotNullOfOrNull { it.secondTitle }?.let { secondTitle ->
+                item {
+                    Text(
+                        text = secondTitle,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             items(group.books, key = { it.fileId }) { book ->
                 BookRow(
                     book = book,
@@ -167,21 +179,21 @@ private fun BookRow(
 }
 
 @Composable
-private fun GroupButtons(readyCount: Int, onEditAll: () -> Unit, onApprove: () -> Unit) {
+private fun GroupButtons(approvableCount: Int, onIdentify: () -> Unit, onApprove: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        OutlinedButton(onClick = onEditAll, modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.review_complete))
+        OutlinedButton(onClick = onIdentify, modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.review_identify))
         }
         // Lo dudoso no se aprueba con el grupo: hay que corregirlo o confirmarlo.
         Button(
             onClick = onApprove,
             modifier = Modifier.weight(1f),
-            enabled = readyCount > 0
+            enabled = approvableCount > 0
         ) {
-            Text(stringResource(R.string.review_approve_some, readyCount))
+            Text(stringResource(R.string.review_approve_some, approvableCount))
         }
     }
 }
@@ -211,6 +223,7 @@ private fun ReviewGroupPreview() {
             onBack = {},
             onBookClick = {},
             onEdit = {},
+            onIdentify = {},
             onApprove = {}
         )
     }

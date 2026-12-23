@@ -38,17 +38,6 @@ class BookFormTest {
     }
 
     @Test
-    fun `los botones cambian el tomo de uno en uno`() {
-        val form = bookForm(listOf(book(volumeNumber = 1.0)), locale)
-
-        assertEquals("2", form.moveVolume(1, locale).volume)
-        assertEquals("0", form.moveVolume(-1, locale).volume)
-        assertEquals("0", form.moveVolume(-1, locale).moveVolume(-1, locale).volume)
-        assertEquals("5.5", form.copy(volume = "4.5").moveVolume(1, locale).volume)
-        assertEquals("1", form.copy(volume = "").moveVolume(1, locale).volume)
-    }
-
-    @Test
     fun `guarda los datos sin espacios de sobra`() {
         val form = BookForm(" Overlord ", SeriesKind.OTHER, author = "  ", volume = "2")
 

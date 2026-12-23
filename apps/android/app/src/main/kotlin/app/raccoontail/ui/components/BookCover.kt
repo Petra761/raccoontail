@@ -15,25 +15,27 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Las portadas se guardan grandes. A este tamaño basta la cuarta parte de cada lado. */
-private const val SHRINK_BY = 4
+private val SmallWidth = 48.dp
 
 /**
- * Portada pequeña de un libro. Mientras carga, o si no tiene, se ve un rectángulo. No se
+ * Portada de un libro, pequeña si no se dice otro ancho. Mientras carga, o si no tiene, se ve un rectángulo. No se
  * describe a TalkBack: el título siempre está al lado.
  */
 @Composable
-fun BookCover(path: String?, modifier: Modifier = Modifier) {
-    val image by produceState<ImageBitmap?>(initialValue = null, path) {
-        value = path?.let { loadCover(it) }
+fun BookCover(path: String?, modifier: Modifier = Modifier, width: Dp = SmallWidth) {
+    // Las portadas se guardan grandes. En pequeño basta la cuarta parte de cada lado.
+    val shrinkBy = if (width > SmallWidth) 2 else 4
+    val image by produceState<ImageBitmap?>(initialValue = null, path, shrinkBy) {
+        value = path?.let { loadCover(it, shrinkBy) }
     }
     Box(
         modifier
-            .size(width = 48.dp, height = 72.dp)
+            .size(width = width, height = width * 1.5f)
             .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
     ) {
@@ -48,7 +50,8 @@ fun BookCover(path: String?, modifier: Modifier = Modifier) {
     }
 }
 
-private suspend fun loadCover(path: String): ImageBitmap? = withContext(Dispatchers.IO) {
-    val options = BitmapFactory.Options().apply { inSampleSize = SHRINK_BY }
-    BitmapFactory.decodeFile(path, options)?.asImageBitmap()
-}
+private suspend fun loadCover(path: String, shrinkBy: Int): ImageBitmap? =
+    withContext(Dispatchers.IO) {
+        val options = BitmapFactory.Options().apply { inSampleSize = shrinkBy }
+        BitmapFactory.decodeFile(path, options)?.asImageBitmap()
+    }

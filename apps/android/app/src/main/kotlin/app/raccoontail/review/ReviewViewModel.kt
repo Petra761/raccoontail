@@ -2,6 +2,8 @@ package app.raccoontail.review
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.raccoontail.data.catalog.Identification
+import app.raccoontail.data.catalog.IdentifyRepository
 import app.raccoontail.data.review.Approval
 import app.raccoontail.data.review.ApprovalRepository
 import app.raccoontail.data.review.ReviewRepository
@@ -9,6 +11,7 @@ import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.importing.BookImporter
 import app.raccoontail.importing.ImportProgress
+import app.raccoontail.importing.LookupScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +27,10 @@ sealed interface ReviewMessage {
 
     data class Ignored(val fileId: Long) : ReviewMessage
 
+    data class SeriesIdentified(val identification: Identification) : ReviewMessage
+
+    data class SuggestionDismissed(val seriesId: Long) : ReviewMessage
+
     data object Replaced : ReviewMessage
 
     /** El archivo nuevo no se pudo abrir y todo quedó igual. */
@@ -38,13 +45,19 @@ sealed interface ReviewMessage {
 class ReviewViewModel @Inject constructor(
     private val review: ReviewRepository,
     private val approvals: ApprovalRepository,
-    importer: BookImporter
+    private val identify: IdentifyRepository,
+    importer: BookImporter,
+    lookups: LookupScheduler
 ) : ViewModel() {
     /** Es `null` mientras se leen de la base de datos. */
     val entries: StateFlow<List<ReviewEntry>?> =
         review.entries.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val importProgress: StateFlow<ImportProgress?> = importer.progress
+
+    /** Si ahora mismo se está preguntando a los catálogos. */
+    val isLookingUp: StateFlow<Boolean> =
+        lookups.isRunning.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _message = MutableStateFlow<ReviewMessage?>(null)
 
@@ -88,11 +101,50 @@ class ReviewViewModel @Inject constructor(
         }
     }
 
+    private var isIdentifying = false
+
+    /** Avisa con [onDone] de qué serie queda: puede ser otra, si se unieron. */
+    fun identifySeries(
+        seriesId: Long,
+        entryId: Long,
+        title: String,
+        onDone: (seriesId: Long) -> Unit = {}
+    ) {
+        // Con dos toques seguidos, "Deshacer" volvería a la mitad del cambio.
+        if (isIdentifying) return
+        isIdentifying = true
+        viewModelScope.launch {
+            try {
+                val identification = identify.identifySeries(seriesId, entryId, title)
+                if (identification != null) {
+                    _message.value = ReviewMessage.SeriesIdentified(identification)
+                }
+                onDone(identification?.seriesId ?: seriesId)
+            } finally {
+                isIdentifying = false
+            }
+        }
+    }
+
+    fun dismissSuggestion(seriesId: Long) {
+        viewModelScope.launch {
+            identify.dismissSuggestion(seriesId)
+            _message.value = ReviewMessage.SuggestionDismissed(seriesId)
+        }
+    }
+
     fun undo(message: ReviewMessage) {
         viewModelScope.launch {
             when (message) {
                 is ReviewMessage.Approved -> approvals.undo(message.approval)
+
                 is ReviewMessage.Ignored -> review.restore(message.fileId)
+
+                is ReviewMessage.SeriesIdentified -> identify.undo(message.identification)
+
+                is ReviewMessage.SuggestionDismissed ->
+                    identify.restoreSuggestion(message.seriesId)
+
                 ReviewMessage.Replaced, ReviewMessage.NotReplaced -> Unit
             }
         }

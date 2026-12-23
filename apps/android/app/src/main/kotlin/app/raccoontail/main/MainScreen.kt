@@ -45,6 +45,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.ui.components.AnimatedLogo
@@ -384,6 +385,9 @@ private fun ShelfRow(series: ShelfSeries, onClick: () -> Unit) {
         BookCover(series.volumes.firstNotNullOfOrNull { it.coverPath })
         Column(Modifier.weight(1f)) {
             Text(text = series.title, style = MaterialTheme.typography.bodyLarge)
+            series.secondTitle?.let {
+                Text(text = it, style = MaterialTheme.typography.bodyMedium)
+            }
             volumeSummary(series.volumes.map { it.number })?.let { volumes ->
                 Text(
                     text = volumes.replaceFirstChar { it.uppercase() },
@@ -439,6 +443,8 @@ private fun MainScreenPreview(@PreviewParameter(PreviewContents::class) content:
                         id = 1,
                         title = "Serie de ejemplo A",
                         otherTitles = emptyList(),
+                        kind = SeriesKind.LIGHT_NOVEL,
+                        secondTitle = "Example Series A",
                         volumes = List(3) { ShelfVolume(it.toLong(), it + 1.0, emptyList()) }
                     )
                 )

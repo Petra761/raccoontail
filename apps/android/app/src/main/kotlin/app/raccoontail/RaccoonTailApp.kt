@@ -16,12 +16,16 @@ import app.raccoontail.edit.EditBooksScreen
 import app.raccoontail.folders.FolderResultMessage
 import app.raccoontail.folders.FoldersScreen
 import app.raccoontail.folders.rememberFolderPicker
+import app.raccoontail.identify.IdentifyDetailsScreen
+import app.raccoontail.identify.IdentifySearchScreen
 import app.raccoontail.ignored.IgnoredFilesScreen
 import app.raccoontail.main.MainScreen
 import app.raccoontail.main.MainViewModel
 import app.raccoontail.main.rememberBookPicker
 import app.raccoontail.navigation.EditBooksRoute
 import app.raccoontail.navigation.FoldersRoute
+import app.raccoontail.navigation.IdentifyDetailsRoute
+import app.raccoontail.navigation.IdentifyRoute
 import app.raccoontail.navigation.IgnoredFilesRoute
 import app.raccoontail.navigation.MainRoute
 import app.raccoontail.navigation.ReaderRoute
@@ -31,9 +35,12 @@ import app.raccoontail.navigation.SearchRoute
 import app.raccoontail.navigation.SeriesRoute
 import app.raccoontail.navigation.SettingsRoute
 import app.raccoontail.navigation.close
+import app.raccoontail.navigation.closeCorrection
 import app.raccoontail.navigation.goBack
 import app.raccoontail.navigation.open
 import app.raccoontail.navigation.openInsteadOfCurrentBook
+import app.raccoontail.navigation.openOrReturnTo
+import app.raccoontail.navigation.replaceSeries
 import app.raccoontail.reader.ReaderScreen
 import app.raccoontail.review.ReviewGroupScreen
 import app.raccoontail.review.ReviewMessages
@@ -123,7 +130,11 @@ fun RaccoonTailApp(
                     SeriesScreen(
                         seriesId = route.seriesId,
                         onBack = { backStack.goBack() },
-                        onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) }
+                        onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) },
+                        onIdentify = {
+                            backStack.open(IdentifyRoute(seriesId = route.seriesId))
+                        },
+                        snackbar = snackbar
                     )
                 }
                 entry<ReaderRoute> { route ->
@@ -138,7 +149,11 @@ fun RaccoonTailApp(
                         snackbar = snackbar,
                         onBack = { backStack.goBack() },
                         onOpenGroup = { fileIds -> backStack.open(ReviewGroupRoute(fileIds)) },
-                        onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) }
+                        onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) },
+                        onIdentify = { fileIds -> backStack.open(IdentifyRoute(fileIds)) },
+                        onIdentifySeries = { seriesId ->
+                            backStack.open(IdentifyRoute(seriesId = seriesId))
+                        }
                     )
                 }
                 entry<ReviewGroupRoute> { route ->
@@ -149,13 +164,50 @@ fun RaccoonTailApp(
                         // Se cierra sola al aprobar todo: se quita ella y no la que esté encima.
                         onBack = { backStack.close(route) },
                         onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) },
-                        onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) }
+                        onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) },
+                        onIdentify = { fileIds -> backStack.open(IdentifyRoute(fileIds)) }
                     )
                 }
                 entry<EditBooksRoute> { route ->
                     EditBooksScreen(
                         fileIds = route.fileIds,
-                        onClose = { backStack.close(route) }
+                        onClose = { backStack.close(route) },
+                        onSaved = { backStack.closeCorrection() },
+                        onSearchInCatalog = {
+                            backStack.openOrReturnTo(IdentifyRoute(route.fileIds))
+                        }
+                    )
+                }
+                entry<IdentifyRoute> { route ->
+                    val editByHand = {
+                        backStack.openOrReturnTo(EditBooksRoute(route.fileIds))
+                    }
+                    IdentifySearchScreen(
+                        target = route,
+                        onClose = { backStack.close(route) },
+                        onWorkClick = { entryId ->
+                            backStack.open(IdentifyDetailsRoute(route, entryId))
+                        },
+                        onEditByHand = editByHand.takeIf { route.seriesId == null }
+                    )
+                }
+                entry<IdentifyDetailsRoute> { route ->
+                    IdentifyDetailsScreen(
+                        target = route.target,
+                        entryId = route.entryId,
+                        onBack = { backStack.close(route) },
+                        onFilesSaved = { backStack.closeCorrection() },
+                        onSaveSeries = { seriesId, title ->
+                            reviewViewModel.identifySeries(
+                                seriesId = seriesId,
+                                entryId = route.entryId,
+                                title = title,
+                                onDone = { newId ->
+                                    backStack.closeCorrection()
+                                    backStack.replaceSeries(seriesId, newId)
+                                }
+                            )
+                        }
                     )
                 }
                 entry<SettingsRoute> {

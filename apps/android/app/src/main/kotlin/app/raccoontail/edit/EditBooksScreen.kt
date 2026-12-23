@@ -15,8 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,8 +32,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -43,6 +41,7 @@ import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.FileName
+import app.raccoontail.ui.components.VolumeField
 import app.raccoontail.ui.currentLocale
 import app.raccoontail.ui.kindName
 import app.raccoontail.ui.theme.RaccoonTailTheme
@@ -67,6 +66,8 @@ private val BookFormSaver =
 fun EditBooksScreen(
     fileIds: List<Long>,
     onClose: () -> Unit,
+    onSaved: () -> Unit,
+    onSearchInCatalog: () -> Unit,
     viewModel: EditBooksViewModel =
         hiltViewModel<EditBooksViewModel, EditBooksViewModel.Factory> { it.create(fileIds) }
 ) {
@@ -78,7 +79,8 @@ fun EditBooksScreen(
     EditBooksContent(
         books = books.orEmpty(),
         onClose = onClose,
-        onSave = { form -> viewModel.save(form, onSaved = onClose) }
+        onSearchInCatalog = onSearchInCatalog,
+        onSave = { form -> viewModel.save(form, onSaved) }
     )
 }
 
@@ -86,6 +88,7 @@ fun EditBooksScreen(
 private fun EditBooksContent(
     books: List<PendingBook>,
     onClose: () -> Unit,
+    onSearchInCatalog: () -> Unit,
     onSave: (BookForm) -> Unit
 ) {
     Scaffold(
@@ -114,10 +117,19 @@ private fun EditBooksContent(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 EditedFiles(books)
+                OutlinedButton(onClick = onSearchInCatalog) {
+                    Icon(painterResource(R.drawable.ic_search), contentDescription = null)
+                    Text(
+                        text = stringResource(R.string.edit_search_catalog),
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
                 TitleField(form, onChange = { form = it })
                 KindField(form, onChange = { form = it })
                 AuthorField(form, onChange = { form = it })
-                if (books.size == 1) VolumeField(form, onChange = { form = it })
+                if (books.size == 1) {
+                    VolumeField(form.volume, onChange = { form = form.copy(volume = it) })
+                }
                 Text(
                     text = stringResource(R.string.edit_help),
                     style = MaterialTheme.typography.bodyMedium,
@@ -192,49 +204,6 @@ private fun AuthorField(form: BookForm, onChange: (BookForm) -> Unit) {
     )
 }
 
-/** Se corrige con dos toques o escribiéndolo, por los tomos intermedios como el 4.5. */
-@Composable
-private fun VolumeField(form: BookForm, onChange: (BookForm) -> Unit) {
-    val locale = currentLocale()
-    OutlinedTextField(
-        value = form.volume,
-        onValueChange = { onChange(form.copy(volume = it)) },
-        modifier = Modifier.fillMaxWidth(),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
-        label = { Text(stringResource(R.string.edit_volume)) },
-        leadingIcon = {
-            IconButton(onClick = { onChange(form.moveVolume(-1, locale)) }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_remove),
-                    contentDescription = stringResource(R.string.edit_volume_previous)
-                )
-            }
-        },
-        trailingIcon = {
-            IconButton(onClick = { onChange(form.moveVolume(1, locale)) }) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_add),
-                    contentDescription = stringResource(R.string.edit_volume_next)
-                )
-            }
-        },
-        supportingText = {
-            Text(
-                stringResource(
-                    if (form.volumeIsValid) {
-                        R.string.edit_volume_help
-                    } else {
-                        R.string.edit_volume_wrong
-                    }
-                )
-            )
-        },
-        isError = !form.volumeIsValid,
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-    )
-}
-
 @Preview(name = "Claro", locale = "es")
 @Preview(name = "Oscuro", locale = "es", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
@@ -253,6 +222,7 @@ private fun EditBooksPreview() {
                     )
                 ),
             onClose = {},
+            onSearchInCatalog = {},
             onSave = {}
         )
     }

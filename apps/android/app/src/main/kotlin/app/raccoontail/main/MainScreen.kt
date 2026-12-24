@@ -139,12 +139,12 @@ fun MainScreen(
 
                     is MainContent.Library -> {
                         content.folderWithoutAccess?.let { folderName ->
-                            item(key = "access") {
+                            item(key = "access", contentType = "notice") {
                                 NoAccessNotice(folderName, onClick = onFoldersClick)
                             }
                         }
                         content.reviewNotice?.let { notice ->
-                            item(key = "review") {
+                            item(key = "review", contentType = "notice") {
                                 ReviewNoticeCard(notice, onClick = onReviewClick)
                             }
                         }

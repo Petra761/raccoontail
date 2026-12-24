@@ -2,6 +2,7 @@ package app.raccoontail.ui
 
 import java.text.NumberFormat
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /** Un tomo tiene como mucho 4 cifras y puede ser intermedio, como el 4.5. */
 private val VolumeText = Regex("""\d{1,4}([.,]\d{1,2})?""")
@@ -9,9 +10,18 @@ private val VolumeText = Regex("""\d{1,4}([.,]\d{1,2})?""")
 /** Cuántos tomos seguidos hacen falta para escribir "1 a 3" en vez de nombrarlos. */
 private const val SHORTEST_RANGE = 3
 
+/** Crear uno es lento y el estante escribe un número por portada: se guarda uno por idioma. */
+private val volumeFormats = ConcurrentHashMap<Locale, NumberFormat>()
+
 /** Escribe el tomo como en cada idioma: "4", "4.5" o "4,5". */
-fun formatVolume(number: Double, locale: Locale): String =
-    NumberFormat.getInstance(locale).apply { isGroupingUsed = false }.format(number)
+fun formatVolume(number: Double, locale: Locale): String {
+    val format =
+        volumeFormats.getOrPut(locale) {
+            NumberFormat.getInstance(locale).apply { isGroupingUsed = false }
+        }
+    // Uno mismo no puede escribir dos números a la vez.
+    return synchronized(format) { format.format(number) }
+}
 
 /** Entiende el tomo que escribe el usuario, con punto o con coma. `null` si no es un número. */
 fun parseVolume(text: String): Double? =

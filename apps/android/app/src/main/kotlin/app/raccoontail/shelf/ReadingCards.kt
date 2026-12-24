@@ -73,7 +73,7 @@ fun ReadingCards(
         contentPadding = PaddingValues(horizontal = ScreenMargin),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        items(cards, key = { card -> card.series.id }) { card ->
+        items(cards, key = { it.series.id }, contentType = { "card" }) { card ->
             ReadingCard(card, minOf(CardWidth, availableWidth), showSpines, actions)
         }
     }

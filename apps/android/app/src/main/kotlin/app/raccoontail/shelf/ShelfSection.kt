@@ -68,22 +68,28 @@ fun LazyListScope.shelfSection(
             }
         }
     }
-    item(key = "title") { ShelfTitle(shelf.isEmpty, onViewClick, onFilterClick) }
+    item(key = "title", contentType = "title") {
+        ShelfTitle(shelf.isEmpty, onViewClick, onFilterClick)
+    }
     if (shelf.isEmpty) {
-        item(key = "empty") { ShelfMessage(stringResource(R.string.main_shelf_empty)) }
+        item(key = "empty", contentType = "empty") {
+            ShelfMessage(stringResource(R.string.main_shelf_empty))
+        }
         return
     }
     if (!shelf.filters.isEmpty) {
-        item(key = "filters") { ActiveFilters(shelf.filters, onFilters) }
+        item(key = "filters", contentType = "filters") { ActiveFilters(shelf.filters, onFilters) }
     }
     if (shelf.series.isEmpty()) {
-        item(key = "nothing") { NothingFound(onClear = { onFilters(ShelfFilters()) }) }
+        item(key = "nothing", contentType = "nothing") {
+            NothingFound(onClear = { onFilters(ShelfFilters()) })
+        }
     }
     when (shelf.settings.view) {
         ShelfView.BY_SERIES -> {
             shelfRows(parts.series, availableWidth, showSpines, actions)
             if (parts.standaloneRows.isNotEmpty()) {
-                item(key = "standalone") {
+                item(key = "standalone", contentType = "standalone") {
                     SectionTitle(
                         text = stringResource(R.string.shelf_standalone),
                         modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 8.dp)

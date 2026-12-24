@@ -231,7 +231,7 @@ class ReaderViewModelTest {
         viewModel.onPageChanged(page("cap1.xhtml", 0.0))
 
         repeat(4) {
-            viewModel.onPageChanged(page("cap1.xhtml", (it + 1) / 10.0))
+            viewModel.turnTo(page("cap1.xhtml", (it + 1) / 10.0))
             time += 40.seconds
         }
 
@@ -246,7 +246,7 @@ class ReaderViewModelTest {
         // Al abrir, el lector avisa de la página en la que se quedó.
         viewModel.onPageChanged(page("cap1.xhtml", 0.5))
         time += 40.seconds
-        viewModel.onPageChanged(page("cap1.xhtml", 0.6))
+        viewModel.turnTo(page("cap1.xhtml", 0.6))
         time += 10.seconds
         viewModel.onHidden()
 
@@ -257,13 +257,13 @@ class ReaderViewModelTest {
     fun `con la voz encendida el lector no cuenta tiempo`() = readerTest {
         val viewModel = openBook()
         viewModel.onPageChanged(page("cap1.xhtml", 0.1))
-        viewModel.onPageChanged(page("cap1.xhtml", 0.2))
+        viewModel.turnTo(page("cap1.xhtml", 0.2))
         time += 10.seconds
         viewModel.voiceReads(page("cap1.xhtml", 0.2))
         waitForActiveReading(10_000)
 
         time += 40.seconds
-        viewModel.onPageChanged(page("cap1.xhtml", 0.3))
+        viewModel.turnTo(page("cap1.xhtml", 0.3))
         viewModel.onHidden()
         yield()
 
@@ -276,10 +276,27 @@ class ReaderViewModelTest {
         val viewModel = openBook()
         viewModel.onPageChanged(page("cap2.xhtml", 0.5))
 
-        viewModel.onPageChanged(page("cap2.xhtml", 1.0))
+        viewModel.turnTo(page("cap2.xhtml", 1.0))
         viewModel.onEndShown(page("cap2.xhtml", 1.0))
 
         waitForStatus(volumeId, ReadingStatus.FINISHED)
+    }
+
+    @Test
+    fun `ajustar la pagina al abrir no cuenta como pasarla`() = readerTest {
+        val volumeId = addToShelf(ReadingStatus.READING)
+        // Con otro tamaño de letra o con el celular girado, la misma página empieza antes.
+        positions.savePosition(bookUri, page("cap2.xhtml", 0.9))
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap2.xhtml", 0.9))
+
+        viewModel.onPageChanged(page("cap2.xhtml", 0.8))
+        viewModel.onEndShown(page("cap2.xhtml", 0.8))
+        // Lo que se guarda después ya tuvo tiempo de cambiar el estado.
+        while (positions.position(bookUri) != page("cap2.xhtml", 0.8)) delay(10)
+        delay(100)
+
+        assertEquals(ReadingStatus.READING, database.seriesDao().volume(volumeId)?.readingStatus)
     }
 
     @Test
@@ -295,6 +312,12 @@ class ReaderViewModelTest {
         yield()
 
         assertEquals(ReadingStatus.READING, database.seriesDao().volume(volumeId)?.readingStatus)
+    }
+
+    /** El usuario pasa a [page] con un gesto. */
+    private fun ReaderViewModel.turnTo(page: Locator) {
+        onBrowsed()
+        onPageChanged(page)
     }
 
     /** Pone el libro en el estante. Devuelve su tomo. */

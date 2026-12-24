@@ -34,6 +34,8 @@ private val TintaLightColors =
         onSurfaceVariant = TintaOnSurfaceVariant,
         outline = TintaOutline,
         tertiary = Ochre,
+        // Fondo de las hojas que suben desde abajo.
+        surfaceContainerLow = TintaSurfaceContainer,
         surfaceContainerHigh = TintaSurfaceContainer,
         surfaceContainerHighest = TintaSecondaryContainer,
         inverseSurface = TintaInk,
@@ -60,6 +62,7 @@ private val TintaDarkColors =
         onSurfaceVariant = TintaDarkOnSurfaceVariant,
         outline = TintaDarkOutline,
         tertiary = DarkOchre,
+        surfaceContainerLow = TintaDarkSurfaceContainer,
         surfaceContainerHigh = TintaDarkSurfaceContainer,
         surfaceContainerHighest = TintaDarkInk,
         inverseSurface = Paper,

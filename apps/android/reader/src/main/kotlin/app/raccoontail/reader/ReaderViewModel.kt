@@ -151,11 +151,6 @@ internal class ReaderViewModel @AssistedInject constructor(
         // Con la voz encendida, la posición y el tiempo del libro son los suyos y los guarda
         // el servicio.
         if (state.voice != null) return
-        // Al abrir y al volver a la app, avisa otra vez de la página en la que se quedó.
-        if (state.locator?.isSamePage(locator) == false) {
-            timer.onTurned()
-            hasTurnedPages = true
-        }
         savePage(locator)
 
         if (state.returnTo != null) {
@@ -185,6 +180,7 @@ internal class ReaderViewModel @AssistedInject constructor(
             onBrowsed()
             return
         }
+        onMoved()
         pagesSinceJump = 0
         // Tras varios saltos seguidos se vuelve a donde se leía, no al salto anterior.
         if (state.returnTo == null) setReturnTo(state.locator)
@@ -221,9 +217,26 @@ internal class ReaderViewModel @AssistedInject constructor(
 
     fun onStopVoice() = voice.stop()
 
-    /** Se pasó página a mano: la voz sigue donde iba y las páginas dejan de seguirla. */
-    fun onBrowsed() = updateReading { state ->
-        if (state.voice == null) state else state.copy(followingVoice = false)
+    /**
+     * Se pasó página a mano; [onPageChanged] llega después. Si la voz está encendida, sigue
+     * donde iba y las páginas dejan de seguirla.
+     */
+    fun onBrowsed() {
+        val state = _uiState.value as? ReaderUiState.Reading ?: return
+        if (state.voice == null) {
+            onMoved()
+        } else {
+            _uiState.value = state.copy(followingVoice = false)
+        }
+    }
+
+    /**
+     * El usuario está leyendo. No basta con que cambie la página: también cambia sola al
+     * abrir el libro o girar el celular, cuando el texto se reparte de otra forma.
+     */
+    private fun onMoved() {
+        timer.onTurned()
+        hasTurnedPages = true
     }
 
     /** "Ir a la voz": las páginas vuelven a seguirla. */
@@ -294,9 +307,6 @@ internal class ReaderViewModel @AssistedInject constructor(
         voice.disconnect()
         (_uiState.value as? ReaderUiState.Reading)?.publication?.close()
     }
-
-    private fun Locator.isSamePage(other: Locator) =
-        href == other.href && locations.progression == other.locations.progression
 
     /** Crea el ViewModel de un libro: Hilt pone el resto de las piezas. */
     @AssistedFactory

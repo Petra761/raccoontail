@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
 import app.raccoontail.folders.FolderScans
-import app.raccoontail.main.keepReadPermission
 import app.raccoontail.reader.discardRestoredPages
 import app.raccoontail.ui.theme.RaccoonTailTheme
 import dagger.hilt.android.AndroidEntryPoint

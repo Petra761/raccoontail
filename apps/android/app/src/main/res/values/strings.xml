@@ -25,9 +25,6 @@
   <!-- Pantalla principal -->
   <string name="main_search">Buscar</string>
   <string name="main_settings">Ajustes</string>
-  <!-- Provisionales, hasta que exista la biblioteca -->
-  <string name="main_open_book">Abrir EPUB</string>
-  <string name="main_resume_book">Seguir leyendo: %1$s</string>
   <plurals name="main_review_notice">
     <item quantity="one">%d libro nuevo para revisar</item>
     <item quantity="other">%d libros nuevos para revisar</item>
@@ -37,8 +34,8 @@
     <item quantity="other">%d sugerencias para tus series</item>
   </plurals>
   <string name="main_continue_reading">Continúa leyendo</string>
-  <!-- %1$d es el número de tomo; %2$s, el progreso ya con formato ("60 %"). -->
-  <string name="main_volume_progress">Tomo %1$d · %2$s</string>
+  <!-- %1$s es el número de tomo ("4.5"); %2$s, el progreso ya con formato ("60 %"). -->
+  <string name="main_volume_progress">Tomo %1$s · %2$s</string>
   <string name="main_shelf">Tu estante</string>
   <string name="main_shelf_empty">Tus series aparecerán aquí cuando apruebes los libros nuevos.</string>
   <string name="main_no_access_notice">No se puede leer la carpeta «%1$s»</string>
@@ -56,6 +53,52 @@
   <string name="main_no_books_title_several">No encontramos EPUB en tus carpetas</string>
   <string name="main_no_books">Por ahora RaccoonTail abre EPUB. PDF y CBZ llegan después.</string>
   <string name="main_choose_other_folder">Elegir otra carpeta</string>
+
+  <!-- Estante -->
+  <string name="status_pending">Pendiente</string>
+  <string name="status_reading">Leyendo</string>
+  <string name="status_finished">Terminado</string>
+  <string name="shelf_next">Sigue</string>
+  <string name="shelf_not_started">Sin empezar</string>
+  <!-- "Tomo 2 de 8". %1$s es el número de tomo; %2$d, cuántos hay. -->
+  <string name="shelf_volume_of">Tomo %1$s de %2$d</string>
+  <plurals name="shelf_volumes">
+    <item quantity="one">%d tomo</item>
+    <item quantity="other">%d tomos</item>
+  </plurals>
+  <!-- Los tomos que no caben en la fila: "+4". -->
+  <string name="shelf_hidden">+%1$d</string>
+  <plurals name="shelf_hidden_volumes">
+    <item quantity="one">%d tomo más. Abrir la ficha</item>
+    <item quantity="other">%d tomos más. Abrir la ficha</item>
+  </plurals>
+  <plurals name="shelf_read_volumes">
+    <item quantity="one">%d tomo leído. Abrir la ficha</item>
+    <item quantity="other">%d tomos leídos. Abrir la ficha</item>
+  </plurals>
+  <string name="shelf_standalone">Libros sueltos</string>
+  <string name="shelf_view_and_order">Vista y orden</string>
+  <string name="shelf_view_title">Ver el estante</string>
+  <string name="shelf_view_by_series">Por serie</string>
+  <string name="shelf_view_grid">Cuadrícula</string>
+  <string name="shelf_view_covers">Portadas</string>
+  <string name="shelf_view_list">Lista</string>
+  <string name="shelf_show_spines">Lomos en los leídos</string>
+  <string name="shelf_order">Ordenar por</string>
+  <string name="shelf_order_activity">Última actividad</string>
+  <string name="shelf_order_title">Alfabético</string>
+  <string name="shelf_filter">Filtrar</string>
+  <string name="shelf_filters_title">Filtrar el estante</string>
+  <string name="shelf_nothing_found">Ninguna serie cumple estos filtros.</string>
+  <string name="filter_favorites">Solo favoritos</string>
+  <string name="filter_status">Estado</string>
+  <string name="filter_clear">Quitar filtros</string>
+  <string name="filter_remove">Quitar filtro</string>
+  <plurals name="filter_show">
+    <item quantity="one">Ver %d serie</item>
+    <item quantity="other">Ver %d series</item>
+  </plurals>
+  <string name="volume_options">Opciones del tomo</string>
 
   <!-- Pantallas todavía vacías -->
   <string name="search_title">Buscar</string>
@@ -188,6 +231,7 @@
   <!-- Ficha de serie -->
   <string name="series_options">Opciones de «%1$s»</string>
   <string name="series_identify">Identificar serie</string>
+  <string name="series_favorite">Favorito</string>
   <string name="series_missing_file">Archivo no encontrado</string>
 
   <!-- Archivos ignorados -->

@@ -12,6 +12,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.raccoontail.domain.VolumeToOpen
 import app.raccoontail.edit.EditBooksScreen
 import app.raccoontail.folders.FolderResultMessage
 import app.raccoontail.folders.FoldersScreen
@@ -21,7 +22,6 @@ import app.raccoontail.identify.IdentifySearchScreen
 import app.raccoontail.ignored.IgnoredFilesScreen
 import app.raccoontail.main.MainScreen
 import app.raccoontail.main.MainViewModel
-import app.raccoontail.main.rememberBookPicker
 import app.raccoontail.navigation.EditBooksRoute
 import app.raccoontail.navigation.FoldersRoute
 import app.raccoontail.navigation.IdentifyDetailsRoute
@@ -49,6 +49,8 @@ import app.raccoontail.review.ReviewViewModel
 import app.raccoontail.search.SearchScreen
 import app.raccoontail.series.SeriesScreen
 import app.raccoontail.settings.SettingsScreen
+import app.raccoontail.shelf.ShelfActions
+import app.raccoontail.shelf.ShelfOptions
 
 /**
  * Estructura de la app: una pantalla principal y las que se abren encima de
@@ -98,31 +100,46 @@ fun RaccoonTailApp(
         entryProvider =
             entryProvider {
                 entry<MainRoute> {
-                    // Entrada provisional al lector, hasta que exista la biblioteca.
-                    val lastBook by viewModel.lastBook.collectAsStateWithLifecycle()
-                    val pickBook =
-                        rememberBookPicker { bookUri -> backStack.open(ReaderRoute(bookUri)) }
-
                     val content by viewModel.content.collectAsStateWithLifecycle()
                     val shelf by viewModel.shelf.collectAsStateWithLifecycle()
                     val folderResult by viewModel.folderResult.collectAsStateWithLifecycle()
                     FolderResultMessage(folderResult, snackbar, viewModel::onFolderResultShown)
 
+                    val shelfActions =
+                        remember(backStack) {
+                            ShelfActions(
+                                onOpen = { series, volume ->
+                                    val opened = volume.toOpen()
+                                    backStack.open(
+                                        if (opened is VolumeToOpen.Open) {
+                                            ReaderRoute(opened.file.uri)
+                                        } else {
+                                            SeriesRoute(series.id)
+                                        }
+                                    )
+                                },
+                                onMenu = { series, _ -> backStack.open(SeriesRoute(series.id)) },
+                                onSeries = { seriesId -> backStack.open(SeriesRoute(seriesId)) }
+                            )
+                        }
+
                     MainScreen(
                         content = content,
-                        lastBookTitle = lastBook?.title,
+                        shelf = shelf,
+                        shelfActions = shelfActions,
+                        shelfOptions =
+                            ShelfOptions(
+                                onView = viewModel::setView,
+                                onOrder = viewModel::setOrder,
+                                onShowSpines = viewModel::setShowSpines,
+                                onFilters = viewModel::setFilters
+                            ),
                         snackbar = snackbar,
                         onChooseFolderClick = rememberFolderPicker(viewModel::onFolderPicked),
                         onFoldersClick = { backStack.open(FoldersRoute) },
-                        onOpenBookClick = pickBook,
-                        onLastBookClick = {
-                            lastBook?.let { book -> backStack.open(ReaderRoute(book.uri)) }
-                        },
                         onSearchClick = { backStack.open(SearchRoute) },
                         onSettingsClick = { backStack.open(SettingsRoute) },
-                        onReviewClick = { backStack.open(ReviewRoute) },
-                        onSeriesClick = { seriesId -> backStack.open(SeriesRoute(seriesId)) },
-                        shelf = shelf
+                        onReviewClick = { backStack.open(ReviewRoute) }
                     )
                 }
                 entry<SearchRoute> { SearchScreen(onBack = { backStack.goBack() }) }

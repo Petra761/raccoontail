@@ -58,15 +58,6 @@ sealed interface ReviewNotice {
     data class Suggestions(override val count: Int) : ReviewNotice
 }
 
-/** Una serie en curso, para su tarjeta de "Continúa leyendo". */
-data class ReadingSeries(
-    val seriesId: Long,
-    val title: String,
-    val volumeNumber: Int,
-    /** Parte leída del tomo, de 0 a 1. */
-    val progress: Float
-)
-
 /** Decide qué mostrar. [folders] es `null` mientras se leen de la base de datos. */
 fun mainContent(
     folders: List<WatchedFolder>?,

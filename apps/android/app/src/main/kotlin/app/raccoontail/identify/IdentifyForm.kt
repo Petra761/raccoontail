@@ -2,7 +2,6 @@ package app.raccoontail.identify
 
 import app.raccoontail.data.catalog.CoverChoice
 import app.raccoontail.domain.CatalogWork
-import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.titleKey
 import app.raccoontail.ui.formatVolume
 import app.raccoontail.ui.isValidVolume
@@ -14,7 +13,7 @@ import java.util.Locale
  *
  * @property titles los nombres entre los que se elige. Los más útiles van primero.
  * @property title el elegido.
- * @property volumes el tomo escrito para cada archivo. Vacío si no tiene.
+ * @property volumes el tomo escrito para cada libro. Vacío si no tiene.
  */
 data class IdentifyForm(
     val titles: List<String>,
@@ -26,11 +25,11 @@ data class IdentifyForm(
 
     val volumeNumbers: Map<Long, Double?> get() = volumes.mapValues { parseVolume(it.value) }
 
-    fun withVolume(fileId: Long, volume: String) = copy(volumes = volumes + (fileId to volume))
+    fun withVolume(bookId: Long, volume: String) = copy(volumes = volumes + (bookId to volume))
 }
 
 /**
- * El formulario para identificar [books] como [work]. Con una serie del estante, [books] está
+ * El formulario para identificar [books] como [work]. Con una serie entera, [books] está
  * vacía.
  *
  * @param currentTitle cómo se llama ahora: puede ser el nombre que el usuario conoce.
@@ -39,7 +38,7 @@ data class IdentifyForm(
 fun identifyForm(
     work: CatalogWork,
     currentTitle: String,
-    books: List<PendingBook>,
+    books: List<BookToIdentify>,
     locale: Locale,
     hasFileCover: Boolean = false,
     keepTitle: Boolean = false
@@ -58,7 +57,7 @@ fun identifyForm(
         title = titles.first { titleKey(it) == titleKey(title) },
         volumes =
             books.associate { book ->
-                book.fileId to book.volumeNumber?.let { formatVolume(it, locale) }.orEmpty()
+                book.id to book.volumeNumber?.let { formatVolume(it, locale) }.orEmpty()
             },
         cover = if (hasFileCover) CoverChoice.FILE else CoverChoice.CATALOG
     )

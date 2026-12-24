@@ -12,6 +12,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.raccoontail.data.catalog.Identification
 import app.raccoontail.edit.EditBooksScreen
 import app.raccoontail.folders.FolderResultMessage
 import app.raccoontail.folders.FoldersScreen
@@ -88,7 +89,11 @@ fun RaccoonTailApp(
     val snackbar = remember { SnackbarHostState() }
     ReviewMessages(reviewViewModel, snackbar)
     VolumeMessages(volumeActions, snackbar)
-    VolumeDialogs(volumeActions, onSeries = { id -> backStack.open(SeriesRoute(id)) })
+    VolumeDialogs(
+        viewModel = volumeActions,
+        onSeries = { id -> backStack.open(SeriesRoute(id)) },
+        onIdentify = { id -> backStack.open(IdentifyRoute(volumeId = id)) }
+    )
 
     val bookToOpen by volumeActions.bookToOpen.collectAsStateWithLifecycle()
     LaunchedEffect(bookToOpen) {
@@ -212,10 +217,14 @@ fun RaccoonTailApp(
                         onWorkClick = { entryId ->
                             backStack.open(IdentifyDetailsRoute(route, entryId))
                         },
-                        onEditByHand = editByHand.takeIf { route.seriesId == null }
+                        onEditByHand = editByHand.takeIf { route.fileIds.isNotEmpty() }
                     )
                 }
                 entry<IdentifyDetailsRoute> { route ->
+                    val onIdentified: (Identification?) -> Unit = { done ->
+                        backStack.closeCorrection()
+                        done?.goneSeriesId?.let { backStack.replaceSeries(it, done.seriesId) }
+                    }
                     IdentifyDetailsScreen(
                         target = route.target,
                         entryId = route.entryId,
@@ -223,13 +232,19 @@ fun RaccoonTailApp(
                         onFilesSaved = { backStack.closeCorrection() },
                         onSaveSeries = { seriesId, title ->
                             reviewViewModel.identifySeries(
-                                seriesId = seriesId,
-                                entryId = route.entryId,
-                                title = title,
-                                onDone = { newId ->
-                                    backStack.closeCorrection()
-                                    backStack.replaceSeries(seriesId, newId)
-                                }
+                                seriesId,
+                                route.entryId,
+                                title,
+                                onIdentified
+                            )
+                        },
+                        onSaveVolume = { volumeId, title, number ->
+                            reviewViewModel.identifyVolume(
+                                volumeId,
+                                route.entryId,
+                                title,
+                                number,
+                                onIdentified
                             )
                         }
                     )

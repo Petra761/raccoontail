@@ -135,7 +135,7 @@
   <string name="review_suggestion_for">Sugerencia para «%1$s», que ya está en tu estante</string>
   <string name="review_dismiss">Descartar</string>
   <string name="review_accept">Aceptar</string>
-  <string name="review_identified">Serie identificada</string>
+  <string name="review_identified">Identificado</string>
   <string name="review_dismissed">Sugerencia descartada</string>
   <string name="review_edit">Corregir %1$s</string>
   <plurals name="review_files">
@@ -222,6 +222,11 @@
   <string name="identify_cover_file">Del archivo</string>
   <string name="identify_cover_catalog">Del catálogo</string>
   <string name="identify_joins">Ya está en tu estante como «%1$s». Al guardar, las dos se unen.</string>
+  <string name="identify_volume_joins">Ya está en tu estante como «%1$s». Al guardar, este tomo pasa a esa serie.</string>
+  <plurals name="identify_same_volume">
+    <item quantity="one">Esa serie ya tiene el tomo %1$s. Al guardar, los archivos de los dos se juntan.</item>
+    <item quantity="other">Esa serie ya tiene los tomos %1$s. Al guardar, los archivos se juntan.</item>
+  </plurals>
   <!-- %1$s son los tomos: "1, 2". -->
   <plurals name="identify_owned_volume">
     <item quantity="one">Ya tienes el tomo %1$s. Al guardar podrás agregarlo o reemplazarlo en la revisión.</item>

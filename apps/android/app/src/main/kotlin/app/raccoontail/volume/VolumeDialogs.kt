@@ -55,11 +55,15 @@ private const val LARGEST_FONT_FOR_ROW = 1.3f
 
 /** Lo que haya que mostrar de un tomo, encima de cualquier pantalla. */
 @Composable
-fun VolumeDialogs(viewModel: VolumeActionsViewModel, onSeries: (seriesId: Long) -> Unit) {
+fun VolumeDialogs(
+    viewModel: VolumeActionsViewModel,
+    onSeries: (seriesId: Long) -> Unit,
+    onIdentify: (volumeId: Long) -> Unit
+) {
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
     when (val current = dialog) {
         null -> Unit
-        is VolumeDialog.Menu -> VolumeMenu(current, viewModel, onSeries)
+        is VolumeDialog.Menu -> VolumeMenu(current, viewModel, onSeries, onIdentify)
         is VolumeDialog.ChooseFile -> ChooseFileSheet(current, viewModel)
         is VolumeDialog.Missing -> MissingDialog(current.location, viewModel::closeDialog)
         is VolumeDialog.FileInfo -> FilesDialog(current.locations, viewModel::closeDialog)
@@ -71,7 +75,8 @@ fun VolumeDialogs(viewModel: VolumeActionsViewModel, onSeries: (seriesId: Long) 
 private fun VolumeMenu(
     menu: VolumeDialog.Menu,
     viewModel: VolumeActionsViewModel,
-    onSeries: (seriesId: Long) -> Unit
+    onSeries: (seriesId: Long) -> Unit,
+    onIdentify: (volumeId: Long) -> Unit
 ) {
     val (series, volume) = menu
     ShelfSheet(
@@ -108,6 +113,10 @@ private fun VolumeMenu(
             MenuRow(R.drawable.ic_translate, stringResource(R.string.volume_choose_file)) {
                 viewModel.chooseFile(volume)
             }
+        }
+        MenuRow(R.drawable.ic_search, stringResource(R.string.identify_title)) {
+            viewModel.closeDialog()
+            onIdentify(volume.id)
         }
         MenuRow(R.drawable.ic_info, stringResource(R.string.volume_file)) {
             viewModel.showFiles(volume)

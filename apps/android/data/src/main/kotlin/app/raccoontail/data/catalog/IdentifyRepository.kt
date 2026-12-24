@@ -12,9 +12,12 @@ import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.review.CoverFiles
 import app.raccoontail.data.review.fileTitles
 import app.raccoontail.data.series.toShelfSeries
+import app.raccoontail.domain.CatalogWork
+import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.TitleType
 import app.raccoontail.domain.advancedTo
 import app.raccoontail.domain.findWork
+import app.raccoontail.domain.findWorkOrTitle
 import app.raccoontail.domain.titleKey
 import javax.inject.Inject
 import kotlin.time.Clock
@@ -22,13 +25,17 @@ import kotlin.time.Clock
 /** Qué portada se queda un libro al identificarlo. */
 enum class CoverChoice { FILE, CATALOG }
 
-/** Cómo estaba una serie antes de identificarla, para poder deshacerlo. */
+/** Cómo estaba todo antes de identificar una serie o un tomo, para poder deshacerlo. */
 class Identification internal constructor(
     /** La serie que queda: si se unieron dos, la que ya tenía esa obra. */
     val seriesId: Long,
+    /** La serie que ya no está porque sus tomos pasaron a [seriesId]. */
+    val goneSeriesId: Long?,
     internal val before: List<SeriesCopy>,
     internal val itemsBefore: List<ReviewItemEntity>,
-    internal val newTitleIds: List<Long>
+    internal val newTitleIds: List<Long>,
+    /** La serie que se creó para un tomo que estaba en otra. */
+    internal val createdSeriesId: Long? = null
 )
 
 /** Una serie con todo lo que cuelga de ella. */
@@ -100,37 +107,93 @@ class IdentifyRepository @Inject constructor(
         database.withTransaction {
             val changed = copyOf(seriesId) ?: return@withTransaction null
             val saved = catalog.byId(entryId)?.toSavedWork() ?: return@withTransaction null
-            val sameWork =
-                series
-                    .shelf()
-                    .filter { it.series.id != seriesId }
-                    .map { it.toShelfSeries() }
-                    .findWork(entryId, saved.work)
-                    ?.let { copyOf(it.id) }
-            val target = sameWork ?: changed
-            val before = listOfNotNull(changed, sameWork)
-            val items =
-                before.flatMap { review.itemsOfSeries(it.series.id) } +
-                    pendingItemsOf(changed.series)
-
-            if (sameWork != null) merge(changed, into = sameWork)
-            series.update(
-                target.series.copy(
-                    kind = saved.work.kind,
-                    primaryTitle = title,
-                    catalogEntryId = entryId,
-                    isFavorite = before.any { it.series.isFavorite }
-                )
-            )
-            val newTitleIds = replaceTitles(target.series.id, before, saved, title)
-            if (saved.work.authors.isNotEmpty()) {
-                replaceAuthors(target.series.id, saved.work.authors)
-            }
-            replaceCatalogCovers(target.series.id, saved.coverPath)
-            items.forEach { review.update(it.identifiedAs(entryId)) }
-
-            Identification(target.series.id, before, items, newTitleIds)
+            val sameWork = shelfWithout(seriesId).findWork(entryId, saved.work)
+            identify(changed, saved, title, sameWork, pendingItemsOf(changed.series))
         }
+
+    /**
+     * Solo ese tomo es de la obra [entryId], con el número [number]. Pasa a la serie de esa obra
+     * o, si no está en el estante, estrena una que se llamará [title]. Los demás tomos de su
+     * serie no cambian. Devuelve cómo estaba todo, o `null` si el tomo ya no existe.
+     */
+    suspend fun identifyVolume(
+        volumeId: Long,
+        entryId: Long,
+        title: String,
+        number: Double?
+    ): Identification? = database.withTransaction {
+        val volume = series.volume(volumeId) ?: return@withTransaction null
+        val original = copyOf(volume.seriesId) ?: return@withTransaction null
+        val saved = catalog.byId(entryId)?.toSavedWork() ?: return@withTransaction null
+
+        // Primero se queda solo en una serie. Lo demás es identificar esa serie.
+        val isAlone = original.volumes.size == 1
+        val ownSeriesId = if (isAlone) original.series.id else createSeries(title, saved.work)
+        series.update(volume.copy(seriesId = ownSeriesId, number = number))
+
+        val sameWork = shelfWithout(ownSeriesId).findWorkOrTitle(entryId, saved.work, title)
+        val own = checkNotNull(copyOf(ownSeriesId))
+        val done = identify(own, saved, title, sameWork, pending = emptyList())
+
+        // Al deshacer cuenta la serie de la que salió, no la que se creó por el camino.
+        val alreadyCopied = setOf(ownSeriesId, original.series.id)
+        Identification(
+            seriesId = done.seriesId,
+            goneSeriesId = done.goneSeriesId.takeIf { isAlone },
+            before = listOf(original) + done.before.filter { it.series.id !in alreadyCopied },
+            itemsBefore = done.itemsBefore,
+            newTitleIds = done.newTitleIds,
+            createdSeriesId = ownSeriesId.takeIf { !isAlone }
+        )
+    }
+
+    /**
+     * [changed] es la obra [saved]. Si está en el estante como [sameWork], se unen. [pending] son
+     * los libros por aprobar que van con ella.
+     */
+    private suspend fun identify(
+        changed: SeriesCopy,
+        saved: SavedWork,
+        title: String,
+        sameWork: ShelfSeries?,
+        pending: List<ReviewItemEntity>
+    ): Identification {
+        val into = sameWork?.let { copyOf(it.id) }
+        val target = into ?: changed
+        val before = listOfNotNull(changed, into)
+        val items = before.flatMap { review.itemsOfSeries(it.series.id) } + pending
+
+        if (into != null) merge(changed, into)
+        series.update(
+            target.series.copy(
+                kind = saved.work.kind,
+                primaryTitle = title,
+                catalogEntryId = saved.id,
+                isFavorite = before.any { it.series.isFavorite }
+            )
+        )
+        val newTitleIds = replaceTitles(target.series.id, before, saved, title)
+        if (saved.work.authors.isNotEmpty()) {
+            replaceAuthors(target.series.id, saved.work.authors)
+        }
+        replaceCatalogCovers(target.series.id, saved.coverPath)
+        items.forEach { review.update(it.identifiedAs(saved.id)) }
+
+        return Identification(
+            seriesId = target.series.id,
+            goneSeriesId = if (into == null) null else changed.series.id,
+            before = before,
+            itemsBefore = items,
+            newTitleIds = newTitleIds
+        )
+    }
+
+    private suspend fun createSeries(title: String, work: CatalogWork): Long = series.insert(
+        SeriesEntity(kind = work.kind, primaryTitle = title, createdAt = clock.now())
+    )
+
+    private suspend fun shelfWithout(seriesId: Long): List<ShelfSeries> =
+        series.shelf().filter { it.series.id != seriesId }.map { it.toShelfSeries() }
 
     /** Deja las series como estaban. Lo que entró después en ellas se queda. */
     suspend fun undo(identification: Identification) = database.withTransaction {
@@ -144,6 +207,8 @@ class IdentifyRepository @Inject constructor(
             for ((fileId, volumeId) in copy.volumeByFile) files.updateVolume(fileId, volumeId)
         }
         identification.itemsBefore.forEach { review.update(it) }
+        // La que se creó para un tomo sobra, salvo que haya entrado otro.
+        series.deleteEmptySeries(listOfNotNull(identification.createdSeriesId))
     }
 
     /** No vuelve a sugerir nada para esa serie. */

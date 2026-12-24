@@ -7,9 +7,6 @@ import app.raccoontail.data.catalog.IdentifyRepository
 import app.raccoontail.data.catalog.SavedWork
 import app.raccoontail.data.review.ReviewRepository
 import app.raccoontail.data.series.SeriesRepository
-import app.raccoontail.domain.PendingBook
-import app.raccoontail.domain.ShelfSeries
-import app.raccoontail.domain.findWork
 import app.raccoontail.importing.CatalogSearch
 import app.raccoontail.navigation.IdentifyRoute
 import dagger.assisted.Assisted
@@ -26,30 +23,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /** Con una conexión lenta no se espera más: se sigue con lo que ya se sabe de la obra. */
 private val LONGEST_WAIT = 8.seconds
-
-/**
- * La obra elegida y lo que se identifica con ella.
- *
- * @property series la serie que se identifica, o `null` si son archivos.
- * @property fileCover la portada que trae el archivo, si es uno solo.
- */
-data class IdentifyDetails(
-    val saved: SavedWork,
-    val books: List<PendingBook>,
-    val series: ShelfSeries?,
-    val shelf: List<ShelfSeries>,
-    val fileCover: String?
-) {
-    val currentTitle: String get() = series?.title ?: books.first().title
-
-    /** Ya era esta obra: solo se cambia el nombre, el tomo o la portada. */
-    val isSameWork: Boolean
-        get() = (series?.catalogEntryId ?: books.firstOrNull()?.catalogEntryId) == saved.id
-
-    /** La otra serie del estante que ya es esta obra. Al guardar se unen. */
-    val seriesToJoin: ShelfSeries?
-        get() = series?.let { shelf.minus(it).findWork(saved.id, saved.work) }
-}
 
 @HiltViewModel(assistedFactory = IdentifyDetailsViewModel.Factory::class)
 class IdentifyDetailsViewModel @AssistedInject constructor(
@@ -77,16 +50,27 @@ class IdentifyDetailsViewModel @AssistedInject constructor(
         viewModelScope.launch {
             val saved =
                 withTimeoutOrNull(LONGEST_WAIT) { search.choose(entryId) } ?: catalog.byId(entryId)
-            val books = review.pending.first().filter { it.fileId in target.fileIds }
-            val allSeries = shelf.shelf.first()
-            val series = allSeries.find { it.id == target.seriesId }
-            if (saved == null || (books.isEmpty() && series == null)) {
-                _isGone.value = true
-                return@launch
-            }
-            val fileCover = books.singleOrNull()?.let { identify.fileCover(it.fileId) }
-            _details.value = IdentifyDetails(saved, books, series, allSeries, fileCover)
+            val found = saved?.let { findDetails(it) }
+            if (found == null) _isGone.value = true else _details.value = found
         }
+    }
+
+    /** Es `null` si lo que se iba a identificar ya no está. */
+    private suspend fun findDetails(saved: SavedWork): IdentifyDetails? {
+        val allSeries = shelf.shelf.first()
+        if (target.volumeId != null) {
+            val series = allSeries.find { one -> one.volumes.any { it.id == target.volumeId } }
+            val volume = series?.volumes?.find { it.id == target.volumeId } ?: return null
+            return volumeDetails(saved, series, volume, allSeries)
+        }
+        if (target.seriesId != null) {
+            val series = allSeries.find { it.id == target.seriesId } ?: return null
+            return seriesDetails(saved, series, allSeries)
+        }
+        val books = review.pending.first().filter { it.fileId in target.fileIds }
+        if (books.isEmpty()) return null
+        val fileCover = books.singleOrNull()?.let { identify.fileCover(it.fileId) }
+        return fileDetails(saved, books, allSeries, fileCover)
     }
 
     /** Guarda [form] en los archivos y avisa con [onSaved]. */

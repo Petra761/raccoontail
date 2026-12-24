@@ -35,12 +35,15 @@ data class ReviewGroupRoute(val fileIds: List<Long>) : NavKey
 data class EditBooksRoute(val fileIds: List<Long>) : NavKey
 
 /**
- * Buscar en el catálogo (V14). Lleva qué se identifica: archivos en revisión o una serie del
- * estante.
+ * Buscar en el catálogo (V14). Lleva qué se identifica: archivos en revisión, una serie del
+ * estante o uno solo de sus tomos.
  */
 @Serializable
-data class IdentifyRoute(val fileIds: List<Long> = emptyList(), val seriesId: Long? = null) :
-    NavKey
+data class IdentifyRoute(
+    val fileIds: List<Long> = emptyList(),
+    val seriesId: Long? = null,
+    val volumeId: Long? = null
+) : NavKey
 
 /** Nombre, tomo y portada (V15) de lo que se identifica, con la obra que se eligió. */
 @Serializable

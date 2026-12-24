@@ -48,9 +48,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
 import app.raccoontail.data.catalog.CoverChoice
 import app.raccoontail.domain.CatalogWork
-import app.raccoontail.domain.PendingBook
-import app.raccoontail.domain.SeriesByTitle
-import app.raccoontail.domain.SeriesKind
 import app.raccoontail.navigation.IdentifyRoute
 import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.BookCover
@@ -89,7 +86,7 @@ private val IdentifyFormSaver =
 
 /**
  * Nombre, tomo y portada (V15): lo que falta decidir después de elegir la obra. Con una serie
- * del estante solo se elige el nombre.
+ * entera solo se elige el nombre.
  */
 @Composable
 fun IdentifyDetailsScreen(
@@ -98,6 +95,7 @@ fun IdentifyDetailsScreen(
     onBack: () -> Unit,
     onFilesSaved: () -> Unit,
     onSaveSeries: (seriesId: Long, title: String) -> Unit,
+    onSaveVolume: (volumeId: Long, title: String, number: Double?) -> Unit,
     viewModel: IdentifyDetailsViewModel =
         hiltViewModel<IdentifyDetailsViewModel, IdentifyDetailsViewModel.Factory> {
             it.create(target, entryId)
@@ -111,11 +109,14 @@ fun IdentifyDetailsScreen(
         details = details,
         onBack = onBack,
         onSave = { form ->
-            val series = details?.series
-            if (series != null) {
-                onSaveSeries(series.id, form.title)
-            } else {
-                viewModel.saveFiles(form, onFilesSaved)
+            val (_, seriesId, volumeId) = target
+            when {
+                seriesId != null -> onSaveSeries(seriesId, form.title)
+
+                volumeId != null ->
+                    onSaveVolume(volumeId, form.title, form.volumeNumbers.values.single())
+
+                else -> viewModel.saveFiles(form, onFilesSaved)
             }
         }
     )
@@ -143,7 +144,7 @@ private fun IdentifyDetailsContent(
                     books = details.books,
                     locale = locale,
                     hasFileCover = details.fileCover != null,
-                    keepTitle = details.isSameWork
+                    keepTitle = details.keepTitle
                 )
             )
         }
@@ -240,22 +241,17 @@ private fun WorkSummary(work: CatalogWork) {
 /** Avisa antes de guardar si la serie o el tomo ya están en el estante. */
 @Composable
 private fun Notices(details: IdentifyDetails, form: IdentifyForm) {
+    val isVolume = details.volume != null
     details.seriesToJoin?.let {
-        Notice(stringResource(R.string.identify_joins, it.title))
+        val text = if (isVolume) R.string.identify_volume_joins else R.string.identify_joins
+        Notice(stringResource(text, it.title))
     }
-    val work = details.saved.work
-    val known =
-        SeriesByTitle(details.shelf).find(form.title, work.kind, details.saved.id, work.source)
-    val owned =
-        form.volumeNumbers.values
-            .filterNotNull()
-            .distinct()
-            .filter { number -> known?.volumes.orEmpty().any { it.number == number } }
+    val owned = details.ownedVolumes(form.title, form.volumeNumbers.values)
     if (owned.isNotEmpty()) {
         val locale = currentLocale()
         Notice(
             pluralStringResource(
-                R.plurals.identify_owned_volume,
+                if (isVolume) R.plurals.identify_same_volume else R.plurals.identify_owned_volume,
                 owned.size,
                 owned.joinToString { formatVolume(it, locale) }
             )
@@ -318,7 +314,7 @@ private fun TitleChoice(form: IdentifyForm, onChange: (IdentifyForm) -> Unit) {
 
 @Composable
 private fun VolumeFields(
-    books: List<PendingBook>,
+    books: List<BookToIdentify>,
     form: IdentifyForm,
     onChange: (IdentifyForm) -> Unit
 ) {
@@ -327,8 +323,8 @@ private fun VolumeFields(
             Column {
                 FileName(book.fileName)
                 VolumeField(
-                    volume = form.volumes[book.fileId].orEmpty(),
-                    onChange = { onChange(form.withVolume(book.fileId, it)) }
+                    volume = form.volumes[book.id].orEmpty(),
+                    onChange = { onChange(form.withVolume(book.id, it)) }
                 )
             }
         }
@@ -418,17 +414,11 @@ private fun IdentifyDetailsPreview() {
                             .copy(coverPath = ""),
                     books =
                         listOf(
-                            PendingBook(
-                                fileId = 1,
-                                uri = "",
-                                fileName = "m4k3ine001.epub",
-                                title = "makeine",
-                                volumeNumber = 1.0,
-                                kind = SeriesKind.LIGHT_NOVEL
-                            )
+                            BookToIdentify(1, "m4k3ine001.epub", volumeNumber = 1.0)
                         ),
-                    series = null,
                     shelf = emptyList(),
+                    currentTitle = "makeine",
+                    keepTitle = false,
                     fileCover = ""
                 ),
             onBack = {},

@@ -4,7 +4,6 @@ import app.raccoontail.data.catalog.CoverChoice
 import app.raccoontail.domain.CatalogSource
 import app.raccoontail.domain.CatalogTitle
 import app.raccoontail.domain.CatalogWork
-import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.TitleType
 import java.util.Locale
@@ -79,15 +78,9 @@ class IdentifyFormTest {
         )
     }
 
-    private fun form(title: String, vararg books: PendingBook) =
+    private fun form(title: String, vararg books: BookToIdentify) =
         identifyForm(work, title, books.toList(), locale)
 
-    private fun book(id: Long, volumeNumber: Double?) = PendingBook(
-        fileId = id,
-        uri = "$id",
-        fileName = "$id.epub",
-        title = "COTE",
-        volumeNumber = volumeNumber,
-        kind = SeriesKind.LIGHT_NOVEL
-    )
+    private fun book(id: Long, volumeNumber: Double?) =
+        BookToIdentify(id, fileName = "$id.epub", volumeNumber = volumeNumber)
 }

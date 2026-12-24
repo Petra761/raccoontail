@@ -212,6 +212,14 @@ fun List<ShelfSeries>.findWork(entryId: Long, work: CatalogWork): ShelfSeries? =
                 (series.otherTitles + series.title).any { titleKey(it) == titleKey(work.mainTitle) }
         }
 
+/** La serie en la que entraría un tomo de [work]: la de esa obra o la que ya se llama [title]. */
+fun List<ShelfSeries>.findWorkOrTitle(
+    entryId: Long,
+    work: CatalogWork,
+    title: String
+): ShelfSeries? = findWork(entryId, work)
+    ?: SeriesByTitle(this).find(title, work.kind, entryId, work.source)
+
 /** El archivo en el mismo idioma o, si no hay, el que se está leyendo. */
 private fun ShelfVolume.fileToCompare(language: String?): ShelfFile? =
     files.find { sameLanguage(it.language, language) }

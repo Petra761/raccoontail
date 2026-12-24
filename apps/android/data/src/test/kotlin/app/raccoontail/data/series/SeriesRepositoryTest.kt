@@ -81,39 +81,4 @@ class SeriesRepositoryTest {
         repository.setFavorite(seriesId, false)
         assertEquals(false, repository.shelf.first().single().isFavorite)
     }
-
-    @Test
-    fun `el estado avanza solo`() = runBlocking {
-        val volumeId = dao.insert(volumeRow(dao.insert(seriesRow()), 1.0))
-
-        repository.advanceStatus(volumeId, ReadingStatus.READING)
-
-        assertEquals(ReadingStatus.READING, savedVolume().status)
-    }
-
-    @Test
-    fun `un tomo terminado a mano sigue terminado al avanzar solo`() = runBlocking {
-        val volumeId = dao.insert(volumeRow(dao.insert(seriesRow()), 1.0))
-
-        repository.setStatus(volumeId, ReadingStatus.FINISHED)
-        repository.advanceStatus(volumeId, ReadingStatus.READING)
-
-        assertEquals(ReadingStatus.FINISHED, savedVolume().status)
-        assertEquals(true, dao.volume(volumeId)?.statusSetManually)
-    }
-
-    @Test
-    fun `un tomo puesto en pendiente a mano vuelve a avanzar solo`() = runBlocking {
-        val volumeId =
-            dao.insert(volumeRow(dao.insert(seriesRow()), 1.0, ReadingStatus.FINISHED))
-
-        repository.setStatus(volumeId, ReadingStatus.PENDING)
-        repository.advanceStatus(volumeId, ReadingStatus.READING)
-
-        assertEquals(ReadingStatus.READING, savedVolume().status)
-        assertEquals(false, dao.volume(volumeId)?.statusSetManually)
-    }
-
-    private suspend fun savedVolume(): ShelfVolume =
-        repository.shelf.first().single().volumes.single()
 }

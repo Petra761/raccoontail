@@ -6,6 +6,7 @@ import app.raccoontail.data.database.BookmarkEntity
 import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.database.ReadingProgressEntity
 import app.raccoontail.data.database.testDatabase
+import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.review.ApprovalRepository
 import app.raccoontail.data.review.CoverFiles
 import app.raccoontail.data.review.ReviewRepository
@@ -429,7 +430,9 @@ class IdentifyRepositoryTest {
         )
         approveAll()
         val repeated = shelf().single { it.id != original.id }
-        seriesRepository.setStatus(repeated.volumes.first().id, ReadingStatus.FINISHED)
+        ReadingStatusRepository(
+            database
+        ).setStatus(repeated.volumes.first().id, ReadingStatus.FINISHED)
         return TwoSeries(
             original.id,
             repeated.id,

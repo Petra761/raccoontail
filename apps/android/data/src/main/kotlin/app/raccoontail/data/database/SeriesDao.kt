@@ -173,6 +173,9 @@ interface SeriesDao {
     @Query("SELECT * FROM volume WHERE id = :volumeId")
     suspend fun volume(volumeId: Long): VolumeEntity?
 
+    @Query("SELECT * FROM volume WHERE series_id = :seriesId")
+    suspend fun volumesOf(seriesId: Long): List<VolumeEntity>
+
     @Query(
         """
         UPDATE volume SET reading_status = :status, status_set_manually = :manually

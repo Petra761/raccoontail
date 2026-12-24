@@ -37,6 +37,7 @@ import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
+import org.readium.r2.shared.publication.indexOfFirstWithHref
 import org.readium.r2.shared.util.AbsoluteUrl
 import org.readium.r2.shared.util.Url
 
@@ -90,6 +91,7 @@ internal fun EpubPages(
     controller: EpubPagesController,
     activity: FragmentActivity,
     onPageChanged: (Locator) -> Unit,
+    onEndShown: (page: Locator?) -> Unit,
     onPageTurned: () -> Unit,
     onCenterTap: () -> Unit,
     onLinkTap: (link: Link, footnote: String?) -> Unit,
@@ -100,6 +102,7 @@ internal fun EpubPages(
     val fragmentManager = activity.supportFragmentManager
     val containerId = remember { View.generateViewId() }
     val currentOnPageChanged by rememberUpdatedState(onPageChanged)
+    val currentOnEndShown by rememberUpdatedState(onEndShown)
     val currentOnPageTurned by rememberUpdatedState(onPageTurned)
     val currentOnCenterTap by rememberUpdatedState(onCenterTap)
     val currentOnLinkTap by rememberUpdatedState(onLinkTap)
@@ -116,7 +119,8 @@ internal fun EpubPages(
             EpubNavigatorFactory(publication).createFragmentFactory(
                 initialLocator = initialLocator,
                 listener =
-                    LinkListener(activity) { link, footnote -> currentOnLinkTap(link, footnote) }
+                    LinkListener(activity) { link, footnote -> currentOnLinkTap(link, footnote) },
+                paginationListener = EndListener(publication) { page -> currentOnEndShown(page) }
             )
         fragmentManager.commitNow(allowStateLoss = true) {
             replace(containerId, EpubNavigatorFragment::class.java, null, FRAGMENT_TAG)
@@ -198,6 +202,20 @@ private class PageTurnListener(
         if (event.type == DragEvent.Type.End && sideways) onPageTurned()
         // El propio lector de Readium mueve la página con el dedo.
         return false
+    }
+}
+
+/** Avisa cuando se ve la última página del libro, y con `null` cuando se ve otra. */
+@OptIn(ExperimentalReadiumApi::class)
+private class EndListener(
+    private val publication: Publication,
+    private val onEndShown: (page: Locator?) -> Unit
+) : EpubNavigatorFragment.PaginationListener {
+    // Las páginas se cuentan dentro de cada archivo interno del libro, desde 0.
+    override fun onPageChanged(pageIndex: Int, totalPages: Int, locator: Locator) {
+        val file = publication.readingOrder.indexOfFirstWithHref(locator.href)
+        val isEnd = file == publication.readingOrder.lastIndex && pageIndex >= totalPages - 1
+        onEndShown(if (isEnd) locator else null)
     }
 }
 

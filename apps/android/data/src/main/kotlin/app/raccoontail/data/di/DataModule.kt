@@ -16,6 +16,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import kotlin.time.Clock
+import kotlin.time.TimeSource
 
 /** Le dice a Hilt cómo crear lo que no puede crear solo. */
 @Module
@@ -44,6 +45,10 @@ internal object DataModule {
 
     @Provides
     fun clock(): Clock = Clock.System
+
+    /** Cronómetro: no se altera si cambia la hora del celular. */
+    @Provides
+    fun timeSource(): TimeSource = TimeSource.Monotonic
 }
 
 // Fuera del módulo porque solo puede existir un DataStore por archivo.

@@ -1,16 +1,13 @@
 package app.raccoontail.data.series
 
-import androidx.room.withTransaction
 import app.raccoontail.data.database.FilePresence
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.database.ShelfFileRow
 import app.raccoontail.data.database.ShelfSeriesRow
 import app.raccoontail.domain.CatalogTitle
-import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfFile
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
-import app.raccoontail.domain.advancedTo
 import app.raccoontail.domain.secondTitleFor
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
@@ -18,7 +15,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /** Las series y los tomos del estante. */
-class SeriesRepository @Inject constructor(private val database: RaccoonTailDatabase) {
+class SeriesRepository @Inject constructor(database: RaccoonTailDatabase) {
     private val dao = database.seriesDao()
 
     /** Se actualiza solo con cada cambio en la colección o en el progreso. */
@@ -27,20 +24,6 @@ class SeriesRepository @Inject constructor(private val database: RaccoonTailData
 
     suspend fun setFavorite(seriesId: Long, favorite: Boolean) =
         dao.updateFavorite(seriesId, favorite)
-
-    /** Estado que eligió el usuario. */
-    suspend fun setStatus(volumeId: Long, status: ReadingStatus) =
-        dao.updateStatus(volumeId, status, manually = true)
-
-    /** Estado que cambia la app al leer: solo avanza (ver [advancedTo]). */
-    suspend fun advanceStatus(volumeId: Long, status: ReadingStatus) {
-        // Transacción: nadie puede cambiar el estado entre leerlo y escribirlo.
-        database.withTransaction {
-            val current = dao.volume(volumeId)?.readingStatus ?: return@withTransaction
-            val advanced = current.advancedTo(status)
-            if (advanced != current) dao.updateStatus(volumeId, advanced, manually = false)
-        }
-    }
 }
 
 internal fun ShelfSeriesRow.toShelfSeries() = ShelfSeries(

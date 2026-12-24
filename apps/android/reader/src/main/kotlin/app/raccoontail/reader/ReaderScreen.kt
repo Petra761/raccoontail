@@ -48,6 +48,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.data.book.OpenBookError
 import kotlinx.coroutines.launch
@@ -60,6 +61,9 @@ fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
     val viewModel =
         hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(bookUri) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Al salir, cambiar de app o apagar la pantalla deja de contar el tiempo de lectura.
+    LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onHidden() } }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (val state = uiState) {
@@ -114,6 +118,7 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                     controller = pagesController,
                     activity = activity,
                     onPageChanged = viewModel::onPageChanged,
+                    onEndShown = viewModel::onEndShown,
                     onPageTurned = viewModel::onBrowsed,
                     onCenterTap = { controlsVisible = !controlsVisible },
                     onLinkTap = { link, footnote ->

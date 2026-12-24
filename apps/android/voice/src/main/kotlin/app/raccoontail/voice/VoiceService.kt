@@ -17,6 +17,7 @@ import app.raccoontail.data.book.BookFinder
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.toLocator
 import app.raccoontail.data.reading.ReadingPositionRepository
+import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.voice.VoiceContract
 import app.raccoontail.data.voice.VoiceSettingsRepository
 import app.raccoontail.data.voice.nextVoiceSpeed
@@ -27,6 +28,7 @@ import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -66,6 +68,10 @@ class VoiceService : MediaSessionService() {
     // Hilt las entrega al crear el servicio.
     @Inject lateinit var positions: ReadingPositionRepository
 
+    @Inject lateinit var statuses: ReadingStatusRepository
+
+    @Inject lateinit var timeSource: TimeSource
+
     @Inject lateinit var settings: VoiceSettingsRepository
 
     @Inject lateinit var bookFinder: BookFinder
@@ -73,7 +79,7 @@ class VoiceService : MediaSessionService() {
     @Inject lateinit var bookOpener: BookOpener
 
     private val scope = MainScope()
-    private lateinit var positionSaver: VoicePositionSaver
+    private lateinit var progressSaver: VoiceProgressSaver
     private lateinit var audioFocus: VoiceAudioFocus
     private lateinit var wakeLock: PowerManager.WakeLock
     private lateinit var player: VoicePlayer
@@ -87,7 +93,7 @@ class VoiceService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        positionSaver = VoicePositionSaver(positions)
+        progressSaver = VoiceProgressSaver(positions, statuses, timeSource)
         audioFocus =
             VoiceAudioFocus(
                 context = this,
@@ -125,6 +131,7 @@ class VoiceService : MediaSessionService() {
         readingJob =
             scope.launch {
                 previousJob?.cancel()
+                progressSaver.onPaused()
                 savePosition()
                 closeReader()
 
@@ -167,7 +174,10 @@ class VoiceService : MediaSessionService() {
             .onEach { sentence ->
                 player.playback = player.playback.copy(metadata = reader.metadataAt(sentence))
                 publish(bookUri, sentence)
-                if (player.playback.playing) wakeLock.acquire(WAKE_LIMIT.inWholeMilliseconds)
+                if (player.playback.playing) {
+                    progressSaver.onSentence()
+                    wakeLock.acquire(WAKE_LIMIT.inWholeMilliseconds)
+                }
             }.launchIn(this)
 
         reader.sentence
@@ -186,7 +196,7 @@ class VoiceService : MediaSessionService() {
 
         reader.ended
             .filter { it }
-            .onEach { stopReading() }
+            .onEach { stopReading(finished = true) }
             .launchIn(this)
         reader.failure
             .filterNotNull()
@@ -207,6 +217,7 @@ class VoiceService : MediaSessionService() {
         }
         wakeLock.acquire(WAKE_LIMIT.inWholeMilliseconds)
         player.playback = player.playback.copy(playing = true)
+        progressSaver.onSentence()
         reader.play()
     }
 
@@ -214,17 +225,24 @@ class VoiceService : MediaSessionService() {
         player.playback = player.playback.copy(playing = false)
         reader?.pause()
         if (wakeLock.isHeld) wakeLock.release()
+        progressSaver.onPaused()
         scope.launch { savePosition() }
     }
 
-    /** Apaga la voz. Con [failure], el lector explica por qué. */
-    private fun stopReading(failure: VoiceFailure? = null) {
+    /**
+     * Apaga la voz. Con [failure], el lector explica por qué. Con [finished], es que se leyó el
+     * libro hasta el final.
+     */
+    private fun stopReading(failure: VoiceFailure? = null, finished: Boolean = false) {
         val finishedJob = readingJob
         readingJob =
             scope.launch {
                 finishedJob?.cancel()
+                progressSaver.onPaused()
                 // Se guarda antes de avisar: al enterarse, el lector guarda su página.
                 savePosition()
+                val bookUri = player.playback.bookUri
+                if (finished && bookUri != null) progressSaver.finish(bookUri)
                 closeReader()
                 player.playback = VoicePlayback(speed = player.playback.speed)
                 session.setSessionExtras(
@@ -248,7 +266,7 @@ class VoiceService : MediaSessionService() {
         val sentence = reader?.currentSentence ?: return
         val bookUri = player.playback.bookUri ?: return
         withContext(NonCancellable) {
-            positionSaver.save(bookUri, sentence)
+            progressSaver.save(bookUri, sentence)
         }
     }
 

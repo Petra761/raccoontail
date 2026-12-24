@@ -68,6 +68,35 @@ class MigrationTest {
         database.close()
     }
 
+    @Test
+    fun `actualizar deja los libros en revision esperando la consulta`() = runBlocking {
+        helper.createDatabase(DATABASE_NAME, 3).use { old ->
+            for ((id, status) in listOf(1 to "READY", 2 to "APPROVED", 3 to "UNREADABLE")) {
+                old.execSQL(
+                    "INSERT INTO book_file (id, document_uri, relative_path, file_name, format, " +
+                        "size_bytes, last_modified_at, added_at) " +
+                        "VALUES ($id, 'content://$id', 'a.epub', 'a.epub', 'EPUB', 10, 1, 1)"
+                )
+                old.execSQL(
+                    "INSERT INTO review_item (file_id, status, proposal_source, " +
+                        "proposed_title, needs_check, created_at, updated_at) " +
+                        "VALUES ($id, '$status', 'FILE_ONLY', 'Overlord', 1, 1, 1)"
+                )
+            }
+        }
+
+        val database = openCurrentDatabase()
+
+        val items = listOf(1L, 2L, 3L).map { checkNotNull(database.reviewDao().byFile(it)) }
+        assertEquals(
+            listOf(ReviewStatus.PENDING_LOOKUP, ReviewStatus.APPROVED, ReviewStatus.UNREADABLE),
+            items.map { it.status }
+        )
+        assertEquals("Overlord", items.first().proposedTitle)
+        assertEquals(true, items.first().needsCheck)
+        database.close()
+    }
+
     /** Room aplica las migraciones al abrirla, igual que al actualizar la app. */
     private fun openCurrentDatabase(): RaccoonTailDatabase = Room
         .databaseBuilder(

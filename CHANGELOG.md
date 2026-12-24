@@ -15,6 +15,10 @@ Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Chan
 - Pantallas de Ajustes y Carpetas.
 - Importación: cada EPUB nuevo se reconoce por sus datos internos, su nombre y su carpeta, y se propone con su serie, tomo, autor, idioma y portada.
 - Revisión de libros nuevos: aprobar uno, una serie o todos los listos, con "Deshacer"; completar datos a mano; agregar o reemplazar un tomo que ya está, conservando el avance; ignorar copias y archivos que no se abren.
+- Catálogos en línea: la app busca cada libro nuevo en AniList, MangaUpdates u Open Library y propone su serie y su portada. Si hay varias posibles, se elige.
+- "Identificar libro" e "Identificar serie": corregir a mano qué obra es, con qué nombre se ve, el tomo y la portada.
+- Cada serie muestra dos nombres, para reconocerla por el romanizado o por el inglés.
+- Sin internet la app funciona igual; las consultas pendientes salen solas al volver la conexión. Lo ya aprobado no cambia: llega como sugerencia.
 - RaccoonTail aparece en "Abrir con" al tocar un `.epub` en otra app.
 - Archivos ignorados en Ajustes, con "Recuperar".
 - El estante muestra las series aprobadas, y la ficha de cada una, sus tomos en orden. Es una versión provisional.
@@ -23,6 +27,7 @@ Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Chan
 
 - La posición de lectura se guarda en la base de datos. La que ya estaba guardada se conserva al actualizar.
 - La pantalla principal ya no tiene series de ejemplo: guía para elegir la primera carpeta, muestra el avance de la primera revisión y avisa de los libros nuevos o de una carpeta sin acceso.
+- La app pide permiso de internet, solo para los catálogos. El lector corta las conexiones web que intente abrir el código de un libro.
 - "Seguir leyendo" ofrece el libro leído más recientemente, también si fue en voz alta.
 
 ## 0.1.0 - 22-12-2026

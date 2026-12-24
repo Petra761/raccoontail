@@ -34,6 +34,18 @@ data class ReviewGroupRoute(val fileIds: List<Long>) : NavKey
 @Serializable
 data class EditBooksRoute(val fileIds: List<Long>) : NavKey
 
+/**
+ * Buscar en el catálogo (V14). Lleva qué se identifica: archivos en revisión o una serie del
+ * estante.
+ */
+@Serializable
+data class IdentifyRoute(val fileIds: List<Long> = emptyList(), val seriesId: Long? = null) :
+    NavKey
+
+/** Nombre, tomo y portada (V15) de lo que se identifica, con la obra que se eligió. */
+@Serializable
+data class IdentifyDetailsRoute(val target: IdentifyRoute, val entryId: Long) : NavKey
+
 /** Lector (V21). Lleva la dirección del archivo que dio Android al elegirlo. */
 @Serializable
 data class ReaderRoute(val bookUri: String) : NavKey

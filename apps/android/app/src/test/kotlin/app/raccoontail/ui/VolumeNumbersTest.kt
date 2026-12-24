@@ -42,4 +42,13 @@ class VolumeNumbersTest {
             assertNull(text, parseVolume(text))
         }
     }
+
+    @Test
+    fun `los botones cambian el tomo de uno en uno`() {
+        assertEquals("2", moveVolume("1", 1, mexico))
+        assertEquals("0", moveVolume("1", -1, mexico))
+        assertEquals("0", moveVolume("0", -1, mexico))
+        assertEquals("5.5", moveVolume("4.5", 1, mexico))
+        assertEquals("1", moveVolume("", 1, mexico))
+    }
 }

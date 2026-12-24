@@ -7,6 +7,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
+import app.raccoontail.domain.TitleType
 import kotlin.time.Instant
 
 /** Una obra en un formato. Al borrarla se borran sus tomos y sus títulos. */

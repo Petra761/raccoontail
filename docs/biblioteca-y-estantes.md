@@ -42,7 +42,7 @@ Todo lo demás depende de esto. Si la app se equivoca de obra o de tomo, el "sig
 
 1. El estante muestra **solo los libros que el usuario tiene**. No se muestran huecos de tomos que faltan. La consulta en internet sirve para reconocer y nombrar lo importado, no para llenar el estante.
 2. La app **no toca los archivos del usuario**: no los renombra, no los mueve y no escribe dentro de ellos. Los datos correctos se guardan aparte.
-3. El título principal es el **japonés romanizado** (por ejemplo, _Make Heroine ga Oosugiru!_). Un ajuste general permite mostrar el **título en español cuando exista**.
+3. El título principal es el **japonés romanizado** (por ejemplo, _Make Heroine ga Oosugiru!_). Un ajuste general permite mostrar el **título en español cuando exista**. Precisado por el usuario el 22-12-2026: lo que importa es **reconocer la serie**, y muchas se conocen por su nombre en inglés (_Classroom of the Elite_). Por eso se ven dos nombres, el romanizado y otro, y en cada serie se puede elegir cuál va primero. El título en español deja de ser prioritario.
 4. Al importar, el usuario **revisa antes de que nada entre al estante**. La app propone y el usuario aprueba o corrige.
 5. Existe una opción **"Identificar libro"** para buscar a mano en el catálogo y elegir obra, formato y tomo, sin depender de los datos que traiga el archivo. Sirve al importar y para corregir después.
 6. La light novel y el manga de una misma obra son **series separadas**, enlazadas entre sí.
@@ -93,12 +93,12 @@ Con esas pistas la app busca en el catálogo y propone una obra, un tomo y una p
 
 ### De dónde consulta los títulos
 
-Propuesta, pendiente de verificar:
+Construido y comprobado el 22-12-2026. Los límites y condiciones de cada catálogo están en el [Diseño de los catálogos en línea](./superpowers/specs/2026-12-22-catalogos-en-linea-design.md).
 
-| Tipo de libro        | Fuentes gratuitas candidatas | Qué aportan                                                                       |
-| -------------------- | ---------------------------- | --------------------------------------------------------------------------------- |
-| Light novels y manga | AniList, MangaUpdates        | Título romanizado, japonés, inglés y otros nombres conocidos (a veces en español) |
-| Otros libros         | Open Library                 | Título, autor, portada e ISBN                                                     |
+| Tipo de libro        | Fuentes gratuitas     | Qué aportan                                                                       |
+| -------------------- | --------------------- | --------------------------------------------------------------------------------- |
+| Light novels y manga | AniList, MangaUpdates | Título romanizado, japonés, inglés y otros nombres conocidos (a veces en español) |
+| Otros libros         | Open Library          | Título, autor, portada e ISBN                                                     |
 
 ### Casos de coincidencia
 
@@ -255,7 +255,8 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 
 ## Pendientes y datos sin verificar
 
-- Falta comprobar qué tan bien cubren AniList, MangaUpdates y Open Library los títulos en español, y sus condiciones de uso gratuito.
+- Ningún catálogo marca cuáles de sus títulos están en español: llegan mezclados con los demás nombres. Falta decidir cómo reconocerlos si se retoma el ajuste de título en español.
+- MangaUpdates tampoco dice el idioma de sus otros nombres, así que el segundo nombre de una serie puede salir en un idioma que el usuario no lee. Se puede cambiar cuál va primero.
 - Falta decidir qué título en español se muestra cuando solo existe el de una traducción de fans.
 - Datos internos, probados el 22-12-2026 con cinco EPUB reales de dos obras y dos grupos de traducción: los cinco traían título, autor, serie, tomo, idioma y portada, y quedaron en sus dos series en el orden correcto. Son pocos y de grupos cuidadosos: falta ver otros.
 - Nombres de archivo de esos cinco: el tomo se deduce en todos, pero en dos no es el de la serie interna. El título cambia de un archivo a otro ("Makeine", "Makiene", "¡Demasiadas Heroína Perdedoras!"), así que solo con los nombres no quedarían agrupados. La carpeta tampoco es segura: dos libros estaban en la de otra serie.

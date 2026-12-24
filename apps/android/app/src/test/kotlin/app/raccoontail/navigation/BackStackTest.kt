@@ -34,4 +34,43 @@ class BackStackTest {
 
         assertEquals(listOf(MainRoute, ReviewRoute, ReaderRoute("a")), backStack)
     }
+
+    @Test
+    fun `ir y volver entre buscar y completar a mano no apila pantallas`() {
+        val search = IdentifyRoute(fileIds = listOf(1))
+        val edit = EditBooksRoute(listOf(1))
+        val backStack = mutableListOf<NavKey>(MainRoute, ReviewRoute, search)
+
+        backStack.openOrReturnTo(edit)
+        assertEquals(listOf(MainRoute, ReviewRoute, search, edit), backStack)
+
+        backStack.openOrReturnTo(search)
+        assertEquals(listOf(MainRoute, ReviewRoute, search), backStack)
+    }
+
+    @Test
+    fun `al guardar se cierran todas las pantallas de corregir`() {
+        val search = IdentifyRoute(fileIds = listOf(1))
+        val backStack =
+            mutableListOf(
+                MainRoute,
+                ReviewRoute,
+                EditBooksRoute(listOf(1)),
+                search,
+                IdentifyDetailsRoute(search, entryId = 5)
+            )
+
+        backStack.closeCorrection()
+
+        assertEquals(listOf(MainRoute, ReviewRoute), backStack)
+    }
+
+    @Test
+    fun `si la serie se une a otra se queda abierta la que queda`() {
+        val backStack = mutableListOf<NavKey>(MainRoute, SeriesRoute(1))
+
+        backStack.replaceSeries(oldId = 1, newId = 2)
+
+        assertEquals(listOf(MainRoute, SeriesRoute(2)), backStack)
+    }
 }

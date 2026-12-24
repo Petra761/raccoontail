@@ -33,6 +33,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
+import app.raccoontail.domain.LookupState
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.SeriesKind
@@ -48,10 +49,14 @@ import app.raccoontail.ui.theme.RaccoonTailTheme
 private class ReviewActions(
     val onOpenGroup: (fileIds: List<Long>) -> Unit = {},
     val onEdit: (fileIds: List<Long>) -> Unit = {},
+    val onIdentify: (fileIds: List<Long>) -> Unit = {},
     val onApprove: (List<PendingBook>) -> Unit = {},
     val onAdd: (ReviewEntry.SameVolume) -> Unit = {},
     val onReplace: (ReviewEntry.SameVolume) -> Unit = {},
-    val onIgnore: (PendingBook) -> Unit = {}
+    val onIgnore: (PendingBook) -> Unit = {},
+    val onAccept: (ReviewEntry.Suggestion) -> Unit = {},
+    val onChoose: (ReviewEntry.Suggestion) -> Unit = {},
+    val onDismiss: (ReviewEntry.Suggestion) -> Unit = {}
 )
 
 /** Revisión (V11): lo que la app propone para cada libro nuevo, agrupado por serie. */
@@ -61,27 +66,41 @@ fun ReviewScreen(
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     onOpenGroup: (fileIds: List<Long>) -> Unit,
-    onEdit: (fileIds: List<Long>) -> Unit
+    onEdit: (fileIds: List<Long>) -> Unit,
+    onIdentify: (fileIds: List<Long>) -> Unit,
+    onIdentifySeries: (seriesId: Long) -> Unit
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val progress by viewModel.importProgress.collectAsStateWithLifecycle()
     val replacing by viewModel.replacing.collectAsStateWithLifecycle()
+    val isLookingUp by viewModel.isLookingUp.collectAsStateWithLifecycle()
     var toReplace by remember { mutableStateOf<ReviewEntry.SameVolume?>(null) }
 
     ReviewContent(
         entries = entries,
         progress = progress,
         replacing = replacing,
+        isLookingUp = isLookingUp,
         snackbar = snackbar,
         onBack = onBack,
         actions =
             ReviewActions(
                 onOpenGroup = onOpenGroup,
                 onEdit = onEdit,
+                onIdentify = onIdentify,
                 onApprove = viewModel::approve,
                 onAdd = viewModel::addToVolume,
                 onReplace = { toReplace = it },
-                onIgnore = viewModel::ignore
+                onIgnore = viewModel::ignore,
+                onAccept = { suggestion ->
+                    val entryId = suggestion.entryId
+                    val title = suggestion.workTitle
+                    if (entryId != null && title != null) {
+                        viewModel.identifySeries(suggestion.seriesId, entryId, title)
+                    }
+                },
+                onChoose = { onIdentifySeries(it.seriesId) },
+                onDismiss = { viewModel.dismissSuggestion(it.seriesId) }
             )
     )
 
@@ -102,6 +121,7 @@ private fun ReviewContent(
     entries: List<ReviewEntry>?,
     progress: ImportProgress?,
     replacing: Boolean,
+    isLookingUp: Boolean,
     snackbar: SnackbarHostState,
     onBack: () -> Unit,
     actions: ReviewActions
@@ -144,8 +164,17 @@ private fun ReviewContent(
                         GroupCard(
                             group = entry,
                             onOpen = { actions.onOpenGroup(entry.books.map { it.fileId }) },
-                            onEdit = { actions.onEdit(entry.books.map { it.fileId }) },
-                            onApprove = { actions.onApprove(entry.ready) }
+                            isLookingUp = isLookingUp,
+                            onIdentify = { actions.onIdentify(entry.books.map { it.fileId }) },
+                            onApprove = { actions.onApprove(entry.approvable) }
+                        )
+
+                    is ReviewEntry.Suggestion ->
+                        SuggestionCard(
+                            entry = entry,
+                            onDismiss = { actions.onDismiss(entry) },
+                            onAccept = { actions.onAccept(entry) },
+                            onChoose = { actions.onChoose(entry) }
                         )
 
                     is ReviewEntry.SameVolume ->
@@ -174,6 +203,7 @@ private val ReviewEntry.key: String
         when (this) {
             is ReviewEntry.SeriesGroup -> "group-${books.first().fileId}"
             is ReviewEntry.SameVolume -> "file-${book.fileId}"
+            is ReviewEntry.Suggestion -> "series-$seriesId"
             is ReviewEntry.ExactCopy -> "file-${book.fileId}"
             is ReviewEntry.Unreadable -> "file-${book.fileId}"
         }
@@ -219,6 +249,17 @@ private class PreviewEntries : PreviewParameterProvider<List<ReviewEntry>> {
                     volumeId = 1,
                     current = ShelfFile(9, "", "mh04_es.epub", "es", false, 0.6, null, 3)
                 ),
+                ReviewEntry.SeriesGroup(
+                    title = "otaku_ln_v3",
+                    seriesId = null,
+                    books = listOf(book(10, 3.0).copy(title = "otaku_ln_v3", optionCount = 3))
+                ),
+                ReviewEntry.SeriesGroup(
+                    title = "x91k",
+                    seriesId = null,
+                    books = listOf(book(11, 1.0).copy(lookup = LookupState.WAITING))
+                ),
+                ReviewEntry.Suggestion(1, "Losing Heroines", "Make Heroine ga Oosugiru!", 1),
                 ReviewEntry.ExactCopy(book(6, 1.0), originalName = "m4k3ine001.epub"),
                 ReviewEntry.Unreadable(book(7, null), UnreadableReason.DRM),
                 ReviewEntry.Unreadable(book(8, null), UnreadableReason.DAMAGED)
@@ -238,11 +279,11 @@ private class PreviewEntries : PreviewParameterProvider<List<ReviewEntry>> {
     )
 }
 
-@Preview(name = "Claro", locale = "es", heightDp = 1100)
+@Preview(name = "Claro", locale = "es", heightDp = 1700)
 @Preview(
     name = "Oscuro",
     locale = "es",
-    heightDp = 1100,
+    heightDp = 1700,
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
@@ -252,6 +293,7 @@ private fun ReviewPreview(@PreviewParameter(PreviewEntries::class) entries: List
             entries = entries,
             progress = null,
             replacing = false,
+            isLookingUp = false,
             snackbar = remember { SnackbarHostState() },
             onBack = {},
             actions = ReviewActions()

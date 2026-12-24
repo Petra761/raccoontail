@@ -1,10 +1,18 @@
 package app.raccoontail.importing
 
 import android.net.Uri
+import androidx.work.NetworkType
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.testing.WorkManagerTestInitHelper
 import app.raccoontail.data.book.BookDetailsReader
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.volumeDetails
 import app.raccoontail.data.book.writeTestEpub
+import app.raccoontail.data.catalog.COTE_SECOND_YEAR
+import app.raccoontail.data.catalog.CatalogRepository
+import app.raccoontail.data.catalog.LookupRepository
+import app.raccoontail.data.catalog.MAKEINE
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.folders.FolderFilesRepository
 import app.raccoontail.data.folders.FoundFile
@@ -12,6 +20,7 @@ import app.raccoontail.data.folders.WatchedFolderRepository
 import app.raccoontail.data.review.CoverFiles
 import app.raccoontail.data.review.ImportRepository
 import app.raccoontail.data.review.ReviewRepository
+import app.raccoontail.domain.CatalogSource
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.UnreadableReason
 import java.io.File
@@ -22,6 +31,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -41,11 +51,15 @@ class BookImporterTest {
     private val importer =
         BookImporter(
             ImportRepository(database, CoverFiles(context), Clock.System),
-            BookDetailsReader(BookOpener(context))
+            BookDetailsReader(BookOpener(context)),
+            LookupScheduler(context)
         )
     private val folderId = runBlocking {
         WatchedFolderRepository(database, Clock.System).add("content://arbol", "Libros")
     }
+
+    @Before
+    fun startWorkManager() = WorkManagerTestInitHelper.initializeTestWorkManager(context)
 
     @After
     fun closeDatabase() = database.close()
@@ -70,9 +84,50 @@ class BookImporterTest {
         )
         assertEquals(
             listOf(listOf(4.0, 4.5), listOf(1.0, 2.0, 5.0)),
-            groups.map { group -> group.ready.map { it.volumeNumber } }
+            groups.map { group -> group.approvable.map { it.volumeNumber } }
         )
         assertNull(importer.progress.value)
+    }
+
+    /** Lo que contestó AniList de verdad: a una la encuentra y de la otra solo se acerca. */
+    @Test
+    fun `los EPUB reales quedan identificados`() = runBlocking {
+        epub(
+            "Makiene-V02-Vlady",
+            "Make Heroine - Volumen 02",
+            "Too Many Losing Heroines! [NL]",
+            "2"
+        )
+        epub("[CoA]Youzitsu Vol 15", "COTE 2nd Year [LN] - Vol 04", "COTE 2nd Year [LN]", "4")
+        importer.run()
+        val catalog = CatalogRepository(database, CoverFiles(context), Clock.System)
+        val answers =
+            FakeCatalog(CatalogSource.ANILIST) { text ->
+                if ("COTE" in text) listOf(COTE_SECOND_YEAR) else listOf(MAKEINE)
+            }
+
+        CatalogLookup(
+            LookupRepository(database, catalog, Clock.System),
+            listOf(answers),
+            CoverDownloads(FakeCovers(ByteArray(0)).client, catalog)
+        ).run()
+
+        val (cote, makeine) = review.entries.first().map { it as ReviewEntry.SeriesGroup }
+        assertEquals(1, cote.books.single().optionCount)
+        assertEquals("Make Heroine ga Oosugiru!", makeine.title)
+        assertEquals("Too Many Losing Heroines!", makeine.ready.single().secondTitle)
+    }
+
+    @Test
+    fun `al importar se pide la consulta para cuando haya internet`() = runBlocking {
+        epub("a", "Overlord Vol 1", "Overlord", "1")
+
+        importer.run()
+
+        val work =
+            WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(LOOKUP).first().single()
+        assertEquals(WorkInfo.State.ENQUEUED, work.state)
+        assertEquals(NetworkType.CONNECTED, work.constraints.requiredNetworkType)
     }
 
     @Test

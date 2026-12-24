@@ -1,0 +1,28 @@
+{
+  "numFound": 66,
+  "start": 0,
+  "numFoundExact": true,
+  "num_found": 66,
+  "documentation_url": "https://openlibrary.org/dev/docs/api/search",
+  "q": "la sombra del viento",
+  "offset": null,
+  "docs": [
+    {
+      "author_name": [
+        "Carlos Ruiz Zafón"
+      ],
+      "cover_i": 10107644,
+      "first_publish_year": 2001,
+      "key": "/works/OL278437W",
+      "title": "La sombra del viento"
+    },
+    {
+      "author_name": [
+        "Carlos Ruiz Zafón"
+      ],
+      "first_publish_year": 2001,
+      "key": "/works/OL36896125W",
+      "title": "La sombra del viento"
+    }
+  ]
+}

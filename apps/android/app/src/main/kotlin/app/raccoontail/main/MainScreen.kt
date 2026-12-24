@@ -45,6 +45,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.ui.components.AnimatedLogo
@@ -133,8 +134,8 @@ fun MainScreen(
                     content.folderWithoutAccess?.let { folderName ->
                         item { NoAccessNotice(folderName, onClick = onFoldersClick) }
                     }
-                    if (content.newBookCount > 0) {
-                        item { ReviewNotice(content.newBookCount, onClick = onReviewClick) }
+                    content.reviewNotice?.let { notice ->
+                        item { ReviewNoticeCard(notice, onClick = onReviewClick) }
                     }
                     if (continueReading.isNotEmpty()) {
                         item { SectionTitle(stringResource(R.string.main_continue_reading)) }
@@ -250,13 +251,18 @@ private fun FolderImage() {
     )
 }
 
-/** Aviso de que hay libros nuevos. Tocarlo abre la revisión. */
+/** Aviso de que hay algo por revisar. Tocarlo abre la revisión. */
 @Composable
-private fun ReviewNotice(count: Int, onClick: () -> Unit) {
+private fun ReviewNoticeCard(notice: ReviewNotice, onClick: () -> Unit) {
+    val text =
+        when (notice) {
+            is ReviewNotice.NewBooks -> R.plurals.main_review_notice
+            is ReviewNotice.Suggestions -> R.plurals.main_suggestion_notice
+        }
     Notice(
         // El primer count elige singular o plural; el segundo es el número que se
         // escribe en el texto.
-        text = pluralStringResource(R.plurals.main_review_notice, count, count),
+        text = pluralStringResource(text, notice.count, notice.count),
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         onClick = onClick
@@ -384,6 +390,9 @@ private fun ShelfRow(series: ShelfSeries, onClick: () -> Unit) {
         BookCover(series.volumes.firstNotNullOfOrNull { it.coverPath })
         Column(Modifier.weight(1f)) {
             Text(text = series.title, style = MaterialTheme.typography.bodyLarge)
+            series.secondTitle?.let {
+                Text(text = it, style = MaterialTheme.typography.bodyMedium)
+            }
             volumeSummary(series.volumes.map { it.number })?.let { volumes ->
                 Text(
                     text = volumes.replaceFirstChar { it.uppercase() },
@@ -439,6 +448,8 @@ private fun MainScreenPreview(@PreviewParameter(PreviewContents::class) content:
                         id = 1,
                         title = "Serie de ejemplo A",
                         otherTitles = emptyList(),
+                        kind = SeriesKind.LIGHT_NOVEL,
+                        secondTitle = "Example Series A",
                         volumes = List(3) { ShelfVolume(it.toLong(), it + 1.0, emptyList()) }
                     )
                 )

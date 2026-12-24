@@ -70,6 +70,28 @@ class MainContentTest {
     }
 
     @Test
+    fun `con libros nuevos el aviso habla de ellos aunque haya sugerencias`() {
+        val library = MainContent.Library(newBookCount = 3, suggestionCount = 2)
+
+        assertEquals(ReviewNotice.NewBooks(3), library.reviewNotice)
+    }
+
+    @Test
+    fun `sin libros nuevos el aviso anuncia las sugerencias`() {
+        val content = content(listOf(folder(books = 5)), suggestionCount = 2)
+
+        assertEquals(
+            ReviewNotice.Suggestions(2),
+            (content as MainContent.Library).reviewNotice
+        )
+    }
+
+    @Test
+    fun `sin nada por revisar no hay aviso`() {
+        assertEquals(null, MainContent.Library().reviewNotice)
+    }
+
+    @Test
     fun `una carpeta sin acceso no se confunde con una carpeta sin EPUB`() {
         assertEquals(
             MainContent.Library(newBookCount = 0, folderWithoutAccess = "Novelas"),
@@ -112,8 +134,9 @@ class MainContentTest {
     private fun content(
         folders: List<WatchedFolder>?,
         newBookCount: Int = 0,
+        suggestionCount: Int = 0,
         progress: ScanProgress = ScanProgress.Idle
-    ) = mainContent(folders, newBookCount, progress)
+    ) = mainContent(folders, newBookCount, suggestionCount, progress)
 
     private fun folder(
         name: String = "Novelas",

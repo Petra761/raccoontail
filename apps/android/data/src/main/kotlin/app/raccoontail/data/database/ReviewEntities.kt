@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import app.raccoontail.domain.CatalogSource
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.UnreadableReason
 import kotlin.time.Instant

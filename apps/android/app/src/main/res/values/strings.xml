@@ -32,6 +32,10 @@
     <item quantity="one">%d libro nuevo para revisar</item>
     <item quantity="other">%d libros nuevos para revisar</item>
   </plurals>
+  <plurals name="main_suggestion_notice">
+    <item quantity="one">%d sugerencia para tus series</item>
+    <item quantity="other">%d sugerencias para tus series</item>
+  </plurals>
   <string name="main_continue_reading">Continúa leyendo</string>
   <!-- %1$d es el número de tomo; %2$s, el progreso ya con formato ("60 %"). -->
   <string name="main_volume_progress">Tomo %1$d · %2$s</string>
@@ -72,7 +76,24 @@
   <string name="review_see_volumes">Ver tomos</string>
   <string name="review_see_book">Ver libro</string>
   <string name="review_open_book">abrir el libro</string>
-  <string name="review_complete">Completar datos</string>
+  <string name="review_identify">Identificar</string>
+  <string name="review_choose">Elegir</string>
+  <string name="review_approve_as_is">Aprobar así</string>
+  <string name="review_which">¿Cuál es?</string>
+  <plurals name="review_options">
+    <item quantity="one">%d opción</item>
+    <item quantity="other">%d opciones</item>
+  </plurals>
+  <string name="review_waiting">Espera conexión</string>
+  <string name="review_looking_up">Buscando en el catálogo…</string>
+  <string name="review_lookup_failed">No se pudo consultar el catálogo</string>
+  <!-- %1$s es el título que encontró el catálogo. -->
+  <string name="review_is_it">¿Es «%1$s»?</string>
+  <string name="review_suggestion_for">Sugerencia para «%1$s», que ya está en tu estante</string>
+  <string name="review_dismiss">Descartar</string>
+  <string name="review_accept">Aceptar</string>
+  <string name="review_identified">Serie identificada</string>
+  <string name="review_dismissed">Sugerencia descartada</string>
   <string name="review_edit">Corregir %1$s</string>
   <plurals name="review_files">
     <item quantity="one">%d archivo</item>
@@ -134,8 +155,39 @@
   <string name="edit_volume_next">Tomo siguiente</string>
   <string name="edit_help">Si ya existe una serie con ese título, se une a ella.</string>
   <string name="edit_save">Guardar</string>
+  <string name="edit_search_catalog">Buscar en el catálogo</string>
+
+  <!-- Identificar -->
+  <string name="identify_title">Identificar libro</string>
+  <string name="identify_series_title">Identificar serie</string>
+  <string name="identify_search">Título</string>
+  <string name="identify_choose">elegir esta obra</string>
+  <string name="identify_searching">Buscando…</string>
+  <string name="identify_offline">Sin conexión. Se muestra lo que ya se consultó antes.</string>
+  <string name="identify_some_failed">No se pudo consultar uno de los catálogos.</string>
+  <string name="identify_all_failed">No se pudo consultar. Inténtalo otra vez.</string>
+  <string name="identify_nothing">Nada con ese nombre. Prueba con el título en inglés o en japonés romanizado.</string>
+  <string name="identify_not_listed">¿No aparece?</string>
+  <string name="identify_by_hand">Completar a mano</string>
+  <string name="identify_loading">Trayendo los datos…</string>
+  <!-- %1$s es el nombre del catálogo: "AniList". -->
+  <string name="identify_credit">Datos de %1$s</string>
+  <string name="identify_main_title">Nombre principal</string>
+  <string name="identify_title_help">Los demás nombres también sirven para encontrarla.</string>
+  <string name="identify_more_titles">Ver más nombres</string>
+  <string name="identify_cover">Portada</string>
+  <string name="identify_cover_file">Del archivo</string>
+  <string name="identify_cover_catalog">Del catálogo</string>
+  <string name="identify_joins">Ya está en tu estante como «%1$s». Al guardar, las dos se unen.</string>
+  <!-- %1$s son los tomos: "1, 2". -->
+  <plurals name="identify_owned_volume">
+    <item quantity="one">Ya tienes el tomo %1$s. Al guardar podrás agregarlo o reemplazarlo en la revisión.</item>
+    <item quantity="other">Ya tienes los tomos %1$s. Al guardar podrás agregarlos o reemplazarlos en la revisión.</item>
+  </plurals>
 
   <!-- Ficha de serie -->
+  <string name="series_options">Opciones de «%1$s»</string>
+  <string name="series_identify">Identificar serie</string>
   <string name="series_missing_file">Archivo no encontrado</string>
 
   <!-- Archivos ignorados -->

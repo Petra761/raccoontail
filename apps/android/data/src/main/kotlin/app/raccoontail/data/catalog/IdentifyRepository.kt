@@ -1,0 +1,302 @@
+package app.raccoontail.data.catalog
+
+import androidx.room.withTransaction
+import app.raccoontail.data.database.CoverSource
+import app.raccoontail.data.database.ProposalSource
+import app.raccoontail.data.database.RaccoonTailDatabase
+import app.raccoontail.data.database.ReviewItemEntity
+import app.raccoontail.data.database.ReviewStatus
+import app.raccoontail.data.database.SeriesEntity
+import app.raccoontail.data.database.SeriesTitleEntity
+import app.raccoontail.data.database.VolumeEntity
+import app.raccoontail.data.review.CoverFiles
+import app.raccoontail.data.review.fileTitles
+import app.raccoontail.data.series.toShelfSeries
+import app.raccoontail.domain.TitleType
+import app.raccoontail.domain.advancedTo
+import app.raccoontail.domain.findWork
+import app.raccoontail.domain.titleKey
+import javax.inject.Inject
+import kotlin.time.Clock
+
+/** Qué portada se queda un libro al identificarlo. */
+enum class CoverChoice { FILE, CATALOG }
+
+/** Cómo estaba una serie antes de identificarla, para poder deshacerlo. */
+class Identification internal constructor(
+    /** La serie que queda: si se unieron dos, la que ya tenía esa obra. */
+    val seriesId: Long,
+    internal val before: List<SeriesCopy>,
+    internal val itemsBefore: List<ReviewItemEntity>,
+    internal val newTitleIds: List<Long>
+)
+
+/** Una serie con todo lo que cuelga de ella. */
+internal class SeriesCopy(
+    val series: SeriesEntity,
+    val titles: List<SeriesTitleEntity>,
+    val authors: List<String>,
+    val volumes: List<VolumeEntity>,
+    /** En qué tomo está cada archivo. */
+    val volumeByFile: Map<Long, Long>
+)
+
+/** Dice qué obra del catálogo es un libro en revisión o una serie del estante. */
+class IdentifyRepository @Inject constructor(
+    private val database: RaccoonTailDatabase,
+    private val covers: CoverFiles,
+    private val clock: Clock
+) {
+    private val files = database.bookFileDao()
+    private val review = database.reviewDao()
+    private val series = database.seriesDao()
+    private val catalog = database.catalogDao()
+
+    /** La portada que trae el archivo, o `null` si no trae. */
+    suspend fun fileCover(fileId: Long): String? =
+        files.byId(fileId)?.let { covers.of(it.fingerprint ?: "$fileId") }
+
+    /**
+     * Los archivos en revisión son de la obra [entryId], que se llamará [title].
+     *
+     * @param volumes el tomo de cada archivo.
+     * @param cover solo cuenta con un archivo: con varios, cada uno conserva la suya.
+     */
+    suspend fun identifyFiles(
+        entryId: Long,
+        title: String,
+        volumes: Map<Long, Double?>,
+        cover: CoverChoice
+    ) = database.withTransaction {
+        val saved = catalog.byId(entryId)?.toSavedWork() ?: return@withTransaction
+        val pending = review.pending().map { it.book.fileId }.toSet()
+        for ((fileId, volumeNumber) in volumes) {
+            val item = review.byFile(fileId)?.takeIf { fileId in pending } ?: continue
+            val useCatalogCover = cover == CoverChoice.CATALOG && volumes.size == 1
+            review.update(
+                item.copy(
+                    status = ReviewStatus.READY,
+                    proposalSource = ProposalSource.CATALOG,
+                    proposedKind = saved.work.kind,
+                    proposedTitle = title,
+                    proposedVolumeNumber = volumeNumber,
+                    proposedAuthor = saved.work.authors.firstOrNull() ?: item.proposedAuthor,
+                    proposedCoverPath =
+                        saved.coverPath.takeIf { useCatalogCover } ?: fileCover(fileId),
+                    chosenCatalogEntryId = entryId,
+                    needsCheck = false,
+                    updatedAt = clock.now()
+                )
+            )
+        }
+    }
+
+    /**
+     * La serie es la obra [entryId] y se llamará [title]. Conserva sus tomos y su progreso. Si
+     * esa obra ya estaba en el estante, las dos series se unen. Devuelve cómo estaba todo, o
+     * `null` si la serie ya no existe.
+     */
+    suspend fun identifySeries(seriesId: Long, entryId: Long, title: String): Identification? =
+        database.withTransaction {
+            val changed = copyOf(seriesId) ?: return@withTransaction null
+            val saved = catalog.byId(entryId)?.toSavedWork() ?: return@withTransaction null
+            val sameWork =
+                series
+                    .shelf()
+                    .filter { it.series.id != seriesId }
+                    .map { it.toShelfSeries() }
+                    .findWork(entryId, saved.work)
+                    ?.let { copyOf(it.id) }
+            val target = sameWork ?: changed
+            val before = listOfNotNull(changed, sameWork)
+            val items =
+                before.flatMap { review.itemsOfSeries(it.series.id) } +
+                    pendingItemsOf(changed.series)
+
+            if (sameWork != null) merge(changed, into = sameWork)
+            series.update(
+                target.series.copy(
+                    kind = saved.work.kind,
+                    primaryTitle = title,
+                    catalogEntryId = entryId
+                )
+            )
+            val newTitleIds = replaceTitles(target.series.id, before, saved, title)
+            if (saved.work.authors.isNotEmpty()) {
+                replaceAuthors(target.series.id, saved.work.authors)
+            }
+            replaceCatalogCovers(target.series.id, saved.coverPath)
+            items.forEach { review.update(it.identifiedAs(entryId)) }
+
+            Identification(target.series.id, before, items, newTitleIds)
+        }
+
+    /** Deja las series como estaban. Lo que entró después en ellas se queda. */
+    suspend fun undo(identification: Identification) = database.withTransaction {
+        // Primero lo nuevo: un nombre no puede estar dos veces.
+        series.deleteTitles(identification.newTitleIds)
+        for (copy in identification.before) {
+            series.upsert(copy.series)
+            series.upsertTitles(copy.titles)
+            series.upsertVolumes(copy.volumes)
+            replaceAuthors(copy.series.id, copy.authors)
+            for ((fileId, volumeId) in copy.volumeByFile) files.updateVolume(fileId, volumeId)
+        }
+        identification.itemsBefore.forEach { review.update(it) }
+    }
+
+    /** No vuelve a sugerir nada para esa serie. */
+    suspend fun dismissSuggestion(seriesId: Long) =
+        changeSuggestion(seriesId, ReviewStatus.SUGGESTION, ReviewStatus.DISMISSED)
+
+    suspend fun restoreSuggestion(seriesId: Long) =
+        changeSuggestion(seriesId, ReviewStatus.DISMISSED, ReviewStatus.SUGGESTION)
+
+    private suspend fun changeSuggestion(seriesId: Long, from: ReviewStatus, to: ReviewStatus) =
+        database.withTransaction {
+            review
+                .itemsOfSeries(seriesId)
+                .filter { it.status == from }
+                .forEach { review.updateStatus(it.fileId, to, clock.now()) }
+        }
+
+    private suspend fun copyOf(seriesId: Long): SeriesCopy? {
+        val row = series.shelf().find { it.series.id == seriesId } ?: return null
+        return SeriesCopy(
+            series = row.series,
+            titles = row.otherTitles,
+            authors = series.authors(seriesId),
+            volumes = row.volumes.map { it.volume },
+            volumeByFile =
+                row.volumes
+                    .flatMap { volume -> volume.files.map { it.file.id to volume.volume.id } }
+                    .toMap()
+        )
+    }
+
+    /**
+     * Los tomos por aprobar que se proponían para la obra que tenía la serie. Van con ella: el
+     * error era el mismo.
+     */
+    private suspend fun pendingItemsOf(old: SeriesEntity): List<ReviewItemEntity> {
+        val oldEntryId = old.catalogEntryId ?: return emptyList()
+        return review
+            .pending()
+            .filter { it.book.catalogEntryId == oldEntryId }
+            .mapNotNull { review.byFile(it.book.fileId) }
+    }
+
+    /** Pasa los tomos de [from] a [into]. Si las dos tienen un tomo, sus archivos se juntan. */
+    private suspend fun merge(from: SeriesCopy, into: SeriesCopy) {
+        for (volume in from.volumes) {
+            val same = into.volumes.find { it.number == volume.number }
+            if (same == null) {
+                series.update(volume.copy(seriesId = into.series.id))
+                continue
+            }
+            from.volumeByFile
+                .filterValues { it == volume.id }
+                .keys
+                .forEach { files.updateVolume(it, same.id) }
+            val status = same.readingStatus.advancedTo(volume.readingStatus)
+            series.update(
+                same.copy(
+                    coverPath = same.coverPath ?: volume.coverPath,
+                    coverSource =
+                        if (same.coverPath == null) volume.coverSource else same.coverSource,
+                    readingStatus = status,
+                    statusSetManually =
+                        if (status == same.readingStatus) {
+                            same.statusSetManually
+                        } else {
+                            volume.statusSetManually
+                        },
+                    lastReadFileId = latestRead(same.lastReadFileId, volume.lastReadFileId)
+                )
+            )
+        }
+        series.delete(from.series.id)
+    }
+
+    private suspend fun latestRead(one: Long?, other: Long?): Long? {
+        val progress = database.readingProgressDao()
+        return listOfNotNull(one, other).maxByOrNull {
+            progress.byFile(it)?.updatedAt?.toEpochMilliseconds() ?: 0
+        }
+    }
+
+    /**
+     * Deja los nombres de la obra, los que traen los archivos y los que escribió el usuario.
+     * Los de la obra que tenía antes se van. Devuelve los identificadores de los nuevos.
+     */
+    private suspend fun replaceTitles(
+        seriesId: Long,
+        before: List<SeriesCopy>,
+        saved: SavedWork,
+        mainTitle: String
+    ): List<Long> {
+        val kept =
+            before.flatMap { copy ->
+                val oldWork =
+                    copy.series.catalogEntryId?.let { catalog.byId(it) }?.toSavedWork()?.work
+                val oldKeys = oldWork?.titles.orEmpty().map { titleKey(it.text) }
+                val main =
+                    copy.series.primaryTitle
+                        .takeIf { titleKey(it) !in oldKeys }
+                        ?.let { it to TitleType.OTHER }
+                val others =
+                    copy.titles
+                        .filterNot { it.titleType.isFromCatalog }
+                        .map { it.title to it.titleType }
+                val inFiles =
+                    copy.volumeByFile.keys
+                        .mapNotNull { files.byId(it) }
+                        .flatMap { it.fileTitles() }
+                        .map { it.title to it.type }
+                listOfNotNull(main) + others + inFiles
+            }
+        series.deleteTitles(before.flatMap { copy -> copy.titles.map { it.id } })
+        return series.insertTitles(
+            (saved.work.titles.map { it.text to it.type } + kept)
+                .filter { (text, _) -> titleKey(text) != titleKey(mainTitle) }
+                .distinctBy { (text, _) -> titleKey(text) }
+                .map { (text, type) ->
+                    SeriesTitleEntity(seriesId = seriesId, title = text, titleType = type)
+                }
+        )
+    }
+
+    private suspend fun replaceAuthors(seriesId: Long, authors: List<String>) {
+        series.unlinkAuthors(seriesId)
+        for (author in authors) {
+            series.insertAuthor(author)
+            series.linkAuthor(seriesId, author)
+        }
+    }
+
+    /** Las portadas de los archivos se quedan; las que venían de otra obra, no. */
+    private suspend fun replaceCatalogCovers(seriesId: Long, coverPath: String?) {
+        val volumes = series.shelf().first { it.series.id == seriesId }.volumes.map { it.volume }
+        volumes
+            .filter { it.coverPath == null || it.coverSource == CoverSource.CATALOG }
+            .forEach {
+                series.update(
+                    it.copy(
+                        coverPath = coverPath,
+                        coverSource = coverPath?.let { CoverSource.CATALOG }
+                    )
+                )
+            }
+    }
+
+    private fun ReviewItemEntity.identifiedAs(entryId: Long) = copy(
+        status =
+            when (status) {
+                ReviewStatus.SUGGESTION, ReviewStatus.DISMISSED -> ReviewStatus.APPROVED
+                else -> status
+            },
+        approvedOffline = false,
+        chosenCatalogEntryId = entryId,
+        updatedAt = clock.now()
+    )
+}

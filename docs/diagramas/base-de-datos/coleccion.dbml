@@ -133,7 +133,7 @@ Table catalog_entry {
   source text [not null, note: 'CatalogSource: ANILIST, MANGAUPDATES, OPEN_LIBRARY']
   external_id text [not null, note: 'String. Identificador de la obra en ese catálogo']
   kind text [not null, note: 'SeriesKind: LIGHT_NOVEL, MANGA, OTHER']
-  payload_json text [not null, note: 'String. Respuesta del catálogo guardada tal cual (títulos, autores, año, portada)']
+  payload_json text [not null, note: 'String. La obra que describió el catálogo, ya con el formato de la app: CatalogWork (títulos, autores, año, portada)']
   cover_path text [note: 'String?. Portada descargada, en la carpeta privada de la app']
   fetched_at integer [not null, note: 'Instant']
 
@@ -151,7 +151,7 @@ Table catalog_entry {
 Table series {
   id integer [pk, increment, note: 'Long']
   kind text [not null, note: 'SeriesKind: LIGHT_NOVEL, MANGA, OTHER']
-  primary_title text [not null, note: 'String. Título principal: japonés romanizado, u original si no es japonés']
+  primary_title text [not null, note: 'String. Título principal: el que eligió el usuario; si no eligió, el japonés romanizado o el original si no es japonés']
   catalog_entry_id integer [ref: > catalog_entry.id, note: 'Long?. Obra del catálogo con la que se identificó']
   created_at integer [not null, note: 'Instant']
 
@@ -166,7 +166,7 @@ Table series_title {
   id integer [pk, increment, note: 'Long']
   series_id integer [not null, ref: > series.id, note: 'Long']
   title text [not null, note: 'String']
-  title_type text [not null, note: 'TitleType: ROMAJI, NATIVE, ENGLISH, SPANISH_OFFICIAL, SPANISH_FAN, FILE_NAME, OTHER']
+  title_type text [not null, note: 'TitleType: ROMAJI, NATIVE, ENGLISH, SPANISH_OFFICIAL, SPANISH_FAN, SYNONYM (otro nombre que da el catálogo, sin decir de qué clase es), FILE_NAME, OTHER']
   language text [note: 'String?. Código de idioma']
 
   Indexes {

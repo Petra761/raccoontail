@@ -15,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.domain.LookupState
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.UnreadableReason
 import app.raccoontail.ui.components.BookCover
@@ -39,58 +41,74 @@ import app.raccoontail.ui.volumeSummary
 // Las tarjetas de la revisión (V11). Cada una dice qué encontró la app y qué le falta, y
 // resalta el botón más probable.
 
-/** Los libros nuevos de una serie. */
+/**
+ * Los libros nuevos de una serie.
+ *
+ * @param isLookingUp si ahora mismo se está preguntando a los catálogos.
+ */
 @Composable
 internal fun GroupCard(
     group: ReviewEntry.SeriesGroup,
+    isLookingUp: Boolean,
     onOpen: () -> Unit,
-    onEdit: () -> Unit,
+    onIdentify: () -> Unit,
     onApprove: () -> Unit
 ) {
-    val single = group.books.singleOrNull()
-    val doubtful = group.books.count { it.needsCheck }
+    val needsChoice = group.books.any { it.needsChoice }
+    val isWaiting = group.books.any { it.lookup == LookupState.WAITING }
     ReviewCard(
         image = { BookCover(group.books.firstNotNullOfOrNull { it.coverPath }) },
         buttons = {
-            val ready = group.ready.size
             OutlinedButton(onClick = onOpen) {
                 Text(
                     stringResource(
-                        if (single ==
-                            null
-                        ) {
-                            R.string.review_see_volumes
-                        } else {
+                        if (group.books.size == 1) {
                             R.string.review_see_book
+                        } else {
+                            R.string.review_see_volumes
                         }
                     )
                 )
             }
             when {
-                ready == 0 ->
-                    Button(onClick = onEdit) { Text(stringResource(R.string.review_complete)) }
+                needsChoice ->
+                    Button(onClick = onIdentify) { Text(stringResource(R.string.review_choose)) }
 
-                ready < group.books.size ->
-                    Button(onClick = onApprove) {
-                        Text(stringResource(R.string.review_approve_some, ready))
+                group.approvable.isEmpty() ->
+                    Button(onClick = onIdentify) { Text(stringResource(R.string.review_identify)) }
+
+                // Ninguno resalta: también se puede esperar.
+                isWaiting -> {
+                    OutlinedButton(onClick = onIdentify) {
+                        Text(stringResource(R.string.review_identify))
                     }
+                    OutlinedButton(onClick = onApprove) {
+                        Text(stringResource(R.string.review_approve_as_is))
+                    }
+                }
 
-                else ->
-                    Button(onClick = onApprove) { Text(stringResource(R.string.review_approve)) }
+                else -> ApproveButton(group, onApprove)
             }
         }
     ) {
-        Text(group.title, style = MaterialTheme.typography.titleMedium)
-        val kind = kindName(group.books.first().kind)
-        val volumes = volumeSummary(group.books.map { it.volumeNumber })
-        SecondaryText(listOfNotNull(kind, volumes).joinToString(" · "))
-        if (single != null) {
-            FileName(single.fileName)
-        } else {
-            SecondaryText(
-                pluralStringResource(R.plurals.review_files, group.books.size, group.books.size)
-            )
+        GroupTexts(group, needsChoice)
+        when {
+            needsChoice -> {
+                val count = group.books.maxOf { it.optionCount }
+                Badge(pluralStringResource(R.plurals.review_options, count, count))
+            }
+
+            isWaiting ->
+                Badge(
+                    stringResource(
+                        if (isLookingUp) R.string.review_looking_up else R.string.review_waiting
+                    )
+                )
+
+            group.books.any { it.lookup == LookupState.FAILED } ->
+                SecondaryText(stringResource(R.string.review_lookup_failed))
         }
+        val doubtful = group.books.count { it.needsCheck }
         if (doubtful > 0) {
             Text(
                 text = pluralStringResource(R.plurals.review_to_check, doubtful, doubtful),
@@ -98,6 +116,102 @@ internal fun GroupCard(
                 color = MaterialTheme.colorScheme.tertiary
             )
         }
+    }
+}
+
+@Composable
+private fun ApproveButton(group: ReviewEntry.SeriesGroup, onApprove: () -> Unit) {
+    val count = group.approvable.size
+    Button(onClick = onApprove) {
+        Text(
+            if (count < group.books.size) {
+                stringResource(R.string.review_approve_some, count)
+            } else {
+                stringResource(R.string.review_approve)
+            }
+        )
+    }
+}
+
+@Composable
+private fun GroupTexts(group: ReviewEntry.SeriesGroup, needsChoice: Boolean) {
+    if (needsChoice) {
+        Text(
+            text = stringResource(R.string.review_which),
+            style = MaterialTheme.typography.titleMedium
+        )
+        SecondaryText(group.title)
+    } else {
+        Text(group.title, style = MaterialTheme.typography.titleMedium)
+        group.books.firstNotNullOfOrNull { it.secondTitle }?.let {
+            Text(it, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    val kind = kindName(group.books.first().kind)
+    val volumes = volumeSummary(group.books.map { it.volumeNumber })
+    SecondaryText(listOfNotNull(kind, volumes).joinToString(" · "))
+    val single = group.books.singleOrNull()
+    if (single != null) {
+        FileName(single.fileName)
+    } else {
+        SecondaryText(
+            pluralStringResource(R.plurals.review_files, group.books.size, group.books.size)
+        )
+    }
+}
+
+/** Lo que encontró el catálogo para una serie que ya está en el estante. */
+@Composable
+internal fun SuggestionCard(
+    entry: ReviewEntry.Suggestion,
+    onDismiss: () -> Unit,
+    onAccept: () -> Unit,
+    onChoose: () -> Unit
+) {
+    val workTitle = entry.workTitle
+    ReviewCard(
+        image = {},
+        buttons = {
+            OutlinedButton(onClick = onDismiss) {
+                Text(stringResource(R.string.review_dismiss))
+            }
+            if (workTitle != null) {
+                Button(onClick = onAccept) { Text(stringResource(R.string.review_accept)) }
+            } else {
+                Button(onClick = onChoose) { Text(stringResource(R.string.review_choose)) }
+            }
+        }
+    ) {
+        Text(
+            text =
+                if (workTitle != null) {
+                    stringResource(R.string.review_is_it, workTitle)
+                } else {
+                    stringResource(R.string.review_which)
+                },
+            style = MaterialTheme.typography.titleMedium
+        )
+        if (workTitle == null) {
+            Badge(
+                pluralStringResource(R.plurals.review_options, entry.optionCount, entry.optionCount)
+            )
+        }
+        SecondaryText(stringResource(R.string.review_suggestion_for, entry.seriesTitle))
+    }
+}
+
+/** Una nota corta que dice en qué punto está la tarjeta. */
+@Composable
+private fun Badge(text: String) {
+    Surface(
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.tertiaryContainer
+    ) {
+        Text(
+            text = text,
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelLarge
+        )
     }
 }
 

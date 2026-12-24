@@ -42,7 +42,7 @@ Los wireframes en PNG están en [docs/diagramas/wireframes/](./diagramas/wirefra
 ## Decisiones
 
 1. La app tiene **una sola pantalla principal, sin barra inferior**: "Continúa leyendo" arriba y el estante completo debajo. La lupa y el engranaje de ajustes van en la barra superior.
-2. La **lista de revisión se anuncia en la pantalla principal** con un aviso ("3 libros nuevos para revisar") que solo aparece cuando hay pendientes.
+2. La **lista de revisión se anuncia en la pantalla principal** con un aviso ("3 libros nuevos para revisar") que solo aparece cuando hay pendientes. Si no hay libros nuevos pero sí sugerencias, dice "2 sugerencias para tus series".
 3. Cuando llegue el manga (versión 2), el estante tendrá **pestañas Todo, Libros y Manga** dentro de la misma pantalla (opción A1). La barra inferior queda para cuando haya tres destinos de igual peso.
 4. En el estante, **cada serie ocupa una fila con las portadas que caben sin deslizar** (4 en el celular del usuario) y, si hay más tomos, un botón **"+N"** que abre la ficha de la serie. El nombre de la serie también abre la ficha.
 5. La fila muestra **el tomo que se está leyendo y los siguientes**; si la serie no se empezó, los primeros; si se terminó, los últimos. Cada portada lleva su número.
@@ -253,7 +253,7 @@ Partes de Android que no necesitan diseño propio: la pantalla de arranque (usa 
 | --- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | 1   | Lupa                   | Abre la búsqueda (V06)                                                                                                                                                     | Lugar estándar de Android                                                                               |
 | 2   | Engranaje              | Abre Ajustes (V17)                                                                                                                                                         | Se usa poco: no merece una pestaña (Material 3)                                                         |
-| 3   | Aviso de revisión      | "N libros nuevos para revisar"; abre la revisión (V11). Solo aparece si hay pendientes                                                                                     | Heurística 1                                                                                            |
+| 3   | Aviso de revisión      | "N libros nuevos para revisar" o, si no hay, "N sugerencias para tus series"; abre la revisión (V11). Solo aparece si hay pendientes                                       | Heurística 1                                                                                            |
 | 4   | Continúa leyendo       | Una tarjeta por serie en curso, con portada del tomo actual, progreso y el siguiente asomando ("Sigue: tomo N"). Tocarla abre el lector donde se quedó. Se desliza de lado | Ya decidido en [Biblioteca y estantes](./biblioteca-y-estantes.md); 1 toque para la tarea más frecuente |
 | 5   | Vista                  | Cambia entre portadas y lista                                                                                                                                              | Ya decidido                                                                                             |
 | 6   | Filtros                | Abre la hoja de filtros (V05). Los filtros activos se ven como etiquetas bajo el título                                                                                    | Heurística 1                                                                                            |
@@ -325,10 +325,10 @@ La búsqueda cubre solo la biblioteca, por cualquier título conocido de la seri
 | 11  | Grupo en revisión (V12)   | Cada archivo con el tomo asignado y un lápiz para corregirlo. Lo dudoso queda fuera de "Aprobar N"; "Sacar del grupo" | Comprobar antes de aprobar varios a la vez                                        |
 | 12  | Revisión vacía            | "Todo revisado" y qué aparecerá aquí                                                                                  | Heurística 1                                                                      |
 
-**Construido el 22-12-2026** (V11, V12, V13, V16 y V19), con estas diferencias hasta que lleguen los catálogos:
+**Construido el 22-12-2026** (V11, V12, V13, V16 y V19), con estas diferencias:
 
-- Los casos 3, 4 y 5 dependen del catálogo y llegan con él. Lo dudoso se marca "por comprobar" y se resuelve con "Completar datos" (V16), que se abre desde la tarjeta o el lápiz.
-- "Sacar del grupo" no está: cambiar el título de un archivo lo saca. En su lugar, "Completar datos" corrige el grupo entero y cada archivo conserva su tomo.
+- Los casos 3, 4 y 5 llegaron el mismo día con los catálogos (ver [Identificar libro](#identificar-libro)). Lo dudoso se marca "por comprobar" y se resuelve con "Identificar" o con el lápiz, que abre "Completar datos" (V16).
+- "Sacar del grupo" no está: cambiar el título de un archivo lo saca. En su lugar, "Identificar" corrige el grupo entero y cada archivo conserva su tomo.
 - El tomo se corrige con − y +, o escribiéndolo, por los intermedios como el 4.5.
 - Tocar un libro dentro del grupo lo abre, para comprobar cuál es (heurística 6). "Ya tienes este tomo" lleva también un lápiz, por si la app se equivocó de tomo (heurística 9).
 - "Deshacer" aparece también al ignorar, y el aviso sigue visible al cambiar de pantalla (heurística 3).
@@ -351,6 +351,16 @@ La búsqueda cubre solo la biblioteca, por cualquier título conocido de la seri
 | 9   | Completar a mano (V16) | Título, tipo, autor opcional y tomo. Si ya existe una serie con ese título, se une a ella | Lo mínimo para ordenar el libro                                            |
 
 Sin conexión, Identificar muestra lo consultado antes y avisa que las búsquedas nuevas esperan internet, como decidió [Arquitectura](./arquitectura.md). Si se identifican varios archivos a la vez, la serie se busca una vez y en V15 se asigna un tomo a cada archivo.
+
+**Construido el 22-12-2026** (V14 y V15), con estos añadidos:
+
+- V15 pide también el **nombre principal**: el romanizado, el otro nombre o el que traía el archivo, con los demás detrás de "Ver más nombres" (heurística 6).
+- Las series del estante se identifican igual desde los tres puntos de su ficha, "Identificar serie". Si otra serie ya es esa obra, avisa de que las dos se unirán, y se puede deshacer (heurísticas 3 y 5).
+- La revisión, el estante y la ficha muestran dos nombres por serie.
+- Si la app ya encontró opciones, V14 las muestra sin buscar otra vez.
+- En "Otros" cada resultado lleva el autor, porque muchos libros se llaman igual.
+- V15 dice de qué catálogo son los datos y enlaza a la página de la obra.
+- "Buscar en el catálogo" en V16 y "Completar a mano" en V14 llevan de una a otra sin apilar pantallas.
 
 ## Ajustes
 

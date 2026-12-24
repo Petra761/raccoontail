@@ -4,6 +4,8 @@ import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.AutoMigrationSpec
+import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
  * Base de datos de la colección. El diagrama y el porqué de cada tabla están en
@@ -13,7 +15,7 @@ import androidx.room.TypeConverters
  * adapta los datos que el usuario ya tiene. Sin ella, la app no abriría.
  */
 @Database(
-    version = 3,
+    version = 4,
     entities = [
         WatchedFolderEntity::class,
         BookFileEntity::class,
@@ -34,7 +36,9 @@ import androidx.room.TypeConverters
         // Añade la tabla previous_address.
         AutoMigration(from = 1, to = 2),
         // Añade review_item.needs_check y review_item.proposed_author.
-        AutoMigration(from = 2, to = 3)
+        AutoMigration(from = 2, to = 3),
+        // Las tablas no cambian: solo pone en la cola lo que faltaba consultar.
+        AutoMigration(from = 3, to = 4, spec = QueueOldProposals::class)
     ]
 )
 @TypeConverters(Converters::class)
@@ -52,4 +56,13 @@ abstract class RaccoonTailDatabase : RoomDatabase() {
     abstract fun readingProgressDao(): ReadingProgressDao
 
     abstract fun bookmarkDao(): BookmarkDao
+
+    abstract fun catalogDao(): CatalogDao
+}
+
+/** Lo que estaba en revisión antes de que hubiera catálogos también se consulta. */
+internal class QueueOldProposals : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE review_item SET status = 'PENDING_LOOKUP' WHERE status = 'READY'")
+    }
 }

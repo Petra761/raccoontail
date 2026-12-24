@@ -30,10 +30,32 @@ sealed interface MainContent {
     /**
      * Uso normal (V01).
      *
-     * @property newBookCount libros nuevos por revisar. Con 0 no hay aviso.
+     * @property newBookCount libros nuevos por revisar.
+     * @property suggestionCount series del estante para las que se encontró una obra.
      * @property folderWithoutAccess una carpeta que ya no se puede leer, para avisar.
      */
-    data class Library(val newBookCount: Int, val folderWithoutAccess: String?) : MainContent
+    data class Library(
+        val newBookCount: Int = 0,
+        val suggestionCount: Int = 0,
+        val folderWithoutAccess: String? = null
+    ) : MainContent {
+        /** Lo que anuncia el aviso de revisión, o `null` si no hay nada por revisar. */
+        val reviewNotice: ReviewNotice?
+            get() = when {
+                newBookCount > 0 -> ReviewNotice.NewBooks(newBookCount)
+                suggestionCount > 0 -> ReviewNotice.Suggestions(suggestionCount)
+                else -> null
+            }
+    }
+}
+
+/** Qué espera en la revisión. Los libros nuevos van primero: sin aprobar no se ven. */
+sealed interface ReviewNotice {
+    val count: Int
+
+    data class NewBooks(override val count: Int) : ReviewNotice
+
+    data class Suggestions(override val count: Int) : ReviewNotice
 }
 
 /** Una serie en curso, para su tarjeta de "Continúa leyendo". */
@@ -49,6 +71,7 @@ data class ReadingSeries(
 fun mainContent(
     folders: List<WatchedFolder>?,
     newBookCount: Int,
+    suggestionCount: Int,
     progress: ScanProgress
 ): MainContent {
     if (folders == null) return MainContent.Loading
@@ -63,7 +86,7 @@ fun mainContent(
     if (!hasBooks && withoutAccess == null) {
         return MainContent.NoBooks(folders.singleOrNull()?.name)
     }
-    return MainContent.Library(newBookCount, withoutAccess?.name)
+    return MainContent.Library(newBookCount, suggestionCount, withoutAccess?.name)
 }
 
 private fun firstScan(folder: WatchedFolder, progress: ScanProgress) = when (progress) {

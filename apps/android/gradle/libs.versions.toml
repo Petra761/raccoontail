@@ -22,9 +22,12 @@ hilt = "2.61"
 kotlinxSerialization = "1.13.0"
 kotlinxCoroutines = "1.11.0"
 readium = "3.4.0"
+webkit = "1.18.0"
 media3 = "1.11.2"
 desugarJdkLibs = "2.1.5"
 jsoup = "1.24.1"
+ktor = "3.6.3"
+coil = "3.7.0"
 
 junit = "4.13.2"
 robolectric = "4.18.1"
@@ -69,12 +72,24 @@ androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifec
 androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "androidxHilt" }
 androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "androidxHilt" }
 
+# Ktor: las consultas a los catálogos en línea. OkHttp hace la conexión.
+ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
+ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+# Responde como un servidor, para probar sin internet.
+ktor-client-mock = { module = "io.ktor:ktor-client-mock", version.ref = "ktor" }
+# Coil: enseña imágenes de internet, como las portadas de una búsqueda.
+coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" }
+coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
+
+kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerialization" }
 
 # Readium: abre los libros (shared y streamer) y los muestra (navigator).
 readium-shared = { module = "org.readium.kotlin-toolkit:readium-shared", version.ref = "readium" }
 readium-streamer = { module = "org.readium.kotlin-toolkit:readium-streamer", version.ref = "readium" }
 readium-navigator = { module = "org.readium.kotlin-toolkit:readium-navigator", version.ref = "readium" }
+# Controla los WebView, donde Readium muestra las páginas.
+androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
 # Recorre el libro frase a frase y se las pasa al motor de voz.
 readium-navigator-media-tts = { module = "org.readium.kotlin-toolkit:readium-navigator-media-tts", version.ref = "readium" }
 # Reproducción en segundo plano: servicio, notificación y control desde el lector.

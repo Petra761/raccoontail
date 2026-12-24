@@ -32,3 +32,22 @@ fun MutableList<NavKey>.openInsteadOfCurrentBook(route: ReaderRoute) {
     removeAll { it is ReaderRoute }
     add(route)
 }
+
+/** Vuelve a [route] si ya estaba abierta; si no, la abre encima. */
+fun MutableList<NavKey>.openOrReturnTo(route: NavKey) {
+    if (route !in this) {
+        add(route)
+    } else {
+        while (last() != route) removeAt(lastIndex)
+    }
+}
+
+/** Cierra las pantallas con las que se corrige un libro o una serie: ya se guardó. */
+fun MutableList<NavKey>.closeCorrection() {
+    removeAll { it is IdentifyRoute || it is IdentifyDetailsRoute || it is EditBooksRoute }
+}
+
+/** La serie se unió a otra: su ficha pasa a ser la de la que queda. */
+fun MutableList<NavKey>.replaceSeries(oldId: Long, newId: Long) {
+    replaceAll { if (it == SeriesRoute(oldId)) SeriesRoute(newId) else it }
+}

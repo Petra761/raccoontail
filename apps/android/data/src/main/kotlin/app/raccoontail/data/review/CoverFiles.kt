@@ -17,9 +17,16 @@ class CoverFiles @Inject constructor(@param:ApplicationContext private val conte
      * importarlo no la repite.
      */
     suspend fun save(cover: Bitmap, fingerprint: String): String = withContext(Dispatchers.IO) {
-        val folder = File(context.filesDir, "covers").apply { mkdirs() }
-        val file = File(folder, "${fingerprint.replace('/', '_')}.jpg")
+        val file = file(fingerprint).apply { parentFile?.mkdirs() }
         file.outputStream().use { cover.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
         file.path
     }
+
+    /** La portada que se guardó de ese libro, o `null` si no traía. */
+    suspend fun of(fingerprint: String): String? = withContext(Dispatchers.IO) {
+        file(fingerprint).takeIf { it.exists() }?.path
+    }
+
+    private fun file(fingerprint: String) =
+        File(File(context.filesDir, "covers"), "${fingerprint.replace('/', '_')}.jpg")
 }

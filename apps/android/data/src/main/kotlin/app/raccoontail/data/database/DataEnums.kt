@@ -1,8 +1,8 @@
 package app.raccoontail.data.database
 
 // Valores fijos de las tablas. Se guardan por su nombre: cambiar uno obliga a escribir
-// una migración. Los que también usa el núcleo (BookFormat, SeriesKind, ReadingStatus y
-// UnreadableReason) están en core-domain.
+// una migración. Los que también usa el núcleo (BookFormat, SeriesKind, ReadingStatus,
+// UnreadableReason, CatalogSource y TitleType) están en core-domain.
 
 /** Si el archivo sigue en su carpeta. */
 enum class FilePresence {
@@ -63,24 +63,6 @@ enum class ReviewStatus {
 enum class ProposalSource {
     FILE_ONLY,
     CATALOG
-}
-
-/** Catálogos en línea que consulta la app. */
-enum class CatalogSource {
-    ANILIST,
-    MANGAUPDATES,
-    OPEN_LIBRARY
-}
-
-/** Qué clase de título es cada uno de los que tiene una serie. */
-enum class TitleType {
-    ROMAJI,
-    NATIVE,
-    ENGLISH,
-    SPANISH_OFFICIAL,
-    SPANISH_FAN,
-    FILE_NAME,
-    OTHER
 }
 
 /** De dónde salió la portada de un tomo. */

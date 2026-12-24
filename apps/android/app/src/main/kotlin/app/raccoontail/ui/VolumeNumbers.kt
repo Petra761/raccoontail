@@ -17,6 +17,13 @@ fun formatVolume(number: Double, locale: Locale): String =
 fun parseVolume(text: String): Double? =
     text.trim().takeIf(VolumeText::matches)?.replace(',', '.')?.toDouble()
 
+/** Suma [step] al tomo escrito, sin bajar de 0. Si no hay ninguno, empieza en 0. */
+fun moveVolume(text: String, step: Int, locale: Locale): String =
+    formatVolume(((parseVolume(text) ?: 0.0) + step).coerceAtLeast(0.0), locale)
+
+/** Vale un número o nada: hay libros sin tomo. */
+fun isValidVolume(text: String): Boolean = text.isBlank() || parseVolume(text) != null
+
 /**
  * Junta los tomos seguidos, que llegan en orden: 1, 2, 3 y 5 son "de 1 a 3" y "5". Un tomo
  * solo es un tramo que empieza y termina en él.

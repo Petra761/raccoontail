@@ -4,22 +4,23 @@ import androidx.core.net.toUri
 import androidx.room.withTransaction
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.OpenBookResult
+import app.raccoontail.data.catalog.titleRows
+import app.raccoontail.data.catalog.toSavedWork
 import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.database.ReadingProgressEntity
+import app.raccoontail.data.database.ReviewItemEntity
 import app.raccoontail.data.database.ReviewStatus
 import app.raccoontail.data.database.SeriesEntity
 import app.raccoontail.data.database.SeriesTitleEntity
-import app.raccoontail.data.database.TitleType
 import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.series.toShelfSeries
-import app.raccoontail.domain.KnownTitle
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesByTitle
+import app.raccoontail.domain.TitleType
 import app.raccoontail.domain.advancedTo
-import app.raccoontail.domain.recognizeBook
 import app.raccoontail.domain.titleKey
 import javax.inject.Inject
 import kotlin.time.Clock
@@ -35,7 +36,9 @@ class Approval internal constructor(
     internal val newVolumeIds: List<Long> = emptyList(),
     internal val newTitleIds: List<Long> = emptyList(),
     /** Cómo estaba el tomo al que se agregó el archivo. */
-    internal val volumeBefore: VolumeEntity? = null
+    internal val volumeBefore: VolumeEntity? = null,
+    /** Qué se proponía para cada archivo. */
+    internal val itemsBefore: List<ReviewItemEntity> = emptyList()
 )
 
 /** Pasa libros de la revisión al estante. */
@@ -48,6 +51,7 @@ class ApprovalRepository @Inject constructor(
     private val review = database.reviewDao()
     private val series = database.seriesDao()
     private val progress = database.readingProgressDao()
+    private val catalog = database.catalogDao()
 
     /**
      * Aprueba esos libros. Cada uno entra en la serie que tenga su título o crea una. Si su
@@ -55,7 +59,8 @@ class ApprovalRepository @Inject constructor(
      * reemplazar el que hay.
      */
     suspend fun approve(fileIds: List<Long>): Approval = database.withTransaction {
-        val pending = review.pending().associateBy { it.fileId }
+        val pending = pendingBooks().associateBy { it.fileId }
+        val itemsBefore = pending.keys.intersect(fileIds.toSet()).mapNotNull { review.byFile(it) }
         val approved = mutableListOf<Long>()
         val newSeriesIds = mutableListOf<Long>()
         val newVolumeIds = mutableListOf<Long>()
@@ -63,7 +68,9 @@ class ApprovalRepository @Inject constructor(
 
         for (book in fileIds.mapNotNull(pending::get)) {
             val seriesId =
-                SeriesByTitle(series.shelf().map { it.toShelfSeries() })[book.title]?.id
+                SeriesByTitle(series.shelf().map { it.toShelfSeries() })
+                    .find(book.title, book.kind, book.catalogEntryId, book.catalogSource)
+                    ?.id
                     ?: createSeries(book).also { newSeriesIds += it }
 
             val volume = series.volume(seriesId, book.volumeNumber)
@@ -75,25 +82,41 @@ class ApprovalRepository @Inject constructor(
             place(book.fileId, volumeId)
             approved += book.fileId
         }
-        Approval(approved, newSeriesIds, newVolumeIds, newTitleIds)
+        Approval(
+            approved,
+            newSeriesIds,
+            newVolumeIds,
+            newTitleIds,
+            itemsBefore = itemsBefore.filter { it.fileId in approved }
+        )
     }
 
     /** Suma el archivo a un tomo que ya está en el estante. */
     suspend fun addToVolume(fileId: Long, volumeId: Long): Approval = database.withTransaction {
-        val book = review.pending().find { it.fileId == fileId }
+        val book = pendingBooks().find { it.fileId == fileId }
+        val item = review.byFile(fileId)
         val volume = series.volume(volumeId)
-        if (book == null || volume == null) return@withTransaction Approval(emptyList())
+        if (book == null || item == null || volume == null) {
+            return@withTransaction Approval(emptyList())
+        }
 
         val newTitleIds = addTitles(volume.seriesId, book)
         place(fileId, volumeId)
-        Approval(listOf(fileId), newTitleIds = newTitleIds, volumeBefore = volume)
+        Approval(
+            listOf(fileId),
+            newTitleIds = newTitleIds,
+            volumeBefore = volume,
+            itemsBefore = listOf(item)
+        )
     }
 
     /** Devuelve a la revisión lo aprobado. Lo que entró después en esas series se queda. */
     suspend fun undo(approval: Approval) = database.withTransaction {
-        for (fileId in approval.fileIds) {
-            files.updateVolume(fileId, volumeId = null)
-            review.updateStatus(fileId, ReviewStatus.READY, clock.now())
+        for (item in approval.itemsBefore) {
+            files.updateVolume(item.fileId, volumeId = null)
+            // Mientras estuvo aprobado pudieron llegar opciones para su serie.
+            if (item.status == ReviewStatus.PENDING_LOOKUP) catalog.deleteMatches(item.id)
+            review.update(item.copy(updatedAt = clock.now()))
         }
         approval.volumeBefore?.let { series.update(it) }
         series.deleteTitles(approval.newTitleIds)
@@ -114,7 +137,7 @@ class ApprovalRepository @Inject constructor(
         return database.withTransaction {
             val before = series.volume(volumeId) ?: return@withTransaction false
             val book =
-                review.pending().find { it.fileId == fileId } ?: return@withTransaction false
+                pendingBooks().find { it.fileId == fileId } ?: return@withTransaction false
             addTitles(before.seriesId, book)
             newProgress?.let { progress.save(it) }
 
@@ -160,15 +183,34 @@ class ApprovalRepository @Inject constructor(
         )
     }
 
+    private suspend fun pendingBooks() = review.pending().map { it.toPendingBook() }
+
     private suspend fun createSeries(book: PendingBook): Long {
+        val work = book.catalogEntryId?.let { catalog.byId(it) }?.toSavedWork()?.work
         val id =
             series.insert(
-                SeriesEntity(kind = book.kind, primaryTitle = book.title, createdAt = clock.now())
+                SeriesEntity(
+                    kind = book.kind,
+                    primaryTitle = book.title,
+                    catalogEntryId = book.catalogEntryId,
+                    createdAt = clock.now()
+                )
             )
-        book.author?.let { author ->
+        // El catálogo los trae todos; el archivo, solo el primero. Si no coinciden, manda el
+        // del archivo o el que escribió el usuario.
+        val fromBook = book.author
+        val fromCatalog = work?.authors.orEmpty()
+        val authors =
+            if (fromBook == null || fromBook in fromCatalog) {
+                fromCatalog
+            } else {
+                listOf(fromBook)
+            }
+        for (author in authors) {
             series.insertAuthor(author)
             series.linkAuthor(id, author)
         }
+        if (work != null) series.insertTitles(work.titleRows(id, book.title))
         return id
     }
 
@@ -177,10 +219,15 @@ class ApprovalRepository @Inject constructor(
             seriesId = seriesId,
             number = book.volumeNumber,
             coverPath = book.coverPath,
-            coverSource = book.coverPath?.let { CoverSource.FILE },
+            coverSource = book.coverPath?.let { coverSource(it, book.catalogEntryId) },
             createdAt = clock.now()
         )
     )
+
+    private suspend fun coverSource(coverPath: String, entryId: Long?): CoverSource {
+        val fromCatalog = entryId?.let { catalog.byId(it) }?.coverPath
+        return if (coverPath == fromCatalog) CoverSource.CATALOG else CoverSource.FILE
+    }
 
     /**
      * Guarda los títulos del libro que la serie aún no tiene. Gracias a ellos, el próximo
@@ -188,23 +235,18 @@ class ApprovalRepository @Inject constructor(
      */
     private suspend fun addTitles(seriesId: Long, book: PendingBook): List<Long> {
         val file = files.byId(book.fileId) ?: return emptyList()
-        val recognized = recognizeBook(file.clues())
         val known = series.shelf().first { it.series.id == seriesId }
-        val knownKeys = (known.otherTitles + known.series.primaryTitle).map(::titleKey)
+        val knownKeys =
+            (known.otherTitles.map { it.title } + known.series.primaryTitle).map(::titleKey)
 
         // El título que traía el archivo, por si el usuario lo corrigió.
-        val inside = KnownTitle(recognized.title, isFileName = false)
         val new =
-            (listOf(KnownTitle(book.title, isFileName = false), inside) + recognized.otherTitles)
+            (listOf(FileTitle(book.title, TitleType.OTHER)) + file.fileTitles())
                 .distinctBy { titleKey(it.title) }
                 .filter { titleKey(it.title) !in knownKeys }
         return series.insertTitles(
             new.map {
-                SeriesTitleEntity(
-                    seriesId = seriesId,
-                    title = it.title,
-                    titleType = if (it.isFileName) TitleType.FILE_NAME else TitleType.OTHER
-                )
+                SeriesTitleEntity(seriesId = seriesId, title = it.title, titleType = it.type)
             }
         )
     }

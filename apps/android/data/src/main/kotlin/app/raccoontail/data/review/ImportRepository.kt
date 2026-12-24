@@ -7,7 +7,9 @@ import app.raccoontail.data.database.ProposalSource
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.database.ReviewItemEntity
 import app.raccoontail.data.database.ReviewStatus
+import app.raccoontail.data.series.toShelfSeries
 import app.raccoontail.domain.BookClues
+import app.raccoontail.domain.SeriesByTitle
 import app.raccoontail.domain.UnreadableReason
 import app.raccoontail.domain.recognizeBook
 import javax.inject.Inject
@@ -42,7 +44,10 @@ class ImportRepository @Inject constructor(
 
     suspend fun filesToImport(): List<FileToImport> = review.observeFilesToImport().first()
 
-    /** Propone obra y tomo para [file] a partir de lo que trae por dentro. */
+    /**
+     * Propone obra y tomo para [file] a partir de lo que trae por dentro. Queda en la cola de
+     * los catálogos, salvo que sea de una serie que ya está en el estante.
+     */
     suspend fun saveProposal(file: FileToImport, details: BookDetails) {
         val coverPath = details.cover?.let { covers.save(it, file.fingerprint ?: "${file.id}") }
         val book =
@@ -68,7 +73,7 @@ class ImportRepository @Inject constructor(
                 )
             },
             item =
-                newItem(file.id, ReviewStatus.READY).copy(
+                newItem(file.id, ReviewStatus.PENDING_LOOKUP).copy(
                     proposedTitle = book.title,
                     proposedVolumeNumber = book.volumeNumber,
                     proposedKind = book.kind,
@@ -98,7 +103,15 @@ class ImportRepository @Inject constructor(
         val row = files.byId(fileId) ?: return@withTransaction
         files.update(withDetails(row))
         review.delete(fileId)
-        review.insert(item.copy(duplicateOfFileId = review.originalOf(fileId)))
+        val known =
+            item.proposedKind?.let { kind ->
+                SeriesByTitle(database.seriesDao().shelf().map { it.toShelfSeries() })
+                    .find(item.proposedTitle.orEmpty(), kind)
+            }
+        review.insert(
+            (if (known == null) item else item.joining(known))
+                .copy(duplicateOfFileId = review.originalOf(fileId))
+        )
     }
 
     private fun newItem(fileId: Long, status: ReviewStatus): ReviewItemEntity {

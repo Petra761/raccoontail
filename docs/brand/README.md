@@ -117,6 +117,10 @@ El script también genera las capas del icono adaptable de Android en `apps/andr
 
 El fondo es un celeste vivo (`#8DB8F5`), definido en `colors.xml` de la app: el fondo claro del tema se confundía con los fondos de pantalla claros. Los iconos de los temas claros tienen sus propios colores, más vivos que los del logo, en `ICONS` dentro del script; en la paleta su fondo es `icon-background`. Los iconos de los temas oscuros usan los colores de su tema.
 
+## Logo de la barra de la app de Android
+
+El script genera también el logo con nombre, en horizontal, para la barra superior de la pantalla principal: `ic_logo_horizontal.xml`, en `drawable/` (tema `tinta`) y en `drawable-night/` (tema oscuro).
+
 ## Regenerar los archivos
 
 Hay que cambiar o agregar un tema en `THEMES`, dentro de [build_brand.py](./tools/build_brand.py), y volver a ejecutarlo. Las formas del logo están en [logo_geometry.py](./tools/logo_geometry.py). La animación está en [logo_animation.py](./tools/logo_animation.py) y las posturas de la cola en [tail_poses.json](./tools/tail_poses.json); los colores salen del tema, así que un tema nuevo ya sale animado. Si cambia el dibujo de la cola, el script se detiene y avisa que hay que rehacer las posturas.

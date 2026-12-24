@@ -6,39 +6,33 @@
     <link rel="stylesheet" href="base.css" />
     <style>
       @page {
-        size: 1060px 660px;
+        size: 1320px 660px;
         margin: 0;
       }
     </style>
   </head>
   <body>
     <div class="sheet">
-      <h1>Estante, filtros y búsqueda (V01, V05, V06)</h1>
-      <div class="grid" style="--cols: 4">
+      <h1>Estante, filtros y búsqueda (V01, V05, V06, V32)</h1>
+      <div class="grid" style="--cols: 5">
         <div>
           <p class="cap">Fila por serie</p>
           <div class="ph">
             <div class="top"><span style="flex: 1">RaccoonTail</span><i class="ti ti-search"></i></div>
             <div class="body">
               <div class="mu">Tu estante</div>
-              <div>Make Heroine ga Oosugiru! <i class="ti ti-chevron-right"></i></div>
-              <div class="row">
+              <div>Make Heroine ga Oosugiru! <i class="ti ti-heart-filled"></i> <i class="ti ti-chevron-right"></i></div>
+              <div class="shelf">
                 <i class="n">1</i>
-                <div class="cv"><b>2</b></div>
-                <div class="cv next"><b>3</b></div>
+                <div class="sp">1</div>
+                <div class="cv"><span class="band">2<br />60 %</span></div>
+                <div class="cv"><span class="band next">3<br />Sigue</span></div>
                 <div class="cv"><b>4</b></div>
-                <div class="cv"><b>5</b></div>
-                <div class="more">+3</div>
+                <div class="more">+4</div>
               </div>
-              <div class="mu" style="font-size: 10px"><i class="n">2</i> "+3" abre la ficha · <i class="n">3</i> Vas en el tomo 2: se ven del 2 en adelante</div>
-              <div style="margin-top: 6px">Serie corta <i class="ti ti-chevron-right"></i></div>
-              <div class="row">
-                <div class="cv"><b>1</b></div>
-                <div class="cv"><b>2</b></div>
-              </div>
-              <div class="mu" style="font-size: 10px">2 tomos: sin "+N"; el nombre abre la ficha</div>
-              <div style="margin-top: 6px">Serie sin empezar <i class="ti ti-chevron-right"></i></div>
-              <div class="row">
+              <div class="mu" style="font-size: 10px"><i class="n">2</i> "+4" y los lomos abren la ficha · <i class="n">3</i> Lo leído, de lomo</div>
+              <div style="margin-top: 4px">Serie sin empezar <i class="ti ti-chevron-right"></i></div>
+              <div class="shelf">
                 <div class="cv"><b>1</b></div>
                 <div class="cv"><b>2</b></div>
                 <div class="cv"><b>3</b></div>
@@ -46,18 +40,41 @@
                 <div class="more">+2</div>
               </div>
               <div class="mu" style="font-size: 10px">Sin empezar: se ven los primeros</div>
-              <div style="margin-top: 6px">Serie terminada <i class="ti ti-chevron-right"></i></div>
-              <div class="row">
-                <div class="cv"><b>7</b></div>
-                <div class="cv"><b>8</b></div>
-                <div class="cv"><b>9</b></div>
-                <div class="cv"><b>10</b></div>
-                <div class="more">+6</div>
+              <div style="margin-top: 4px">Serie terminada <i class="ti ti-chevron-right"></i></div>
+              <div class="shelf">
+                <div class="sp">1</div><div class="sp">2</div><div class="sp">3</div><div class="sp">4</div><div class="sp">5</div><div class="sp">6</div><div class="sp">7</div><div class="sp">8</div>
               </div>
-              <div class="mu" style="font-size: 10px">Terminada: se ven los últimos</div>
+              <div class="mu" style="font-size: 10px">Terminada: hasta 10 lomos</div>
+              <div style="margin-top: 4px; font-weight: 600">Libros sueltos</div>
+              <div class="row"><div class="cv"></div><div class="cv"></div><div class="cv"></div></div>
             </div>
           </div>
           <p class="sub">Caben las portadas que entran sin deslizar. El número va en cada portada.</p>
+        </div>
+
+        <div>
+          <p class="cap">V32 Hoja de vista y orden</p>
+          <div class="ph">
+            <div class="top"><span>RaccoonTail</span></div>
+            <div class="body">
+              <div class="ln"></div>
+              <div class="ln"></div>
+            </div>
+            <div class="dim"></div>
+            <div class="sheetup">
+              <div class="grab"></div>
+              <div style="font-weight: 600; font-size: 12px"><i class="n">11</i> Ver el estante</div>
+              <div><i class="ti ti-circle-dot"></i> Por serie</div>
+              <div><i class="ti ti-circle"></i> Cuadrícula</div>
+              <div><i class="ti ti-circle"></i> Solo portadas</div>
+              <div><i class="ti ti-circle"></i> Lista</div>
+              <div class="rw" style="border-top: 1px solid var(--border); padding-top: 7px"><span><i class="n">12</i> Lomos en los leídos</span><i class="ti ti-toggle-right-filled" style="font-size: 18px"></i></div>
+              <div style="font-weight: 600; font-size: 12px; margin-top: 4px"><i class="n">13</i> Orden</div>
+              <div><i class="ti ti-circle-dot"></i> Última actividad</div>
+              <div><i class="ti ti-circle"></i> Alfabético</div>
+            </div>
+          </div>
+          <p class="sub">Las tres elecciones se recuerdan. Sin lomos, la fila empieza en el tomo actual.</p>
         </div>
 
         <div>
@@ -72,6 +89,7 @@
             <div class="sheetup">
               <div class="grab"></div>
               <div style="font-weight: 600; font-size: 12px"><i class="n">4</i> Filtrar estante</div>
+              <div class="row"><span class="chip"><i class="ti ti-heart"></i> Favoritos</span></div>
               <div class="mu" style="font-size: 10px">Tipo</div>
               <div class="row"><span class="chip on">Light novel</span><span class="chip">Otros</span></div>
               <div class="mu" style="font-size: 10px">Estado</div>

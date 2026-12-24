@@ -153,6 +153,7 @@ Table series {
   kind text [not null, note: 'SeriesKind: LIGHT_NOVEL, MANGA, OTHER']
   primary_title text [not null, note: 'String. Título principal: el que eligió el usuario; si no eligió, el japonés romanizado o el original si no es japonés']
   catalog_entry_id integer [ref: > catalog_entry.id, note: 'Long?. Obra del catálogo con la que se identificó']
+  is_favorite integer [not null, default: 0, note: 'Boolean. 1 si el usuario la marcó con el corazón. Al unir dos series, basta con que una lo fuera']
   created_at integer [not null, note: 'Instant']
 
   Indexes {
@@ -201,6 +202,7 @@ Table volume {
   title text [note: 'String?. Título propio del tomo, si lo tiene']
   cover_path text [note: 'String?. Portada elegida, en la carpeta privada de la app']
   cover_source text [note: 'CoverSource?: FILE, CATALOG, USER']
+  spine_color integer [note: 'Int?. Color del lomo, 0xRRGGBB, sacado de la portada. Vacío: sin calcular. Al cambiar cover_path se vacía']
   reading_status text [not null, default: 'PENDING', note: 'ReadingStatus: PENDING, READING, FINISHED']
   status_set_manually integer [not null, default: 0, note: 'Boolean. 1 si el usuario cambió el estado a mano']
   last_read_file_id integer [ref: > book_file.id, note: 'Long?. Archivo cuyo progreso muestra el tomo']

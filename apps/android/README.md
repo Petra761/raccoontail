@@ -76,6 +76,16 @@ pyftsubset ZenKakuGothicNew-Bold.ttf --unicodes=U+0020-024F,U+1E00-1EFF,U+2010-2
 pyftsubset DelaGothicOne-Regular.ttf --unicodes=U+0020-024F,U+1E00-1EFF,U+2010-2030,U+20AC --output-file=dela_gothic_one.ttf
 ```
 
+## Estante
+
+El diseño está en [Diseño del estante](../../docs/superpowers/specs/2026-12-24-estante-design.md).
+
+- Las cuatro vistas son filas de una sola lista (`LazyColumn`), la de la pantalla principal: así todo se desplaza junto. Están en `shelf/`; `ShelfRowLayout` decide cuántos lomos y portadas caben.
+- El color de cada lomo lo calcula `SpineColorRepository`, del módulo `data`, en segundo plano, y se guarda con el tomo.
+- Los estados cambian en `ReadingStatusRepository`. `ActiveReadingTimer` cuenta los 2 minutos de lectura activa; la voz suma los suyos.
+- El menú de un tomo y sus diálogos son uno para toda la app: están en `volume/`.
+- El mini reproductor (`player/`) maneja la voz con el mismo `VoiceControl` que el lector. Va en `RaccoonTailApp`, debajo de todas las pantallas menos el lector.
+
 ## Logo animado
 
 `AnimatedLogo` (en `ui/components/`) es el indicador para las esperas de pantalla completa. Lo usa la pantalla principal durante la primera revisión de carpetas.
@@ -120,4 +130,5 @@ La colección se guarda con Room en `collection.db`, dentro de la zona privada d
 ## Pendientes
 
 - `applicationId` es `app.raccoontail`. Cambiarlo más adelante obliga a reinstalar la app y se pierden sus datos, así que conviene confirmarlo antes de guardar datos reales.
-- Los botones "Abrir EPUB" y "Seguir leyendo" y la lista de Revisión son provisionales, hasta que exista la biblioteca.
+- La búsqueda todavía no está hecha: su pantalla está vacía.
+- La versión de producción se compila sin R8, que quita el código sin usar y lo optimiza. Hay que decidirlo antes de publicar.

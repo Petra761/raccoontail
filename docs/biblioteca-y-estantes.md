@@ -47,8 +47,8 @@ Todo lo demás depende de esto. Si la app se equivoca de obra o de tomo, el "sig
 5. Existe una opción **"Identificar libro"** para buscar a mano en el catálogo y elegir obra, formato y tomo, sin depender de los datos que traiga el archivo. Sirve al importar y para corregir después.
 6. La light novel y el manga de una misma obra son **series separadas**, enlazadas entre sí.
 7. La app tiene un **Inicio** con "Continúa leyendo" y dos secciones: **Libros** (light novels y otros libros) y **Manga**. Actualizado el 21-12-2026 en [Interfaz y navegación](./interfaz-y-navegacion.md): Inicio y estante son una sola pantalla, y Libros y Manga son pestañas dentro del estante.
-8. Cada sección permite **cambiar de vista**. En celular: portadas o lista. La vista de lomos queda para una futura versión web.
-9. Habrá **colecciones propias** creadas por el usuario, además de las series.
+8. Cada sección permite **cambiar de vista**. En celular: portadas o lista. La vista de lomos queda para una futura versión web. Ampliado por el usuario el 24-12-2026 en [Diseño del estante](./superpowers/specs/2026-12-24-estante-design.md): cuatro vistas (por serie, cuadrícula, solo portadas y lista), y los tomos ya leídos se ven de lomo. Un estante hecho solo de lomos sigue siendo de la web.
+9. Habrá **colecciones propias** creadas por el usuario, además de las series. Precisado el 24-12-2026: **favorito** no es una colección, sino una marca de la serie o del libro suelto, y entra en el MVP.
 10. El autor es una **opción de filtro**.
 11. La app **lee los archivos desde las carpetas del usuario**, sin copiarlos.
 12. Un mismo tomo en varios idiomas o formatos es **un solo tomo con varios archivos**.
@@ -165,7 +165,7 @@ Propuesta: los estados cambian solos y se pueden cambiar a mano.
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pendiente | El tomo no se ha abierto                                                                                                                       |
 | Leyendo   | Al abrirlo por primera vez. Actualizado el 21-12-2026 en [Interfaz y navegación](./interfaz-y-navegacion.md): tras 2 minutos de lectura activa |
-| Terminado | Al llegar al final                                                                                                                             |
+| Terminado | Al llegar al final. Desde el 24-12-2026, también al leer 2 minutos del tomo siguiente si este pasa del 90 %                                    |
 
 El cambio manual sirve, por ejemplo, para marcar como terminado algo leído en otra app.
 
@@ -176,6 +176,14 @@ Propuesta:
 1. Se usa la portada que trae el archivo: en un EPUB la que tiene dentro, en un CBZ la primera imagen y en un PDF la primera página.
 2. Si no trae ninguna o se ve mal, se usa la del catálogo al identificar el libro.
 3. El usuario puede cambiarla a mano desde "Identificar libro".
+
+### Lomos
+
+Añadidos el 24-12-2026. Los archivos casi nunca traen una imagen del lomo, así que la app lo dibuja:
+
+- **Color:** el más presente en la portada, con ventaja para los vivos. Se calcula una sola vez y se guarda con el tomo. Sin portada, o sin un color claro, queda en crema.
+- **Texto:** el número del tomo y, en los lomos altos, el título en vertical. Va en claro o en oscuro, lo que mejor se lea.
+- Se pueden quitar con "Lomos en los leídos": entonces solo se ven portadas.
 
 ## Cómo se ve y se navega el estante
 
@@ -203,13 +211,13 @@ Barra inferior con cuatro secciones, más una búsqueda arriba:
 ### Secciones Libros y Manga
 
 - Las series se muestran agrupadas, con sus tomos en orden.
-- El tomo siguiente al que se está leyendo se destaca con un borde.
-- **Filtros:** tipo (en Libros, light novel u otros), estado, autor y colección.
-- **Vistas:** portadas o lista en celular. La vista de lomos, como un estante real, queda para la versión web.
+- El tomo siguiente al que se está leyendo se destaca con una faja azul que dice "Sigue" (desde el 24-12-2026; antes, un borde).
+- **Filtros:** favoritos, tipo (en Libros, light novel u otros), estado, autor y colección.
+- **Vistas:** por serie, cuadrícula, solo portadas y lista en celular. Un estante hecho solo de lomos queda para la versión web.
 
 ### Colecciones propias
 
-- El usuario crea grupos como "favoritos" o "para releer" y les añade tomos o series enteras.
+- El usuario crea grupos como "para releer" y les añade tomos o series enteras.
 - Propuesta: una colección puede mezclar libros y manga.
 
 ## Dónde viven los archivos y los datos
@@ -223,17 +231,17 @@ Barra inferior con cuatro secciones, más una búsqueda arriba:
 
 El MVP de la biblioteca acompaña al MVP de lectura, que solo abre EPUB.
 
-| Área           | Entra en el MVP                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------ |
-| Archivos       | Lectura desde las carpetas elegidas, detección de archivos nuevos y aviso de "archivo no encontrado"   |
-| Reconocimiento | Datos internos del EPUB, nombre del archivo y de la carpeta, y búsqueda automática en el catálogo      |
-| Revisión       | Lista de revisión con propuestas, aprobar de uno en uno o todo junto, e "Identificar libro"            |
-| Títulos        | Romanizado como principal y ajuste para mostrar el título en español                                   |
-| Series         | Agrupación por serie y orden por tomo, con un archivo por tomo                                         |
-| Estante        | Inicio con "Continúa leyendo" y tomo siguiente asomando; sección Libros con vistas de portadas y lista |
-| Estados        | Pendiente, leyendo y terminado, automáticos y editables                                                |
-| Búsqueda       | Por cualquier título; filtros por tipo y estado                                                        |
-| Portadas       | La del EPUB o la del catálogo, editable                                                                |
+| Área           | Entra en el MVP                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Archivos       | Lectura desde las carpetas elegidas, detección de archivos nuevos y aviso de "archivo no encontrado"                      |
+| Reconocimiento | Datos internos del EPUB, nombre del archivo y de la carpeta, y búsqueda automática en el catálogo                         |
+| Revisión       | Lista de revisión con propuestas, aprobar de uno en uno o todo junto, e "Identificar libro"                               |
+| Títulos        | Romanizado como principal y ajuste para mostrar el título en español                                                      |
+| Series         | Agrupación por serie y orden por tomo, con un archivo por tomo                                                            |
+| Estante        | Inicio con "Continúa leyendo" y tomo siguiente asomando; sección Libros con cuatro vistas, favoritos y los leídos de lomo |
+| Estados        | Pendiente, leyendo y terminado, automáticos y editables                                                                   |
+| Búsqueda       | Por cualquier título; filtros por tipo y estado                                                                           |
+| Portadas       | La del EPUB o la del catálogo, editable                                                                                   |
 
 Llega después, sin descartarse:
 
@@ -243,7 +251,7 @@ Llega después, sin descartarse:
 | Colecciones propias y filtro por autor      | Después del MVP      | Ordenan más, pero no impiden ver qué sigue                               |
 | Varios archivos por tomo                    | MVP (adelantado)     | Decidido en [Arquitectura](./arquitectura.md): selector al abrir el tomo |
 | Enlace entre light novel y manga            | Con la sección Manga | Necesita ambas series en la app                                          |
-| Vista de lomos                              | Versión web          | No funciona bien en pantallas de celular                                 |
+| Estante hecho solo de lomos                 | Versión web          | No funciona bien en pantallas de celular                                 |
 
 ## Temas que quedan fuera de este documento
 

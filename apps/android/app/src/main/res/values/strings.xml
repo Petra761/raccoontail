@@ -32,6 +32,10 @@
     <item quantity="one">%d libro nuevo para revisar</item>
     <item quantity="other">%d libros nuevos para revisar</item>
   </plurals>
+  <plurals name="main_suggestion_notice">
+    <item quantity="one">%d sugerencia para tus series</item>
+    <item quantity="other">%d sugerencias para tus series</item>
+  </plurals>
   <string name="main_continue_reading">Continúa leyendo</string>
   <!-- %1$d es el número de tomo; %2$s, el progreso ya con formato ("60 %"). -->
   <string name="main_volume_progress">Tomo %1$d · %2$s</string>

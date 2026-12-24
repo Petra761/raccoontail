@@ -39,8 +39,13 @@ class MainViewModel @Inject constructor(
     private val voiceSettings: VoiceSettingsRepository
 ) : ViewModel() {
     val content: StateFlow<MainContent> =
-        combine(folders.folders, review.pending, scanner.progress) { all, pending, progress ->
-            mainContent(all, pending.size, progress)
+        combine(
+            folders.folders,
+            review.pending,
+            review.suggestionCount,
+            scanner.progress
+        ) { all, pending, suggestionCount, progress ->
+            mainContent(all, pending.size, suggestionCount, progress)
         }.withoutFlicker()
             .stateIn(viewModelScope, WhileVisible, MainContent.Loading)
 

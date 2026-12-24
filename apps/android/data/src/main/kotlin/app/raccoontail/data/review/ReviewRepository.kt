@@ -57,6 +57,10 @@ class ReviewRepository @Inject constructor(
             )
         }.distinctUntilChanged()
 
+    /** Cuántas series del estante tienen una sugerencia sin responder. */
+    val suggestionCount: Flow<Int> =
+        review.observeSuggestions().map { it.size }.distinctUntilChanged()
+
     val ignored: Flow<List<IgnoredFile>> = review.observeIgnored().distinctUntilChanged()
 
     /** Cambia los datos de un archivo. Lo que escribe el usuario ya no hay que comprobarlo. */

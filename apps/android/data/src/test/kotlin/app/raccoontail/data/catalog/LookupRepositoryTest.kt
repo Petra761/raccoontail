@@ -210,6 +210,8 @@ class LookupRepositoryTest {
         assertEquals(seriesId, suggestion.seriesId)
         assertEquals("Make Heroine ga Oosugiru!", suggestion.workTitle)
         assertNotNull(suggestion.entryId)
+        // Dos libros de la serie, pero una sola sugerencia.
+        assertEquals(1, review.suggestionCount.first())
         assertEquals("Too Many Losing Heroines!", shelf.first().single().title)
         assertTrue(lookups.waiting().isEmpty())
     }

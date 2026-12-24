@@ -134,8 +134,8 @@ fun MainScreen(
                     content.folderWithoutAccess?.let { folderName ->
                         item { NoAccessNotice(folderName, onClick = onFoldersClick) }
                     }
-                    if (content.newBookCount > 0) {
-                        item { ReviewNotice(content.newBookCount, onClick = onReviewClick) }
+                    content.reviewNotice?.let { notice ->
+                        item { ReviewNoticeCard(notice, onClick = onReviewClick) }
                     }
                     if (continueReading.isNotEmpty()) {
                         item { SectionTitle(stringResource(R.string.main_continue_reading)) }
@@ -251,13 +251,18 @@ private fun FolderImage() {
     )
 }
 
-/** Aviso de que hay libros nuevos. Tocarlo abre la revisión. */
+/** Aviso de que hay algo por revisar. Tocarlo abre la revisión. */
 @Composable
-private fun ReviewNotice(count: Int, onClick: () -> Unit) {
+private fun ReviewNoticeCard(notice: ReviewNotice, onClick: () -> Unit) {
+    val text =
+        when (notice) {
+            is ReviewNotice.NewBooks -> R.plurals.main_review_notice
+            is ReviewNotice.Suggestions -> R.plurals.main_suggestion_notice
+        }
     Notice(
         // El primer count elige singular o plural; el segundo es el número que se
         // escribe en el texto.
-        text = pluralStringResource(R.plurals.main_review_notice, count, count),
+        text = pluralStringResource(text, notice.count, notice.count),
         containerColor = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         onClick = onClick

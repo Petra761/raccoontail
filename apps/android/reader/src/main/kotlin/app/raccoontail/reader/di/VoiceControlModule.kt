@@ -7,7 +7,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.components.ViewModelComponent
 
-/** Le dice a Hilt qué usar cuando el lector pide un [VoiceControl]. */
+/** Le dice a Hilt qué usar cuando le piden un [VoiceControl]. */
 @Module
 @InstallIn(ViewModelComponent::class)
 internal interface VoiceControlModule {

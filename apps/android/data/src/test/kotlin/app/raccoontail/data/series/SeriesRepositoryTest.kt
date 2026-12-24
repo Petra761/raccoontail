@@ -105,4 +105,36 @@ class SeriesRepositoryTest {
         assertNull(repository.fileLocation(looseId)?.folderName)
         assertNull(repository.fileLocation(99))
     }
+
+    @Test
+    fun `una direccion anterior muestra su serie`() = runBlocking {
+        val seriesId = dao.insert(seriesRow("Serie A"))
+        val volumeId = dao.insert(volumeRow(seriesId, 2.0))
+        val files = database.bookFileDao()
+        val fileId = files.insert(fileRow(volumeId = volumeId))
+        val file = checkNotNull(files.byId(fileId))
+        files.move(file, "content://nueva")
+
+        val expected = BookLabel("Serie A", 2.0)
+        assertEquals(expected, repository.bookLabel(file.documentUri))
+        assertEquals(expected, repository.bookLabel("content://nueva"))
+    }
+
+    @Test
+    fun `un archivo suelto muestra su titulo`() = runBlocking {
+        val files = database.bookFileDao()
+        val titled = fileRow().copy(documentUri = "content://a", embeddedTitle = "Un título")
+        files.insert(titled)
+        files.insert(
+            titled.copy(
+                documentUri = "content://b",
+                fileName = "sin titulo.epub",
+                embeddedTitle = null
+            )
+        )
+
+        assertEquals(BookLabel("Un título", null), repository.bookLabel("content://a"))
+        assertEquals(BookLabel("sin titulo", null), repository.bookLabel("content://b"))
+        assertNull(repository.bookLabel("content://desconocido"))
+    }
 }

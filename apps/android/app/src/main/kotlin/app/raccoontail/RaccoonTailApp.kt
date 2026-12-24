@@ -1,13 +1,23 @@
 package app.raccoontail
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavEntryDecorator
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
@@ -41,6 +51,8 @@ import app.raccoontail.navigation.open
 import app.raccoontail.navigation.openInsteadOfCurrentBook
 import app.raccoontail.navigation.openOrReturnTo
 import app.raccoontail.navigation.replaceSeries
+import app.raccoontail.player.MiniPlayer
+import app.raccoontail.player.MiniPlayerViewModel
 import app.raccoontail.reader.ReaderScreen
 import app.raccoontail.review.ReviewGroupScreen
 import app.raccoontail.review.ReviewMessages
@@ -67,7 +79,8 @@ fun RaccoonTailApp(
     onRequestOpened: () -> Unit,
     viewModel: MainViewModel = hiltViewModel(),
     reviewViewModel: ReviewViewModel = hiltViewModel(),
-    volumeActions: VolumeActionsViewModel = hiltViewModel()
+    volumeActions: VolumeActionsViewModel = hiltViewModel(),
+    miniPlayer: MiniPlayerViewModel = hiltViewModel()
 ) {
     // Se conserva al girar el celular y cuando Android cierra la app en segundo
     // plano.
@@ -111,155 +124,201 @@ fun RaccoonTailApp(
         onSeries = { seriesId -> backStack.open(SeriesRoute(seriesId)) }
     )
 
-    NavDisplay(
-        backStack = backStack,
-        onBack = { backStack.goBack() },
-        // Cada pantalla abierta guarda su propio estado (desplazamiento de
-        // listas, ViewModel...) y lo pierde al cerrarse.
-        entryDecorators =
-            listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator()
-            ),
-        // Qué pantalla corresponde a cada ruta. Las pantallas no conocen la
-        // navegación: solo avisan de lo que se tocó.
-        entryProvider =
-            entryProvider {
-                entry<MainRoute> {
-                    val content by viewModel.content.collectAsStateWithLifecycle()
-                    val shelf by viewModel.shelf.collectAsStateWithLifecycle()
-                    val folderResult by viewModel.folderResult.collectAsStateWithLifecycle()
-                    FolderResultMessage(folderResult, snackbar, viewModel::onFolderResultShown)
-
-                    val actions = remember(volumeActions) { shelfActions(fromShelf = true) }
-
-                    MainScreen(
-                        content = content,
-                        shelf = shelf,
-                        shelfActions = actions,
-                        shelfOptions =
-                            ShelfOptions(
-                                onView = viewModel::setView,
-                                onOrder = viewModel::setOrder,
-                                onShowSpines = viewModel::setShowSpines,
-                                onFilters = viewModel::setFilters
-                            ),
-                        snackbar = snackbar,
-                        onChooseFolderClick = rememberFolderPicker(viewModel::onFolderPicked),
-                        onFoldersClick = { backStack.open(FoldersRoute) },
-                        onSearchClick = { backStack.open(SearchRoute) },
-                        onSettingsClick = { backStack.open(SettingsRoute) },
-                        onReviewClick = { backStack.open(ReviewRoute) }
-                    )
-                }
-                entry<SearchRoute> { SearchScreen(onBack = { backStack.goBack() }) }
-                entry<SeriesRoute> { route ->
-                    SeriesScreen(
-                        seriesId = route.seriesId,
-                        onBack = { backStack.goBack() },
-                        actions =
-                            remember(volumeActions) { shelfActions(fromShelf = false) },
-                        onIdentify = {
-                            backStack.open(IdentifyRoute(seriesId = route.seriesId))
-                        },
-                        onFinishSeries = { volumeActions.finishSeries(route.seriesId) },
-                        snackbar = snackbar
-                    )
-                }
-                entry<ReaderRoute> { route ->
-                    ReaderScreen(
-                        bookUri = route.bookUri,
-                        onBack = { backStack.goBack() }
-                    )
-                }
-                entry<ReviewRoute> {
-                    ReviewScreen(
-                        viewModel = reviewViewModel,
-                        snackbar = snackbar,
-                        onBack = { backStack.goBack() },
-                        onOpenGroup = { fileIds -> backStack.open(ReviewGroupRoute(fileIds)) },
-                        onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) },
-                        onIdentify = { fileIds -> backStack.open(IdentifyRoute(fileIds)) },
-                        onIdentifySeries = { seriesId ->
-                            backStack.open(IdentifyRoute(seriesId = seriesId))
-                        }
-                    )
-                }
-                entry<ReviewGroupRoute> { route ->
-                    ReviewGroupScreen(
-                        fileIds = route.fileIds,
-                        viewModel = reviewViewModel,
-                        snackbar = snackbar,
-                        // Se cierra sola al aprobar todo: se quita ella y no la que esté encima.
-                        onBack = { backStack.close(route) },
-                        onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) },
-                        onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) },
-                        onIdentify = { fileIds -> backStack.open(IdentifyRoute(fileIds)) }
-                    )
-                }
-                entry<EditBooksRoute> { route ->
-                    EditBooksScreen(
-                        fileIds = route.fileIds,
-                        onClose = { backStack.close(route) },
-                        onSaved = { backStack.closeCorrection() },
-                        onSearchInCatalog = {
-                            backStack.openOrReturnTo(IdentifyRoute(route.fileIds))
-                        }
-                    )
-                }
-                entry<IdentifyRoute> { route ->
-                    val editByHand = {
-                        backStack.openOrReturnTo(EditBooksRoute(route.fileIds))
-                    }
-                    IdentifySearchScreen(
-                        target = route,
-                        onClose = { backStack.close(route) },
-                        onWorkClick = { entryId ->
-                            backStack.open(IdentifyDetailsRoute(route, entryId))
-                        },
-                        onEditByHand = editByHand.takeIf { route.fileIds.isNotEmpty() }
-                    )
-                }
-                entry<IdentifyDetailsRoute> { route ->
-                    val onIdentified: (Identification?) -> Unit = { done ->
-                        backStack.closeCorrection()
-                        done?.goneSeriesId?.let { backStack.replaceSeries(it, done.seriesId) }
-                    }
-                    IdentifyDetailsScreen(
-                        target = route.target,
-                        entryId = route.entryId,
-                        onBack = { backStack.close(route) },
-                        onFilesSaved = { backStack.closeCorrection() },
-                        onSaveSeries = { seriesId, title ->
-                            reviewViewModel.identifySeries(
-                                seriesId,
-                                route.entryId,
-                                title,
-                                onIdentified
-                            )
-                        },
-                        onSaveVolume = { volumeId, title, number ->
-                            reviewViewModel.identifyVolume(
-                                volumeId,
-                                route.entryId,
-                                title,
-                                number,
-                                onIdentified
-                            )
-                        }
-                    )
-                }
-                entry<SettingsRoute> {
-                    SettingsScreen(
-                        onBack = { backStack.goBack() },
-                        onFoldersClick = { backStack.open(FoldersRoute) },
-                        onIgnoredClick = { backStack.open(IgnoredFilesRoute) }
-                    )
-                }
-                entry<IgnoredFilesRoute> {
-                    IgnoredFilesScreen(onBack = { backStack.goBack() })
-                }
-                entry<FoldersRoute> { FoldersScreen(onBack = { backStack.goBack() }) }
+    val voice by miniPlayer.state.collectAsStateWithLifecycle()
+    Scaffold(
+        bottomBar = {
+            // El lector tiene sus propios controles.
+            val playing = voice?.takeIf { backStack.last() !is ReaderRoute }
+            if (playing != null) {
+                MiniPlayer(
+                    state = playing,
+                    onOpen = {
+                        backStack.openInsteadOfCurrentBook(ReaderRoute(playing.bookUri))
+                    },
+                    onPlayPause = miniPlayer::playPause,
+                    onStop = miniPlayer::stop
+                )
             }
-    )
+        },
+        // De la barra de Android se encarga cada pantalla.
+        contentWindowInsets = WindowInsets(0)
+    ) { spaceForPlayer ->
+        NavDisplay(
+            backStack = backStack,
+            onBack = { backStack.goBack() },
+            // Cada pantalla abierta guarda su propio estado (desplazamiento de
+            // listas, ViewModel...) y lo pierde al cerrarse.
+            entryDecorators =
+                listOf(
+                    rememberSpaceForPlayer(spaceForPlayer),
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator()
+                ),
+            // Qué pantalla corresponde a cada ruta. Las pantallas no conocen la
+            // navegación: solo avisan de lo que se tocó.
+            entryProvider =
+                entryProvider {
+                    entry<MainRoute> {
+                        val content by viewModel.content.collectAsStateWithLifecycle()
+                        val shelf by viewModel.shelf.collectAsStateWithLifecycle()
+                        val folderResult by viewModel.folderResult.collectAsStateWithLifecycle()
+                        FolderResultMessage(folderResult, snackbar, viewModel::onFolderResultShown)
+
+                        val actions = remember(volumeActions) { shelfActions(fromShelf = true) }
+
+                        MainScreen(
+                            content = content,
+                            shelf = shelf,
+                            shelfActions = actions,
+                            shelfOptions =
+                                ShelfOptions(
+                                    onView = viewModel::setView,
+                                    onOrder = viewModel::setOrder,
+                                    onShowSpines = viewModel::setShowSpines,
+                                    onFilters = viewModel::setFilters
+                                ),
+                            snackbar = snackbar,
+                            onChooseFolderClick = rememberFolderPicker(viewModel::onFolderPicked),
+                            onFoldersClick = { backStack.open(FoldersRoute) },
+                            onSearchClick = { backStack.open(SearchRoute) },
+                            onSettingsClick = { backStack.open(SettingsRoute) },
+                            onReviewClick = { backStack.open(ReviewRoute) }
+                        )
+                    }
+                    entry<SearchRoute> { SearchScreen(onBack = { backStack.goBack() }) }
+                    entry<SeriesRoute> { route ->
+                        SeriesScreen(
+                            seriesId = route.seriesId,
+                            onBack = { backStack.goBack() },
+                            actions =
+                                remember(volumeActions) { shelfActions(fromShelf = false) },
+                            onIdentify = {
+                                backStack.open(IdentifyRoute(seriesId = route.seriesId))
+                            },
+                            onFinishSeries = { volumeActions.finishSeries(route.seriesId) },
+                            snackbar = snackbar
+                        )
+                    }
+                    entry<ReaderRoute>(metadata = FullScreen) { route ->
+                        ReaderScreen(
+                            bookUri = route.bookUri,
+                            onBack = { backStack.goBack() }
+                        )
+                    }
+                    entry<ReviewRoute> {
+                        ReviewScreen(
+                            viewModel = reviewViewModel,
+                            snackbar = snackbar,
+                            onBack = { backStack.goBack() },
+                            onOpenGroup = { fileIds -> backStack.open(ReviewGroupRoute(fileIds)) },
+                            onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) },
+                            onIdentify = { fileIds -> backStack.open(IdentifyRoute(fileIds)) },
+                            onIdentifySeries = { seriesId ->
+                                backStack.open(IdentifyRoute(seriesId = seriesId))
+                            }
+                        )
+                    }
+                    entry<ReviewGroupRoute> { route ->
+                        ReviewGroupScreen(
+                            fileIds = route.fileIds,
+                            viewModel = reviewViewModel,
+                            snackbar = snackbar,
+                            // Se cierra sola al aprobar todo: se quita ella y no la que esté encima.
+                            onBack = { backStack.close(route) },
+                            onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) },
+                            onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) },
+                            onIdentify = { fileIds -> backStack.open(IdentifyRoute(fileIds)) }
+                        )
+                    }
+                    entry<EditBooksRoute> { route ->
+                        EditBooksScreen(
+                            fileIds = route.fileIds,
+                            onClose = { backStack.close(route) },
+                            onSaved = { backStack.closeCorrection() },
+                            onSearchInCatalog = {
+                                backStack.openOrReturnTo(IdentifyRoute(route.fileIds))
+                            }
+                        )
+                    }
+                    entry<IdentifyRoute> { route ->
+                        val editByHand = {
+                            backStack.openOrReturnTo(EditBooksRoute(route.fileIds))
+                        }
+                        IdentifySearchScreen(
+                            target = route,
+                            onClose = { backStack.close(route) },
+                            onWorkClick = { entryId ->
+                                backStack.open(IdentifyDetailsRoute(route, entryId))
+                            },
+                            onEditByHand = editByHand.takeIf { route.fileIds.isNotEmpty() }
+                        )
+                    }
+                    entry<IdentifyDetailsRoute> { route ->
+                        val onIdentified: (Identification?) -> Unit = { done ->
+                            backStack.closeCorrection()
+                            done?.goneSeriesId?.let { backStack.replaceSeries(it, done.seriesId) }
+                        }
+                        IdentifyDetailsScreen(
+                            target = route.target,
+                            entryId = route.entryId,
+                            onBack = { backStack.close(route) },
+                            onFilesSaved = { backStack.closeCorrection() },
+                            onSaveSeries = { seriesId, title ->
+                                reviewViewModel.identifySeries(
+                                    seriesId,
+                                    route.entryId,
+                                    title,
+                                    onIdentified
+                                )
+                            },
+                            onSaveVolume = { volumeId, title, number ->
+                                reviewViewModel.identifyVolume(
+                                    volumeId,
+                                    route.entryId,
+                                    title,
+                                    number,
+                                    onIdentified
+                                )
+                            }
+                        )
+                    }
+                    entry<SettingsRoute> {
+                        SettingsScreen(
+                            onBack = { backStack.goBack() },
+                            onFoldersClick = { backStack.open(FoldersRoute) },
+                            onIgnoredClick = { backStack.open(IgnoredFilesRoute) }
+                        )
+                    }
+                    entry<IgnoredFilesRoute> {
+                        IgnoredFilesScreen(onBack = { backStack.goBack() })
+                    }
+                    entry<FoldersRoute> { FoldersScreen(onBack = { backStack.goBack() }) }
+                }
+        )
+    }
+}
+
+private const val FULL_SCREEN = "pantalla completa"
+
+/** Para las pantallas sobre las que nunca se ve el mini reproductor. */
+private val FullScreen = mapOf<String, Any>(FULL_SCREEN to true)
+
+/**
+ * Deja sitio al mini reproductor debajo de cada pantalla. El lector no se achica ni mientras se
+ * cierra: repartiría otra vez el texto y cambiaría la página guardada.
+ */
+@Composable
+private fun rememberSpaceForPlayer(space: PaddingValues): NavEntryDecorator<NavKey> {
+    val currentSpace by rememberUpdatedState(space)
+    return remember {
+        NavEntryDecorator { entry ->
+            if (FULL_SCREEN in entry.metadata) {
+                entry.Content()
+            } else {
+                Box(Modifier.padding(currentSpace).consumeWindowInsets(currentSpace)) {
+                    entry.Content()
+                }
+            }
+        }
+    }
 }

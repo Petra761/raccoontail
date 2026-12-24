@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.readium.r2.shared.publication.Locator
 
 /** Qué está haciendo la voz. */
-internal data class VoiceState(
+data class VoiceState(
     /** Libro que lee, o `null` si está detenida. */
     val bookUri: String? = null,
     /** Frase que lee. */
@@ -38,14 +38,14 @@ internal data class VoiceState(
 )
 
 /** La voz se apagó sin que nadie lo pidiera. */
-internal data class VoiceFailure(
+data class VoiceFailure(
     val error: VoiceError,
     /** Con [VoiceError.MISSING_VOICE]: código del idioma que falta ("en"). */
     val language: String? = null
 )
 
-/** Manejo de la voz desde el lector. */
-internal interface VoiceControl {
+/** Manejo de la voz desde la app: lo usan el lector y el mini reproductor. */
+interface VoiceControl {
     val state: StateFlow<VoiceState>
     val failures: Flow<VoiceFailure>
 

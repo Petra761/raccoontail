@@ -142,6 +142,10 @@ interface SeriesDao {
     @Query("UPDATE series SET is_favorite = :favorite WHERE id = :seriesId")
     suspend fun updateFavorite(seriesId: Long, favorite: Boolean)
 
+    /** El nombre principal de una serie. */
+    @Query("SELECT primary_title FROM series WHERE id = :seriesId")
+    suspend fun title(seriesId: Long): String?
+
     /** Borra la serie con los tomos que le queden. */
     @Query("DELETE FROM series WHERE id = :seriesId")
     suspend fun delete(seriesId: Long)

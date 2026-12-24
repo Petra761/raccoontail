@@ -328,4 +328,15 @@
   <string name="folders_remove_message">Sus libros quedarán como «archivo no encontrado» y conservarán su progreso. Los archivos siguen en la carpeta.</string>
   <string name="folders_already_included">Esa carpeta ya está incluida en «%1$s»</string>
   <string name="folders_no_permission">Android no deja leer esa carpeta. Elige otra.</string>
+
+  <!-- Mini reproductor. %1$s es el número de tomo ("4.5"). -->
+  <string name="player_reading">Leyendo en voz alta</string>
+  <string name="player_paused">En pausa</string>
+  <string name="player_volume_reading">Tomo %1$s · leyendo en voz alta</string>
+  <string name="player_volume_paused">Tomo %1$s · en pausa</string>
+  <string name="player_loading">Preparando la voz…</string>
+  <string name="player_open">abrir el libro</string>
+  <string name="player_pause">Pausar</string>
+  <string name="player_resume">Seguir</string>
+  <string name="player_stop">Detener la voz</string>
 </resources>

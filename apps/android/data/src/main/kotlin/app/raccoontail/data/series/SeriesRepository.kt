@@ -22,6 +22,9 @@ import kotlinx.coroutines.flow.map
  */
 data class FileLocation(val fileName: String, val folderName: String?, val relativePath: String)
 
+/** Cómo se llama un libro. [volumeNumber] es `null` si no tiene tomo o no se sabe. */
+data class BookLabel(val title: String, val volumeNumber: Double?)
+
 /** Las series y los tomos del estante. */
 class SeriesRepository @Inject constructor(private val database: RaccoonTailDatabase) {
     private val dao = database.seriesDao()
@@ -37,6 +40,18 @@ class SeriesRepository @Inject constructor(private val database: RaccoonTailData
         val file = database.bookFileDao().byId(fileId) ?: return null
         val folderName = file.folderId?.let { database.watchedFolderDao().name(it) }
         return FileLocation(file.fileName, folderName, file.relativePath)
+    }
+
+    /**
+     * Serie y tomo del archivo que está o estuvo en [bookUri] o, si no está en el estante, su
+     * propio título. Es `null` si la app no lo conoce.
+     */
+    suspend fun bookLabel(bookUri: String): BookLabel? {
+        val file = database.bookFileDao().byUri(bookUri) ?: return null
+        val volume = file.volumeId?.let { dao.volume(it) }
+        val seriesTitle = volume?.let { dao.title(it.seriesId) }
+        if (seriesTitle != null) return BookLabel(seriesTitle, volume.number)
+        return BookLabel(file.embeddedTitle ?: file.fileName.substringBeforeLast('.'), null)
     }
 }
 

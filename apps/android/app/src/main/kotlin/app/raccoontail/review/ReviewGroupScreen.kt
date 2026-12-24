@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -39,6 +40,7 @@ import app.raccoontail.domain.SeriesKind
 import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.FileName
+import app.raccoontail.ui.components.SmallCoverWidth
 import app.raccoontail.ui.theme.RaccoonTailTheme
 import app.raccoontail.ui.volumeName
 
@@ -139,7 +141,7 @@ private fun BookRow(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BookCover(book.coverPath)
+        BookCover(book.coverPath, Modifier.width(SmallCoverWidth))
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp)

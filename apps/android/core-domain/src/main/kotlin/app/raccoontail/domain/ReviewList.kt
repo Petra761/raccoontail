@@ -1,7 +1,5 @@
 package app.raccoontail.domain
 
-import kotlin.time.Instant
-
 /** Por qué no se puede abrir un libro en revisión. */
 enum class UnreadableReason {
     /** Tiene protección anticopia. */
@@ -54,50 +52,6 @@ data class PendingBook(
     /** El catálogo encontró obras parecidas y el usuario no ha elegido ninguna. */
     val needsChoice: Boolean get() = optionCount > 0 && catalogEntryId == null
 }
-
-/**
- * Una serie que ya está en el estante.
- *
- * @property otherTitles los demás títulos por los que se la conoce.
- * @property volumes en orden de lectura.
- * @property secondTitle otro nombre de la serie, para reconocerla.
- * @property catalogEntryId la obra del catálogo que es, o `null` si no se ha identificado.
- * @property catalogSource el catálogo de esa obra.
- */
-data class ShelfSeries(
-    val id: Long,
-    val title: String,
-    val otherTitles: List<String>,
-    val volumes: List<ShelfVolume>,
-    val kind: SeriesKind,
-    val secondTitle: String? = null,
-    val catalogEntryId: Long? = null,
-    val catalogSource: CatalogSource? = null
-)
-
-data class ShelfVolume(
-    val id: Long,
-    val number: Double?,
-    val files: List<ShelfFile>,
-    val coverPath: String? = null
-)
-
-/**
- * Uno de los archivos de un tomo.
- *
- * @property isMissing ya no está en su carpeta, pero conserva su progreso.
- * @property progression parte leída, de 0 a 1, o `null` si nunca se abrió.
- */
-data class ShelfFile(
-    val fileId: Long,
-    val uri: String,
-    val fileName: String,
-    val language: String?,
-    val isMissing: Boolean,
-    val progression: Double?,
-    val lastReadAt: Instant?,
-    val bookmarkCount: Int
-)
 
 /** Cada tarjeta de la lista de revisión. */
 sealed interface ReviewEntry {
@@ -258,13 +212,21 @@ fun List<ShelfSeries>.findWork(entryId: Long, work: CatalogWork): ShelfSeries? =
                 (series.otherTitles + series.title).any { titleKey(it) == titleKey(work.mainTitle) }
         }
 
+/** La serie en la que entraría un tomo de [work]: la de esa obra o la que ya se llama [title]. */
+fun List<ShelfSeries>.findWorkOrTitle(
+    entryId: Long,
+    work: CatalogWork,
+    title: String
+): ShelfSeries? = findWork(entryId, work)
+    ?: SeriesByTitle(this).find(title, work.kind, entryId, work.source)
+
 /** El archivo en el mismo idioma o, si no hay, el que se está leyendo. */
 private fun ShelfVolume.fileToCompare(language: String?): ShelfFile? =
     files.find { sameLanguage(it.language, language) }
         ?: files.maxWithOrNull(compareBy(nullsFirst()) { it.lastReadAt })
 
 /** "es" y "es-MX" son el mismo idioma. Si falta uno, no se sabe. */
-private fun sameLanguage(one: String?, other: String?): Boolean =
+internal fun sameLanguage(one: String?, other: String?): Boolean =
     one != null && other != null && one.mainLanguage().equals(other.mainLanguage(), true)
 
 private fun String.mainLanguage() = substringBefore('-').substringBefore('_')

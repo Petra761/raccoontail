@@ -2,6 +2,7 @@ package app.raccoontail
 
 import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
 import app.raccoontail.data.voice.VoiceContract
 
 /** Qué libro pidieron abrir desde fuera de la app. */
@@ -11,6 +12,16 @@ sealed interface OpenRequest {
 
     /** El que lee la voz: se tocó su notificación. */
     data object VoiceBook : OpenRequest
+}
+
+/** Pide conservar el permiso para leer el archivo: si no, se pierde al cerrar la app. */
+fun ContentResolver.keepReadPermission(uri: Uri) {
+    try {
+        takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    } catch (_: SecurityException) {
+        // Algunas apps de archivos no dan permiso duradero. El libro se puede leer ahora,
+        // pero habrá que volver a elegirlo la próxima vez.
+    }
 }
 
 /**

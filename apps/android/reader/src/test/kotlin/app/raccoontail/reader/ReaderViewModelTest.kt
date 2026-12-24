@@ -6,13 +6,19 @@ import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.testBookFinder
 import app.raccoontail.data.book.writeTestEpub
 import app.raccoontail.data.database.BookFileEntity
+import app.raccoontail.data.database.SeriesEntity
+import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.database.testDatabase
+import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.reading.testReadingPositions
 import app.raccoontail.domain.BookFormat
+import app.raccoontail.domain.ReadingStatus
+import app.raccoontail.domain.SeriesKind
 import java.io.File
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -62,6 +68,9 @@ class ReaderViewModelTest {
     private val database = testDatabase(RuntimeEnvironment.getApplication())
     private val positions =
         testReadingPositions(RuntimeEnvironment.getApplication(), database = database)
+
+    private val statuses = ReadingStatusRepository(database)
+    private val time = TestTimeSource()
 
     @Test
     fun `al saltar se puede volver a la pagina anterior`() = readerTest {
@@ -215,6 +224,168 @@ class ReaderViewModelTest {
         }
     }
 
+    @Test
+    fun `leer dos minutos pone el tomo en lectura`() = readerTest {
+        val volumeId = addToShelf()
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.0))
+
+        repeat(4) {
+            viewModel.turnTo(page("cap1.xhtml", (it + 1) / 10.0))
+            time += 40.seconds
+        }
+
+        waitForStatus(volumeId, ReadingStatus.READING)
+    }
+
+    @Test
+    fun `abrir un libro no cuenta como pasar pagina`() = readerTest {
+        positions.savePosition(bookUri, page("cap1.xhtml", 0.5))
+        val viewModel = openBook()
+
+        // Al abrir, el lector avisa de la página en la que se quedó.
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        time += 40.seconds
+        viewModel.turnTo(page("cap1.xhtml", 0.6))
+        time += 10.seconds
+        viewModel.onHidden()
+
+        waitForActiveReading(10_000)
+    }
+
+    @Test
+    fun `con la voz encendida el lector no cuenta tiempo`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.1))
+        viewModel.turnTo(page("cap1.xhtml", 0.2))
+        time += 10.seconds
+        viewModel.voiceReads(page("cap1.xhtml", 0.2))
+        waitForActiveReading(10_000)
+
+        time += 40.seconds
+        viewModel.turnTo(page("cap1.xhtml", 0.3))
+        viewModel.onHidden()
+        yield()
+
+        waitForActiveReading(10_000)
+    }
+
+    @Test
+    fun `llegar a la ultima pagina termina un tomo en lectura`() = readerTest {
+        val volumeId = addToShelf(ReadingStatus.READING)
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap2.xhtml", 0.5))
+
+        viewModel.turnTo(page("cap2.xhtml", 1.0))
+        viewModel.onEndShown(page("cap2.xhtml", 1.0))
+
+        waitForStatus(volumeId, ReadingStatus.FINISHED)
+    }
+
+    @Test
+    fun `saltar a la ultima pagina no termina el tomo hasta que se sigue leyendo ahi`() =
+        readerTest {
+            val volumeId = addToShelf(ReadingStatus.READING)
+            val viewModel = openBook()
+            viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+
+            viewModel.onJump()
+            viewModel.onPageChanged(page("cap2.xhtml", 1.0))
+            viewModel.onEndShown(page("cap2.xhtml", 1.0))
+            // Lo que se guarda después ya tuvo tiempo de cambiar el estado.
+            while (positions.position(bookUri) != page("cap2.xhtml", 1.0)) delay(10)
+            delay(100)
+            val volume = database.seriesDao().volume(volumeId)
+            assertEquals(ReadingStatus.READING, volume?.readingStatus)
+
+            // Vuelve atrás a leer de verdad y llega otra vez al final.
+            viewModel.onEndShown(null)
+            for (part in listOf(0.2, 0.4, 0.6, 0.8, 1.0)) {
+                viewModel.turnTo(page("cap2.xhtml", part))
+            }
+            viewModel.onEndShown(page("cap2.xhtml", 1.0))
+            waitForStatus(volumeId, ReadingStatus.FINISHED)
+        }
+
+    @Test
+    fun `ajustar la pagina al abrir no cuenta como pasarla`() = readerTest {
+        val volumeId = addToShelf(ReadingStatus.READING)
+        // Con otro tamaño de letra o con el celular girado, la misma página empieza antes.
+        positions.savePosition(bookUri, page("cap2.xhtml", 0.9))
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap2.xhtml", 0.9))
+
+        viewModel.onPageChanged(page("cap2.xhtml", 0.8))
+        viewModel.onEndShown(page("cap2.xhtml", 0.8))
+        // Lo que se guarda después ya tuvo tiempo de cambiar el estado.
+        while (positions.position(bookUri) != page("cap2.xhtml", 0.8)) delay(10)
+        delay(100)
+
+        assertEquals(ReadingStatus.READING, database.seriesDao().volume(volumeId)?.readingStatus)
+    }
+
+    @Test
+    fun `abrir un libro por su ultima pagina no lo termina`() = readerTest {
+        val volumeId = addToShelf(ReadingStatus.READING)
+        val viewModel = openBook()
+
+        viewModel.onPageChanged(page("cap2.xhtml", 1.0))
+        viewModel.onEndShown(page("cap2.xhtml", 1.0))
+        // Se vuelve atrás: el aviso de que ya no es la última página llega después.
+        viewModel.onPageChanged(page("cap2.xhtml", 0.5))
+        viewModel.onEndShown(null)
+        yield()
+
+        assertEquals(ReadingStatus.READING, database.seriesDao().volume(volumeId)?.readingStatus)
+    }
+
+    /** El usuario pasa a [page] con un gesto. */
+    private fun ReaderViewModel.turnTo(page: Locator) {
+        onBrowsed()
+        onPageChanged(page)
+    }
+
+    /** Pone el libro en el estante. Devuelve su tomo. */
+    private suspend fun addToShelf(status: ReadingStatus = ReadingStatus.PENDING): Long {
+        val series = database.seriesDao()
+        val now = Instant.fromEpochSeconds(1)
+        val seriesId =
+            series.insert(
+                SeriesEntity(
+                    kind = SeriesKind.LIGHT_NOVEL,
+                    primaryTitle = "Serie",
+                    createdAt = now
+                )
+            )
+        val volumeId =
+            series.insert(
+                VolumeEntity(
+                    seriesId = seriesId,
+                    number = 1.0,
+                    readingStatus = status,
+                    createdAt = now
+                )
+            )
+        // Guardar una posición es lo que registra el archivo.
+        positions.savePosition(bookUri, page("cap1.xhtml", 0.0))
+        val fileId = checkNotNull(database.bookFileDao().byUri(bookUri)).id
+        database.bookFileDao().updateVolume(fileId, volumeId)
+        return volumeId
+    }
+
+    private suspend fun waitForStatus(volumeId: Long, status: ReadingStatus) =
+        withTimeout(5.seconds) {
+            while (database.seriesDao().volume(volumeId)?.readingStatus != status) delay(10)
+        }
+
+    private suspend fun waitForActiveReading(milliseconds: Long) = withTimeout(5.seconds) {
+        while (activeReading() != milliseconds) delay(10)
+    }
+
+    private suspend fun activeReading(): Long? = database.bookFileDao().byUri(bookUri)?.let {
+        database.readingProgressDao().byFile(it.id)?.activeReadingMs
+    }
+
     /** Deja registrado que el libro estaba en [oldUri] y ahora está en [bookUri]. */
     private suspend fun moveBookFrom(oldUri: String) {
         val file =
@@ -255,7 +426,8 @@ class ReaderViewModelTest {
     private suspend fun openBook(uri: String = bookUri): ReaderViewModel {
         val finder = testBookFinder(RuntimeEnvironment.getApplication(), database)
         val opener = BookOpener(RuntimeEnvironment.getApplication())
-        val viewModel = ReaderViewModel(uri, finder, opener, positions, voice)
+        val viewModel =
+            ReaderViewModel(uri, finder, opener, positions, statuses, voice, time)
         openedReaders += viewModel
         viewModel.reading()
         return viewModel

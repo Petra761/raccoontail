@@ -41,6 +41,7 @@ dependencies {
     implementation(libs.readium.streamer)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.palette)
     // Las obras de los catálogos se guardan como JSON.
     implementation(libs.kotlinx.serialization.json)
     ksp(libs.androidx.room.compiler)

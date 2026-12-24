@@ -97,7 +97,7 @@ class ApprovalRepositoryTest {
         approveReady()
 
         assertNull(shelf().single().volumes.single().number)
-        assertTrue(seriesRepository.series.first().single().isStandalone)
+        assertTrue(shelf().single().isStandalone)
         assertEquals(listOf("Saint-Exupéry"), database.seriesDao().authors(shelf().single().id))
     }
 
@@ -110,7 +110,7 @@ class ApprovalRepositoryTest {
 
         assertEquals(
             listOf(ReadingStatus.READING, ReadingStatus.PENDING),
-            seriesRepository.series.first().single().orderedVolumes.map { it.status }
+            shelf().single().volumes.map { it.status }
         )
         assertEquals(0.4, shelf().single().volumes.first().files.single().progression)
     }

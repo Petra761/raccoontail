@@ -15,6 +15,34 @@ interface ReadingProgressDao {
     @Query("SELECT * FROM reading_progress WHERE file_id = :fileId")
     suspend fun byFile(fileId: Long): ReadingProgressEntity?
 
+    @Query(
+        """
+        SELECT reading_progress.* FROM reading_progress
+        JOIN book_file ON book_file.id = file_id WHERE volume_id = :volumeId
+        """
+    )
+    suspend fun ofVolume(volumeId: Long): List<ReadingProgressEntity>
+
+    /** El tiempo leído de un tomo, sumando todos sus archivos. */
+    @Query(
+        """
+        SELECT COALESCE(SUM(active_reading_ms), 0) FROM reading_progress
+        JOIN book_file ON book_file.id = file_id WHERE volume_id = :volumeId
+        """
+    )
+    suspend fun activeReadingOfVolume(volumeId: Long): Long
+
+    @Query(
+        """
+        UPDATE reading_progress SET active_reading_ms = active_reading_ms + :milliseconds
+        WHERE file_id = :fileId
+        """
+    )
+    suspend fun addActiveReading(fileId: Long, milliseconds: Long)
+
+    @Query("UPDATE reading_progress SET active_reading_ms = :milliseconds WHERE file_id = :fileId")
+    suspend fun setActiveReading(fileId: Long, milliseconds: Long)
+
     /** El libro leído más recientemente. Sin título por dentro, da el nombre del archivo. */
     @Query(
         """

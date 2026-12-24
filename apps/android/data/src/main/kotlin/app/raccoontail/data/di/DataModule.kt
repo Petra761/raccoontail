@@ -7,6 +7,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.reading.LegacyReadingStorage
+import app.raccoontail.data.series.ShelfSettingsStorage
 import app.raccoontail.data.voice.VoiceSettingsStorage
 import dagger.Module
 import dagger.Provides
@@ -15,6 +16,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import kotlin.time.Clock
+import kotlin.time.TimeSource
 
 /** Le dice a Hilt cómo crear lo que no puede crear solo. */
 @Module
@@ -37,9 +39,19 @@ internal object DataModule {
         context.voiceDataStore
 
     @Provides
+    @ShelfSettingsStorage
+    fun shelfSettingsStorage(@ApplicationContext context: Context): DataStore<Preferences> =
+        context.shelfDataStore
+
+    @Provides
     fun clock(): Clock = Clock.System
+
+    /** Cronómetro: no se altera si cambia la hora del celular. */
+    @Provides
+    fun timeSource(): TimeSource = TimeSource.Monotonic
 }
 
 // Fuera del módulo porque solo puede existir un DataStore por archivo.
 private val Context.legacyReadingDataStore by preferencesDataStore(name = "reading")
 private val Context.voiceDataStore by preferencesDataStore(name = "voice")
+private val Context.shelfDataStore by preferencesDataStore(name = "shelf")

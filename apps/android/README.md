@@ -62,6 +62,30 @@ apps/android/
 - La app no usa los colores dinámicos de Android 12+, para verse siempre con su marca.
 - Las capas del icono adaptable las genera el script de la marca: ver [Brand](../../docs/brand/README.md#icono-de-la-app-de-android).
 
+## Letras del estante
+
+Los encabezados y los números usan [Dela Gothic One](https://github.com/syakuzen/DelaGothic), y los títulos de las obras, [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic). El resto de la app usa la letra del sistema. Las licencias (OFL) están en `app/src/main/assets/licenses/`.
+
+Los archivos de `app/src/main/res/font/` solo traen las letras latinas: pesan 60 KB en vez de 4,8 MB, y un título en japonés se ve con la letra del sistema. Se recortan con `pyftsubset`, de `fonttools`, a partir de los originales `ZenKakuGothicNew-Bold.ttf` y `DelaGothicOne-Regular.ttf`. Desde la carpeta donde estén los originales:
+
+```bash
+pyftsubset ZenKakuGothicNew-Bold.ttf --unicodes=U+0020-024F,U+1E00-1EFF,U+2010-2030,U+20AC --output-file=zen_kaku_gothic_new_bold.ttf
+```
+
+```bash
+pyftsubset DelaGothicOne-Regular.ttf --unicodes=U+0020-024F,U+1E00-1EFF,U+2010-2030,U+20AC --output-file=dela_gothic_one.ttf
+```
+
+## Estante
+
+El diseño está en [Diseño del estante](../../docs/superpowers/specs/2026-12-24-estante-design.md).
+
+- Las cuatro vistas son filas de una sola lista (`LazyColumn`), la de la pantalla principal: así todo se desplaza junto. Están en `shelf/`; `ShelfRowLayout` decide cuántos lomos y portadas caben.
+- El color de cada lomo lo calcula `SpineColorRepository`, del módulo `data`, en segundo plano, y se guarda con el tomo.
+- Los estados cambian en `ReadingStatusRepository`. `ActiveReadingTimer` cuenta los 2 minutos de lectura activa; la voz suma los suyos.
+- El menú de un tomo y sus diálogos son uno para toda la app: están en `volume/`.
+- El mini reproductor (`player/`) maneja la voz con el mismo `VoiceControl` que el lector. Va en `RaccoonTailApp`, debajo de todas las pantallas menos el lector.
+
 ## Logo animado
 
 `AnimatedLogo` (en `ui/components/`) es el indicador para las esperas de pantalla completa. Lo usa la pantalla principal durante la primera revisión de carpetas.
@@ -106,4 +130,5 @@ La colección se guarda con Room en `collection.db`, dentro de la zona privada d
 ## Pendientes
 
 - `applicationId` es `app.raccoontail`. Cambiarlo más adelante obliga a reinstalar la app y se pierden sus datos, así que conviene confirmarlo antes de guardar datos reales.
-- Los botones "Abrir EPUB" y "Seguir leyendo" y la lista de Revisión son provisionales, hasta que exista la biblioteca.
+- La búsqueda todavía no está hecha: su pantalla está vacía.
+- La versión de producción se compila sin R8, que quita el código sin usar y lo optimiza. Hay que decidirlo antes de publicar.

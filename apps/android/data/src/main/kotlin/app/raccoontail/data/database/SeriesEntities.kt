@@ -28,6 +28,7 @@ data class SeriesEntity(
     val kind: SeriesKind,
     @ColumnInfo(name = "primary_title") val primaryTitle: String,
     @ColumnInfo(name = "catalog_entry_id") val catalogEntryId: Long? = null,
+    @ColumnInfo(name = "is_favorite", defaultValue = "0") val isFavorite: Boolean = false,
     @ColumnInfo(name = "created_at") val createdAt: Instant
 )
 
@@ -80,7 +81,12 @@ data class SeriesAuthorEntity(
     @ColumnInfo(name = "author_id") val authorId: Long
 )
 
-/** Un tomo de una serie. Puede tener varios archivos: idiomas o formatos distintos. */
+/**
+ * Un tomo de una serie. Puede tener varios archivos: idiomas o formatos distintos.
+ *
+ * [spineColor] sale de la portada: quien cambie [coverPath] tiene que dejarlo en `null`, que
+ * significa "sin calcular".
+ */
 @Entity(
     tableName = "volume",
     foreignKeys = [
@@ -106,6 +112,7 @@ data class VolumeEntity(
     val title: String? = null,
     @ColumnInfo(name = "cover_path") val coverPath: String? = null,
     @ColumnInfo(name = "cover_source") val coverSource: CoverSource? = null,
+    @ColumnInfo(name = "spine_color") val spineColor: Int? = null,
     @ColumnInfo(name = "reading_status", defaultValue = "PENDING")
     val readingStatus: ReadingStatus = ReadingStatus.PENDING,
     @ColumnInfo(name = "status_set_manually", defaultValue = "0")

@@ -44,12 +44,12 @@ Los wireframes en PNG están en [docs/diagramas/wireframes/](./diagramas/wirefra
 1. La app tiene **una sola pantalla principal, sin barra inferior**: "Continúa leyendo" arriba y el estante completo debajo. La lupa y el engranaje de ajustes van en la barra superior.
 2. La **lista de revisión se anuncia en la pantalla principal** con un aviso ("3 libros nuevos para revisar") que solo aparece cuando hay pendientes. Si no hay libros nuevos pero sí sugerencias, dice "2 sugerencias para tus series".
 3. Cuando llegue el manga (versión 2), el estante tendrá **pestañas Todo, Libros y Manga** dentro de la misma pantalla (opción A1). La barra inferior queda para cuando haya tres destinos de igual peso.
-4. En el estante, **cada serie ocupa una fila con las portadas que caben sin deslizar** (4 en el celular del usuario) y, si hay más tomos, un botón **"+N"** que abre la ficha de la serie. El nombre de la serie también abre la ficha.
-5. La fila muestra **el tomo que se está leyendo y los siguientes**; si la serie no se empezó, los primeros; si se terminó, los últimos. Cada portada lleva su número.
+4. En el estante, **cada serie ocupa una fila con las portadas que caben sin deslizar** (4 en el celular del usuario) y, si hay más tomos, un botón **"+N"** que abre la ficha de la serie. El nombre de la serie también abre la ficha. Ampliado el 24-12-2026: delante de las portadas van, de lomo, hasta 5 tomos leídos, y todos están de pie sobre una repisa ([Diseño del estante](./superpowers/specs/2026-12-24-estante-design.md)).
+5. La fila muestra **el tomo que se está leyendo y los siguientes**; si la serie no se empezó, los primeros; si se terminó, los últimos. Cada portada lleva su número. Ampliado el 24-12-2026: el tomo en lectura lleva una faja con el porcentaje, y el siguiente, una azul con "Sigue". Con "Lomos en los leídos" apagado solo se ven portadas.
 6. Tocar la **portada de un tomo abre el lector directamente**, también si el tomo está pendiente.
 7. Un tomo pasa a **"Leyendo" tras 2 minutos de lectura activa**: pantalla encendida y al menos un cambio de página en el último minuto, o la voz sonando. Antes de eso la posición se guarda, pero el tomo no entra a "Continúa leyendo".
 8. La **ficha de serie** lista todos los tomos con su estado, progreso e idiomas, y es donde se controlan los estados.
-9. Las acciones de un tomo están en su **menú de tres puntos**, en la ficha y en el estante. La pulsación larga es solo un atajo al mismo menú.
+9. Las acciones de un tomo están en su **menú de tres puntos**, en la ficha. Cambiado el 24-12-2026: en el estante no caben los tres puntos y el menú se abre al **mantener pulsada** la portada; TalkBack lo ofrece como acción.
 10. El menú del tomo incluye **"Marcar terminados hasta aquí"**.
 11. Un tomo con varios archivos **pregunta cuál leer solo la primera vez**; después abre el último archivo leído. Se cambia desde el menú del tomo o desde el lector.
 12. Existe **"Ignorar archivo"**: la app recuerda el archivo por su huella y no vuelve a proponerlo. Los ignorados se ven y se recuperan en Ajustes. El archivo nunca se toca.
@@ -63,7 +63,7 @@ Los wireframes en PNG están en [docs/diagramas/wireframes/](./diagramas/wirefra
 20. La **voz se controla también fuera de la app**, en la notificación y la pantalla de bloqueo, con frase anterior, pausa, frase siguiente, velocidad y detener. No se muestra barra de progreso.
 21. La app queda **preparada para varios idiomas** desde el MVP: todos los textos en recursos de Android. El selector "Idioma de la app" aparece cuando haya un segundo idioma y usa el de Android.
 22. El ajuste "Mostrar título en español" se renombra a **"Títulos de los libros: original o en español"**, para no confundirlo con el idioma de la app.
-23. **El estado automático solo avanza, nunca retrocede:** de Pendiente a Leyendo (2 minutos de lectura activa) y de Leyendo a Terminado (al llegar al final). Un tomo marcado a mano como Terminado sigue así aunque se abra. Si se vuelve a poner en Pendiente para releerlo, avanza solo de nuevo.
+23. **El estado automático solo avanza, nunca retrocede:** de Pendiente a Leyendo (2 minutos de lectura activa) y de Leyendo a Terminado (al llegar al final). Ampliado el 24-12-2026: también termina si pasa del 90 % y se lee el tomo siguiente durante 2 minutos, porque los libros suelen cerrarse en los créditos; no si el usuario lo puso en Leyendo a mano. Saltar al final desde el índice no lo termina mientras se pueda volver. Un tomo marcado a mano como Terminado sigue así aunque se abra. Si se vuelve a poner en Pendiente para releerlo, avanza solo de nuevo.
 24. **Los libros que no son de una serie** se muestran juntos en una sección "Libros sueltos" al final del estante, en cuadrícula. Por dentro, cada uno es una serie de un solo tomo.
 25. **El estante se ordena por última actividad:** arriba la serie leída o importada más recientemente. Un menú de orden en la barra del estante permite cambiar a orden alfabético.
 
@@ -73,9 +73,9 @@ Decisiones de Claude, sin objeción del usuario (otras más pequeñas están en 
 - El mini reproductor aparece fuera del lector mientras la voz suena.
 - Al terminar un tomo se muestra la portada del siguiente con "Empezar tomo N".
 - Sin pantallas de bienvenida: la primera vez, el estante vacío explica qué hacer.
-- La vista de lista del estante muestra una fila por serie: portada pequeña, nombre, "Tomo N de M · estado" y una flecha a la ficha.
+- La vista de lista del estante muestra una fila por serie: portada pequeña, nombre, por dónde va ("Tomo 2 de 8") y una flecha a la ficha.
 - El mini reproductor (V28) aparece en todas las pantallas menos en el lector, por eso va en la estructura común de la app y no en una sola pantalla.
-- Si la voz lee el libro A y se abre el libro B, el lector de B muestra abajo el mini reproductor de A. "Escuchar" en B pasa la voz a B; A conserva su posición.
+- Si la voz lee el libro A y se abre el libro B, "Escuchar" en B pasa la voz a B; A conserva su posición. Cambiado el 24-12-2026: el lector de B no muestra el mini reproductor de A.
 - La app no se bloquea en vertical. En horizontal se ve sin optimizar, y al girar no se pierde el estado.
 
 ## Cómo se validó
@@ -165,7 +165,9 @@ flowchart TD
     P -->|Engranaje| AJ[Ajustes]
     P -->|Aviso de revisión| R[Revisión]
     P -->|Filtros| FI[Hoja de filtros]
-    P -->|Nombre de serie o +N| F[Ficha de serie]
+    P -->|Vista y orden| VO[Hoja de vista y orden]
+    P -->|Nombre de serie, lomos o +N| F[Ficha de serie]
+    P -->|Mantener pulsada una portada| MT[Menú del tomo]
     P -->|Tarjeta de Continúa leyendo o portada| L[Lector]
     P -->|Mini reproductor| L
     B --> F
@@ -175,6 +177,7 @@ flowchart TD
     F -->|Tres puntos de un tomo| MT[Menú del tomo]
     F -->|Tres puntos de la serie| ID[Identificar libro]
     MT --> ID
+    MT -->|Ver la serie| F
     MT -->|Elegir archivo| SA[Selector de archivo]
     MT -->|Volver a enlazar| SF[Selector de archivos de Android]
     R -->|Ver tomos| G[Grupo en revisión]
@@ -209,39 +212,40 @@ flowchart TD
 
 ## Inventario de vistas
 
-| Código | Vista                     | Tipo                         | Cómo se llega                                   |
-| ------ | ------------------------- | ---------------------------- | ----------------------------------------------- |
-| V01    | Pantalla principal        | Pantalla                     | Al abrir la app                                 |
-| V02    | Primera vez               | Estado de V01                | Al abrir la app sin carpetas                    |
-| V03    | Primera revisión en curso | Estado de V01                | Tras elegir la primera carpeta                  |
-| V04    | Carpeta sin EPUB          | Estado de V01                | La carpeta elegida no tiene libros              |
-| V05    | Hoja de filtros           | Hoja inferior                | Filtros del estante                             |
-| V06    | Búsqueda                  | Pantalla                     | Lupa                                            |
-| V07    | Ficha de serie            | Pantalla                     | Nombre de serie, "+N" o resultado de búsqueda   |
-| V08    | Menú del tomo             | Hoja inferior                | Tres puntos o pulsación larga de un tomo        |
-| V09    | Selector de archivo       | Hoja inferior                | Primera apertura de un tomo con varios archivos |
-| V10    | Archivo no encontrado     | Diálogo                      | Abrir un tomo cuyo archivo falta                |
-| V11    | Revisión                  | Pantalla                     | Aviso de revisión                               |
-| V12    | Grupo en revisión         | Pantalla                     | "Ver tomos" de un grupo                         |
-| V13    | Confirmar reemplazo       | Diálogo                      | "Reemplazar" en la revisión                     |
-| V14    | Identificar libro: buscar | Pantalla                     | Revisión, ficha de serie o menú del tomo        |
-| V15    | Identificar libro: tomo   | Pantalla                     | Elegir un resultado en V14                      |
-| V16    | Completar a mano          | Pantalla                     | "¿No aparece?" en V14                           |
-| V17    | Ajustes                   | Pantalla                     | Engranaje                                       |
-| V18    | Carpetas                  | Pantalla                     | Ajustes                                         |
-| V19    | Archivos ignorados        | Pantalla                     | Ajustes                                         |
-| V20    | Versión y licencias       | Pantalla                     | Ajustes                                         |
-| V21    | Lector                    | Pantalla                     | Portada, tarjeta de "Continúa leyendo" o ficha  |
-| V22    | Índice y marcadores       | Pantalla                     | Lector                                          |
-| V23    | Hoja de apariencia        | Hoja inferior                | Lector                                          |
-| V24    | Visor de ilustración      | Pantalla                     | Tocar una ilustración                           |
-| V25    | Fin del tomo              | Pantalla                     | Llegar al final del tomo                        |
-| V26    | Controles de voz          | Barra en el lector           | "Escuchar"                                      |
-| V27    | Voz no disponible         | Diálogo                      | "Escuchar" sin la voz del idioma                |
-| V28    | Mini reproductor          | Barra en V01                 | Salir del lector con la voz sonando             |
-| V29    | Notificación y bloqueo    | Fuera de la app (de Android) | Voz sonando                                     |
-| V30    | Quitar de la biblioteca   | Diálogo                      | Tres puntos de la ficha de serie                |
-| V31    | Quitar carpeta            | Diálogo                      | Tres puntos de una carpeta                      |
+| Código | Vista                     | Tipo                           | Cómo se llega                                          |
+| ------ | ------------------------- | ------------------------------ | ------------------------------------------------------ |
+| V01    | Pantalla principal        | Pantalla                       | Al abrir la app                                        |
+| V02    | Primera vez               | Estado de V01                  | Al abrir la app sin carpetas                           |
+| V03    | Primera revisión en curso | Estado de V01                  | Tras elegir la primera carpeta                         |
+| V04    | Carpeta sin EPUB          | Estado de V01                  | La carpeta elegida no tiene libros                     |
+| V05    | Hoja de filtros           | Hoja inferior                  | Filtros del estante                                    |
+| V06    | Búsqueda                  | Pantalla                       | Lupa                                                   |
+| V07    | Ficha de serie            | Pantalla                       | Nombre de serie, "+N" o resultado de búsqueda          |
+| V08    | Menú del tomo             | Hoja inferior                  | Tres puntos en la ficha o mantener pulsada una portada |
+| V09    | Selector de archivo       | Hoja inferior                  | Primera apertura de un tomo con varios archivos        |
+| V10    | Archivo no encontrado     | Diálogo                        | Abrir un tomo cuyo archivo falta                       |
+| V11    | Revisión                  | Pantalla                       | Aviso de revisión                                      |
+| V12    | Grupo en revisión         | Pantalla                       | "Ver tomos" de un grupo                                |
+| V13    | Confirmar reemplazo       | Diálogo                        | "Reemplazar" en la revisión                            |
+| V14    | Identificar libro: buscar | Pantalla                       | Revisión, ficha de serie o menú del tomo               |
+| V15    | Identificar libro: tomo   | Pantalla                       | Elegir un resultado en V14                             |
+| V16    | Completar a mano          | Pantalla                       | "¿No aparece?" en V14                                  |
+| V17    | Ajustes                   | Pantalla                       | Engranaje                                              |
+| V18    | Carpetas                  | Pantalla                       | Ajustes                                                |
+| V19    | Archivos ignorados        | Pantalla                       | Ajustes                                                |
+| V20    | Versión y licencias       | Pantalla                       | Ajustes                                                |
+| V21    | Lector                    | Pantalla                       | Portada, tarjeta de "Continúa leyendo" o ficha         |
+| V22    | Índice y marcadores       | Pantalla                       | Lector                                                 |
+| V23    | Hoja de apariencia        | Hoja inferior                  | Lector                                                 |
+| V24    | Visor de ilustración      | Pantalla                       | Tocar una ilustración                                  |
+| V25    | Fin del tomo              | Pantalla                       | Llegar al final del tomo                               |
+| V26    | Controles de voz          | Barra en el lector             | "Escuchar"                                             |
+| V27    | Voz no disponible         | Diálogo                        | "Escuchar" sin la voz del idioma                       |
+| V28    | Mini reproductor          | Barra en todas menos el lector | Salir del lector con la voz sonando                    |
+| V29    | Notificación y bloqueo    | Fuera de la app (de Android)   | Voz sonando                                            |
+| V30    | Quitar de la biblioteca   | Diálogo                        | Tres puntos de la ficha de serie                       |
+| V31    | Quitar carpeta            | Diálogo                        | Tres puntos de una carpeta                             |
+| V32    | Hoja de vista y orden     | Hoja inferior                  | Botón de vista del estante                             |
 
 Partes de Android que no necesitan diseño propio: la pantalla de arranque (usa el icono; podrá usar el logo animado), el selector de carpetas y de archivos, y los ajustes de voz del sistema. Las notificaciones de reproducción no necesitan pedir el permiso de notificaciones.
 
@@ -249,20 +253,20 @@ Partes de Android que no necesitan diseño propio: la pantalla de arranque (usa 
 
 ![Pantalla principal, primera vez, primera revisión y carpeta sin EPUB](./diagramas/wireframes/01-pantalla-principal.png)
 
-| #   | Elemento               | Qué hace                                                                                                                                                                   | Por qué así                                                                                             |
-| --- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 1   | Lupa                   | Abre la búsqueda (V06)                                                                                                                                                     | Lugar estándar de Android                                                                               |
-| 2   | Engranaje              | Abre Ajustes (V17)                                                                                                                                                         | Se usa poco: no merece una pestaña (Material 3)                                                         |
-| 3   | Aviso de revisión      | "N libros nuevos para revisar" o, si no hay, "N sugerencias para tus series"; abre la revisión (V11). Solo aparece si hay pendientes                                       | Heurística 1                                                                                            |
-| 4   | Continúa leyendo       | Una tarjeta por serie en curso, con portada del tomo actual, progreso y el siguiente asomando ("Sigue: tomo N"). Tocarla abre el lector donde se quedó. Se desliza de lado | Ya decidido en [Biblioteca y estantes](./biblioteca-y-estantes.md); 1 toque para la tarea más frecuente |
-| 5   | Vista                  | Cambia entre portadas y lista                                                                                                                                              | Ya decidido                                                                                             |
-| 6   | Filtros                | Abre la hoja de filtros (V05). Los filtros activos se ven como etiquetas bajo el título                                                                                    | Heurística 1                                                                                            |
-| 7   | Nombre de la serie     | Abre la ficha de serie (V07)                                                                                                                                               | Siempre existe, aunque la serie tenga pocos tomos                                                       |
-| 8   | Portada de un tomo     | Abre el lector. El siguiente por leer lleva borde; un icono avisa si falta el archivo                                                                                      | Ya decidido                                                                                             |
-| 9   | Mini reproductor (V28) | Pausa y cierra la voz; tocar el resto abre el lector en la frase que se lee                                                                                                | La voz sigue sonando fuera del lector: debe poder pararse sin buscar la notificación                    |
-| 10  | Primera vez (V02)      | Estante vacío con "Elegir carpeta"; abre el selector de carpetas de Android                                                                                                | Nielsen Norman Group: sin tutoriales iniciales                                                          |
-| 11  | Primera revisión (V03) | Logo animado, barra y "40 de 124 libros". Se puede salir: sigue en segundo plano                                                                                           | Heurística 1 y límite de 10 s                                                                           |
-| 12  | Carpeta sin EPUB (V04) | Explica que no hay EPUB y ofrece elegir otra carpeta                                                                                                                       | Heurística 9                                                                                            |
+| #   | Elemento               | Qué hace                                                                                                                                                                                                    | Por qué así                                                                                             |
+| --- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | Lupa                   | Abre la búsqueda (V06)                                                                                                                                                                                      | Lugar estándar de Android                                                                               |
+| 2   | Engranaje              | Abre Ajustes (V17)                                                                                                                                                                                          | Se usa poco: no merece una pestaña (Material 3)                                                         |
+| 3   | Aviso de revisión      | "N libros nuevos para revisar" o, si no hay, "N sugerencias para tus series"; abre la revisión (V11). Solo aparece si hay pendientes                                                                        | Heurística 1                                                                                            |
+| 4   | Continúa leyendo       | Una tarjeta por serie en curso: los lomos anteriores, el tomo actual de frente con el porcentaje en su faja y el siguiente más pequeño ("Sigue"). Tocarla abre el lector donde se quedó. Se desliza de lado | Ya decidido en [Biblioteca y estantes](./biblioteca-y-estantes.md); 1 toque para la tarea más frecuente |
+| 5   | Vista y orden          | Abre una hoja con cuatro vistas (por serie, cuadrícula, solo portadas y lista), el orden (última actividad o alfabético) y "Lomos en los leídos". Las elecciones se recuerdan                               | Heurística 7: cada quien mira su colección a su manera                                                  |
+| 6   | Filtros                | Abre la hoja de filtros (V05). Los filtros activos se ven como etiquetas bajo el título                                                                                                                     | Heurística 1                                                                                            |
+| 7   | Nombre de la serie     | Abre la ficha de serie (V07)                                                                                                                                                                                | Siempre existe, aunque la serie tenga pocos tomos                                                       |
+| 8   | Portada de un tomo     | Abre el lector; mantenerla pulsada, su menú (V08). El siguiente por leer lleva una faja azul con "Sigue"; un icono avisa si falta el archivo                                                                | Ya decidido                                                                                             |
+| 9   | Mini reproductor (V28) | Pausa y cierra la voz; tocar el resto abre el lector en la frase que se lee                                                                                                                                 | La voz sigue sonando fuera del lector: debe poder pararse sin buscar la notificación                    |
+| 10  | Primera vez (V02)      | Estante vacío con "Elegir carpeta"; abre el selector de carpetas de Android                                                                                                                                 | Nielsen Norman Group: sin tutoriales iniciales                                                          |
+| 11  | Primera revisión (V03) | Logo animado, barra y "40 de 124 libros". Se puede salir: sigue en segundo plano                                                                                                                            | Heurística 1 y límite de 10 s                                                                           |
+| 12  | Carpeta sin EPUB (V04) | Explica que no hay EPUB y ofrece elegir otra carpeta                                                                                                                                                        | Heurística 9                                                                                            |
 
 "Continúa leyendo" sigue las reglas de [Arquitectura](./arquitectura.md): una serie aparece si tiene un tomo en "Leyendo" o si su último tomo terminado tiene un siguiente en el estante. Si no hay ninguna serie en curso, la sección no se muestra.
 
@@ -270,18 +274,23 @@ Partes de Android que no necesitan diseño propio: la pantalla de arranque (usa 
 
 ![Fila por serie, hoja de filtros y búsqueda](./diagramas/wireframes/02-estante-y-busqueda.png)
 
-| #   | Elemento              | Qué hace                                                                                                                                                                                                         | Por qué así                                                                                                        |
-| --- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 1   | Fila de la serie      | Las portadas que caben sin deslizar, cada una con su número de tomo                                                                                                                                              | Filas de largo fijo se recorren rápido con la vista; la fila no se desliza para no competir con "Continúa leyendo" |
-| 2   | Botón "+N"            | Abre la ficha de serie. Solo aparece si hay más tomos de los que caben                                                                                                                                           | Heurística 6: un botón visible se descubre mejor que un nombre tocable                                             |
-| 3   | Ventana de tomos      | Muestra el tomo en curso y los siguientes; si no se empezó, los primeros; si se terminó, los últimos                                                                                                             | El objetivo del estante es ver qué sigue                                                                           |
-| 4   | Hoja de filtros (V05) | Tipo (light novel u otros) y estado. "Quitar filtros" y "Ver N", con el número de series que quedan. El filtro por autor llega después del MVP, como decidió [Biblioteca y estantes](./biblioteca-y-estantes.md) | Ya decidido; el número evita aplicar un filtro que deja el estante vacío (heurística 5)                            |
-| 5   | Campo de búsqueda     | Busca mientras se escribe; la X borra                                                                                                                                                                            | Barra de búsqueda de Material 3                                                                                    |
-| 6   | Resultado de serie    | Abre la ficha. Dice con qué título coincidió                                                                                                                                                                     | Heurística 6: se entiende por qué aparece aunque el título mostrado sea otro                                       |
-| 7   | Resultado de tomo     | Abre el lector en ese tomo                                                                                                                                                                                       | Atajo cuando se busca algo concreto                                                                                |
-| 8   | Aviso de revisión     | Si un libro sin aprobar coincide, lo dice y lleva a la revisión                                                                                                                                                  | Evita el "copié el libro y no aparece"                                                                             |
-| 9   | Búsquedas recientes   | Con el campo vacío; cada una se puede borrar                                                                                                                                                                     | Patrón de Material 3                                                                                               |
-| 10  | Sin resultados        | "No hay nada con 'xyz' en tu biblioteca" y una pista                                                                                                                                                             | Heurística 9                                                                                                       |
+| #   | Elemento              | Qué hace                                                                                                                                                                                                                                                                                             | Por qué así                                                                                                        |
+| --- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1   | Fila de la serie      | Los últimos leídos, de lomo, y las portadas que caben sin deslizar, cada una con su número de tomo. Tocar los lomos abre la ficha: uno solo es muy estrecho para el dedo                                                                                                                             | Filas de largo fijo se recorren rápido con la vista; la fila no se desliza para no competir con "Continúa leyendo" |
+| 2   | Botón "+N"            | Abre la ficha de serie. Solo aparece si hay más tomos de los que caben                                                                                                                                                                                                                               | Heurística 6: un botón visible se descubre mejor que un nombre tocable                                             |
+| 3   | Ventana de tomos      | Muestra el tomo en curso y los siguientes; si no se empezó, los primeros; si se terminó, los últimos                                                                                                                                                                                                 | El objetivo del estante es ver qué sigue                                                                           |
+| 4   | Hoja de filtros (V05) | Favoritos, tipo (light novel u otros) y estado. "Quitar filtros" y "Ver N", con el número de series que quedan. No se recuerdan al cerrar la app, para que no parezca que faltan libros. El filtro por autor llega después del MVP, como decidió [Biblioteca y estantes](./biblioteca-y-estantes.md) | Ya decidido; el número evita aplicar un filtro que deja el estante vacío (heurística 5)                            |
+| 5   | Campo de búsqueda     | Busca mientras se escribe; la X borra                                                                                                                                                                                                                                                                | Barra de búsqueda de Material 3                                                                                    |
+| 6   | Resultado de serie    | Abre la ficha. Dice con qué título coincidió                                                                                                                                                                                                                                                         | Heurística 6: se entiende por qué aparece aunque el título mostrado sea otro                                       |
+| 7   | Resultado de tomo     | Abre el lector en ese tomo                                                                                                                                                                                                                                                                           | Atajo cuando se busca algo concreto                                                                                |
+| 8   | Aviso de revisión     | Si un libro sin aprobar coincide, lo dice y lleva a la revisión                                                                                                                                                                                                                                      | Evita el "copié el libro y no aparece"                                                                             |
+| 9   | Búsquedas recientes   | Con el campo vacío; cada una se puede borrar                                                                                                                                                                                                                                                         | Patrón de Material 3                                                                                               |
+| 10  | Sin resultados        | "No hay nada con 'xyz' en tu biblioteca" y una pista                                                                                                                                                                                                                                                 | Heurística 9                                                                                                       |
+| 11  | Hoja de vista (V32)   | Por serie, cuadrícula, solo portadas o lista. En las tres últimas, cada serie ocupa un lugar, con la portada del tomo por el que se va                                                                                                                                                               | Heurística 7                                                                                                       |
+| 12  | Lomos en los leídos   | Encendido, lo leído se ve de lomo; apagado, solo hay portadas                                                                                                                                                                                                                                        | Pedido por el usuario: hay quien prefiere ver solo portadas                                                        |
+| 13  | Orden                 | Última actividad o alfabético                                                                                                                                                                                                                                                                        | Decisión 25                                                                                                        |
+
+La búsqueda todavía no está hecha (al 24-12-2026).
 
 La búsqueda cubre solo la biblioteca, por cualquier título conocido de la serie (romanizado, japonés, inglés, español) y por el nombre del archivo, como ya decidió [Biblioteca y estantes](./biblioteca-y-estantes.md).
 
@@ -289,20 +298,28 @@ La búsqueda cubre solo la biblioteca, por cualquier título conocido de la seri
 
 ![Ficha de serie, menú del tomo, selector de archivo y archivo no encontrado](./diagramas/wireframes/03-serie-y-tomo.png)
 
-| #   | Elemento                     | Qué hace                                                                                                         | Por qué así                                                          |
-| --- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 1   | Barra superior de la ficha   | Atrás. Tres puntos: Identificar serie, Marcar toda la serie como terminada, Quitar de la biblioteca (V30)        | Lo que afecta a la serie va arriba; lo de cada tomo, en su fila      |
-| 2   | Cabecera                     | Portada, título principal, otro título, autor, tipo y "N de M terminados"                                        | Ya decidido (título romanizado o en español según el ajuste)         |
-| 3   | Seguir con el tomo N         | Abre el lector en el tomo que toca                                                                               | La acción principal de la ficha                                      |
-| 4   | Fila de un tomo              | Tocarla abre el lector. Muestra estado, progreso, idiomas y si falta el archivo. Tres puntos abren el menú (V08) | Lista vertical: todo se lee sin abrir nada (heurística 1)            |
-| 5   | Estado                       | Pendiente, Leyendo o Terminado con un toque                                                                      | Ya decidido: automático y editable                                   |
-| 6   | Marcar terminados hasta aquí | Marca este tomo y los anteriores                                                                                 | Heurística 7: una serie leída en otra app se pone al día en un toque |
-| 7   | Elegir archivo               | Abre el selector de archivo (V09). Solo si el tomo tiene más de un archivo                                       | Ya decidido                                                          |
-| 8   | Identificar libro            | Abre V14 para este tomo                                                                                          | Ya decidido                                                          |
-| 9   | Ver archivo                  | Muestra el nombre real y la carpeta                                                                              | Sirve para entender un libro mal reconocido                          |
-| 10  | Volver a enlazar             | Solo si falta el archivo: abre el selector de archivos de Android                                                | Ya decidido                                                          |
-| 11  | Selector de archivo (V09)    | Cada archivo con idioma, formato y su propio progreso; el español marcado por defecto. Solo la primera vez       | Decisión 11                                                          |
-| 12  | Archivo no encontrado (V10)  | Dice qué archivo falta y dónde estaba, que los datos siguen guardados, y ofrece "Volver a enlazar"               | Heurística 9                                                         |
+| #   | Elemento                     | Qué hace                                                                                                                                         | Por qué así                                                          |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| 1   | Barra superior de la ficha   | Atrás. Corazón: marca la serie como favorita. Tres puntos: Identificar serie, Marcar toda la serie como terminada, Quitar de la biblioteca (V30) | Lo que afecta a la serie va arriba; lo de cada tomo, en su fila      |
+| 2   | Cabecera                     | El tomo actual de frente, entre los lomos de los demás. Debajo, título principal, otro título, autor, tipo y "N de M terminados"                 | Ya decidido (título romanizado o en español según el ajuste)         |
+| 3   | Seguir con el tomo N         | Abre el lector en el tomo que toca                                                                                                               | La acción principal de la ficha                                      |
+| 4   | Fila de un tomo              | Tocarla abre el lector. Muestra estado, progreso, idiomas y si falta el archivo. Tres puntos abren el menú (V08)                                 | Lista vertical: todo se lee sin abrir nada (heurística 1)            |
+| 5   | Estado                       | Pendiente, Leyendo o Terminado con un toque                                                                                                      | Ya decidido: automático y editable                                   |
+| 6   | Marcar terminados hasta aquí | Marca este tomo y los anteriores                                                                                                                 | Heurística 7: una serie leída en otra app se pone al día en un toque |
+| 7   | Elegir archivo               | Abre el selector de archivo (V09). Solo si el tomo tiene más de un archivo                                                                       | Ya decidido                                                          |
+| 8   | Identificar libro            | Abre V14 para este tomo                                                                                                                          | Ya decidido                                                          |
+| 9   | Ver archivo                  | Muestra el nombre real y la carpeta                                                                                                              | Sirve para entender un libro mal reconocido                          |
+| 10  | Volver a enlazar             | Solo si falta el archivo: abre el selector de archivos de Android                                                                                | Ya decidido                                                          |
+| 11  | Selector de archivo (V09)    | Cada archivo con idioma, formato y su propio progreso; el español marcado por defecto. Solo la primera vez                                       | Decisión 11                                                          |
+| 12  | Archivo no encontrado (V10)  | Dice qué archivo falta y dónde estaba, que los datos siguen guardados, y ofrece "Volver a enlazar"                                               | Heurística 9                                                         |
+| 13  | Ver la serie                 | Abre la ficha. Solo desde el estante                                                                                                             | En la vista de portadas no hay ningún nombre que tocar               |
+
+**Construido el 24-12-2026** ([Diseño del estante](./superpowers/specs/2026-12-24-estante-design.md)):
+
+- El menú del tomo tiene también "Ver archivo", con su nombre y su carpeta, y desde el estante, "Ver la serie".
+- Los cambios de estado se pueden deshacer desde el aviso inferior (heurística 3).
+- "Identificar libro" cambia solo ese tomo: pasa a la serie correcta con su estado, su progreso y sus marcadores, y también se puede deshacer.
+- "Quitar de la biblioteca" y "Volver a enlazar" todavía no están.
 
 **Quitar de la biblioteca (V30):** la confirmación dice que los archivos pasan a ignorados, que se borran el progreso, los marcadores y los estados, y que los archivos siguen en la carpeta. Botones "Cancelar" y "Quitar".
 
@@ -332,7 +349,6 @@ La búsqueda cubre solo la biblioteca, por cualquier título conocido de la seri
 - El tomo se corrige con − y +, o escribiéndolo, por los intermedios como el 4.5.
 - Tocar un libro dentro del grupo lo abre, para comprobar cuál es (heurística 6). "Ya tienes este tomo" lleva también un lápiz, por si la app se equivocó de tomo (heurística 9).
 - "Deshacer" aparece también al ignorar, y el aviso sigue visible al cambiar de pantalla (heurística 3).
-- El estante y la ficha de serie son una lista provisional hasta la sesión de la biblioteca.
 
 ## Identificar libro
 

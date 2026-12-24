@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Lo que se va a identificar. [fileNames] está vacía si es una serie del estante. */
+/** Lo que se va a identificar. [fileNames] está vacía si es una serie entera del estante. */
 data class IdentifySubject(val title: String, val kind: SeriesKind, val fileNames: List<String>)
 
 /** @property outcome lo último que se encontró, o `null` si aún no se ha buscado. */
@@ -60,10 +60,13 @@ class IdentifySearchViewModel @AssistedInject constructor(
             // Si la app ya encontró opciones se ven de una vez, sin otra consulta.
             val seriesId = target.seriesId
             val options =
-                if (seriesId != null) {
-                    catalog.optionsForSeries(seriesId)
-                } else {
-                    catalog.optionsForFiles(target.fileIds)
+                when {
+                    seriesId != null -> catalog.optionsForSeries(seriesId)
+
+                    // Ya se aprobó con una de ellas, y era la equivocada.
+                    target.volumeId != null -> emptyList()
+
+                    else -> catalog.optionsForFiles(target.fileIds)
                 }
             if (options.isEmpty()) {
                 search(found.title, found.kind)
@@ -91,6 +94,14 @@ class IdentifySearchViewModel @AssistedInject constructor(
                 .first()
                 .find { it.id == target.seriesId }
                 ?.let { IdentifySubject(it.title, it.kind, fileNames = emptyList()) }
+        }
+        if (target.volumeId != null) {
+            val shelf = series.shelf.first()
+            for (one in shelf) {
+                val volume = one.volumes.find { it.id == target.volumeId } ?: continue
+                return IdentifySubject(one.title, one.kind, volume.files.map { it.fileName })
+            }
+            return null
         }
         val books = review.pending.first().filter { it.fileId in target.fileIds }
         val first = books.firstOrNull() ?: return null

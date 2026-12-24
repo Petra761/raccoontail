@@ -482,3 +482,48 @@ i.n {
   font-size: 9px !important;
   color: var(--on-accent) !important;
 }
+
+/* Estante: libros de pie sobre una repisa, los leídos de lomo. */
+.shelf {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  border-bottom: 4px solid var(--border-stronger);
+  padding: 0 4px;
+}
+.sp {
+  width: 11px;
+  height: 46px;
+  background: var(--border-stronger);
+  color: var(--on-accent);
+  border-radius: 2px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  font-size: 8px;
+  font-weight: 700;
+  padding-bottom: 2px;
+}
+.sp.tall {
+  width: 14px;
+  height: 58px;
+}
+.cv .band {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  background: var(--surface-2);
+  border: solid var(--border-stronger);
+  border-width: 1px 0;
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.cv .band.next {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}

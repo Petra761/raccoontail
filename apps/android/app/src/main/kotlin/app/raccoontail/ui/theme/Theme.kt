@@ -5,6 +5,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 
 // Cómo se reparten los colores de marca entre los papeles de Material 3:
 // - primary: las tapas del libro, el color principal.
@@ -31,6 +34,8 @@ private val TintaLightColors =
         onSurfaceVariant = TintaOnSurfaceVariant,
         outline = TintaOutline,
         tertiary = Ochre,
+        // Fondo de las hojas que suben desde abajo.
+        surfaceContainerLow = TintaSurfaceContainer,
         surfaceContainerHigh = TintaSurfaceContainer,
         surfaceContainerHighest = TintaSecondaryContainer,
         inverseSurface = TintaInk,
@@ -57,12 +62,22 @@ private val TintaDarkColors =
         onSurfaceVariant = TintaDarkOnSurfaceVariant,
         outline = TintaDarkOutline,
         tertiary = DarkOchre,
+        surfaceContainerLow = TintaDarkSurfaceContainer,
         surfaceContainerHigh = TintaDarkSurfaceContainer,
         surfaceContainerHighest = TintaDarkInk,
         inverseSurface = Paper,
         inverseOnSurface = TintaInk,
         inversePrimary = TintaCover
     )
+
+/** Los colores de la tabla del estante, que Material 3 no tiene. */
+data class BoardColors(val top: Color, val edge: Color)
+
+private val LightBoardColors = BoardColors(top = PageBack, edge = BoardEdge)
+private val DarkBoardColors = BoardColors(top = DarkBoard, edge = DarkBoardEdge)
+
+/** Los de la tabla según el tema. Los pone [RaccoonTailTheme]. */
+val LocalBoardColors = staticCompositionLocalOf { LightBoardColors }
 
 /**
  * Tema visual de la app: tinta claro u oscuro según el modo del celular.
@@ -72,8 +87,10 @@ private val TintaDarkColors =
  */
 @Composable
 fun RaccoonTailTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) TintaDarkColors else TintaLightColors,
-        content = content
-    )
+    MaterialTheme(colorScheme = if (darkTheme) TintaDarkColors else TintaLightColors) {
+        CompositionLocalProvider(
+            LocalBoardColors provides if (darkTheme) DarkBoardColors else LightBoardColors,
+            content = content
+        )
+    }
 }

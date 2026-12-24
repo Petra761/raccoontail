@@ -3,31 +3,36 @@ package app.raccoontail.main
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.folders.WatchedFolderRepository
-import app.raccoontail.data.reading.LastBook
 import app.raccoontail.data.reading.ReadingPositionRepository
 import app.raccoontail.data.review.ReviewRepository
 import app.raccoontail.data.series.SeriesRepository
+import app.raccoontail.data.series.ShelfSettingsRepository
+import app.raccoontail.data.series.ShelfView
+import app.raccoontail.data.series.SpineColorRepository
 import app.raccoontail.data.voice.VoiceSettingsRepository
-import app.raccoontail.domain.ShelfSeries
-import app.raccoontail.domain.titleKey
+import app.raccoontail.domain.ShelfFilters
+import app.raccoontail.domain.ShelfOrder
 import app.raccoontail.folders.AddFolderResult
 import app.raccoontail.folders.FolderChooser
 import app.raccoontail.folders.FolderScanner
+import app.raccoontail.shelf.ShelfUiState
+import app.raccoontail.shelf.shelfUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 // Deja de observar 5 segundos después de salir: girar el celular tarda menos.
 private val WhileVisible = SharingStarted.WhileSubscribed(5_000)
 
-/** Qué muestra la pantalla principal y qué libro se puede abrir desde ella. */
+/** Qué muestra la pantalla principal. */
 @HiltViewModel
 class MainViewModel @Inject constructor(
     positions: ReadingPositionRepository,
@@ -35,6 +40,8 @@ class MainViewModel @Inject constructor(
     scanner: FolderScanner,
     review: ReviewRepository,
     series: SeriesRepository,
+    spines: SpineColorRepository,
+    private val shelfSettings: ShelfSettingsRepository,
     private val folderChooser: FolderChooser,
     private val voiceSettings: VoiceSettingsRepository
 ) : ViewModel() {
@@ -49,20 +56,41 @@ class MainViewModel @Inject constructor(
         }.withoutFlicker()
             .stateIn(viewModelScope, WhileVisible, MainContent.Loading)
 
-    /** Libro de "Seguir leyendo". Es `null` si aún no se ha leído ninguno. */
-    val lastBook: StateFlow<LastBook?> =
-        positions.lastBook.stateIn(viewModelScope, WhileVisible, null)
+    // No se recuerdan al cerrar la app: parecería que faltan libros.
+    private val filters = MutableStateFlow(ShelfFilters())
 
-    /** Las series aprobadas, por título. */
-    val shelf: StateFlow<List<ShelfSeries>> =
-        series.shelf
-            .map { all -> all.sortedBy { titleKey(it.title) } }
-            .stateIn(viewModelScope, WhileVisible, emptyList())
+    /** Es `null` mientras se lee de la base de datos. */
+    val shelf: StateFlow<ShelfUiState?> =
+        combine(series.shelf, shelfSettings.settings, filters, ::shelfUiState)
+            // Ordenar una colección grande no debe trabar la pantalla.
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, WhileVisible, null)
 
     private val _folderResult = MutableStateFlow<AddFolderResult?>(null)
 
     /** Qué pasó con la última carpeta elegida, hasta que se muestre. */
     val folderResult: StateFlow<AddFolderResult?> = _folderResult.asStateFlow()
+
+    init {
+        viewModelScope.launch { positions.moveLegacyPositions() }
+        viewModelScope.launch { spines.fillMissing() }
+    }
+
+    fun setFilters(new: ShelfFilters) {
+        filters.value = new
+    }
+
+    fun setView(view: ShelfView) {
+        viewModelScope.launch { shelfSettings.setView(view) }
+    }
+
+    fun setOrder(order: ShelfOrder) {
+        viewModelScope.launch { shelfSettings.setOrder(order) }
+    }
+
+    fun setShowSpines(show: Boolean) {
+        viewModelScope.launch { shelfSettings.setShowSpines(show) }
+    }
 
     fun onFolderPicked(treeUri: String) {
         viewModelScope.launch { _folderResult.value = folderChooser.add(treeUri) }

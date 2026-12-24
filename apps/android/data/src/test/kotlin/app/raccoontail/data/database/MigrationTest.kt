@@ -3,6 +3,7 @@ package app.raccoontail.data.database
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
+import app.raccoontail.domain.ReadingStatus
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -94,6 +95,31 @@ class MigrationTest {
         )
         assertEquals("Overlord", items.first().proposedTitle)
         assertEquals(true, items.first().needsCheck)
+        database.close()
+    }
+
+    @Test
+    fun `actualizar conserva las series y sus tomos`() = runBlocking {
+        helper.createDatabase(DATABASE_NAME, 4).use { old ->
+            old.execSQL(
+                "INSERT INTO series (id, kind, primary_title, created_at) " +
+                    "VALUES (7, 'LIGHT_NOVEL', 'Overlord', 1)"
+            )
+            old.execSQL(
+                "INSERT INTO volume (id, series_id, number, cover_path, reading_status, " +
+                    "created_at) VALUES (8, 7, 2, '/portada.jpg', 'READING', 1)"
+            )
+        }
+
+        val database = openCurrentDatabase()
+
+        val saved = database.seriesDao().shelf().single()
+        assertEquals("Overlord", saved.series.primaryTitle)
+        assertEquals(false, saved.series.isFavorite)
+        val volume = saved.volumes.single().volume
+        assertEquals(ReadingStatus.READING, volume.readingStatus)
+        assertEquals("/portada.jpg", volume.coverPath)
+        assertEquals(null, volume.spineColor)
         database.close()
     }
 

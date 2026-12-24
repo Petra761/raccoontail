@@ -2,6 +2,7 @@ package app.raccoontail.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -18,7 +19,7 @@ import coil3.compose.AsyncImage
 @Composable
 fun CatalogCover(saved: SavedWork, modifier: Modifier = Modifier) {
     if (saved.coverPath != null) {
-        BookCover(saved.coverPath, modifier)
+        BookCover(saved.coverPath, modifier.width(SmallCoverWidth))
         return
     }
     AsyncImage(

@@ -1,8 +1,10 @@
 package app.raccoontail.data.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
+import androidx.room.Junction
 import androidx.room.Query
 import androidx.room.Relation
 import androidx.room.Transaction
@@ -10,26 +12,7 @@ import androidx.room.Update
 import androidx.room.Upsert
 import app.raccoontail.domain.CatalogSource
 import app.raccoontail.domain.ReadingStatus
-import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
-
-/** Un tomo y cuándo se leyó por última vez el archivo que se lee de él. */
-data class VolumeWithLastRead(
-    @Embedded val volume: VolumeEntity,
-    @Relation(
-        entity = ReadingProgressEntity::class,
-        parentColumn = "last_read_file_id",
-        entityColumn = "file_id",
-        projection = ["updated_at"]
-    )
-    val lastReadAt: Instant?
-)
-
-data class SeriesWithVolumes(
-    @Embedded val series: SeriesEntity,
-    @Relation(entity = VolumeEntity::class, parentColumn = "id", entityColumn = "series_id")
-    val volumes: List<VolumeWithLastRead>
-)
 
 /** Una serie del estante con sus títulos, sus tomos y los archivos de cada uno. */
 data class ShelfSeriesRow(
@@ -45,7 +28,20 @@ data class ShelfSeriesRow(
         entityColumn = "id",
         projection = ["source"]
     )
-    val catalogSources: List<CatalogSource>
+    val catalogSources: List<CatalogSource>,
+    @Relation(
+        entity = AuthorEntity::class,
+        parentColumn = "id",
+        entityColumn = "id",
+        associateBy =
+            Junction(
+                SeriesAuthorEntity::class,
+                parentColumn = "series_id",
+                entityColumn = "author_id"
+            ),
+        projection = ["name"]
+    )
+    val authors: List<String>
 )
 
 data class ShelfVolumeRow(
@@ -67,6 +63,9 @@ data class ShelfFileRow(
     val bookmarkIds: List<Long>
 )
 
+/** Un tomo al que le falta el color del lomo, con la portada de la que sale. */
+data class VolumeWithoutSpine(val id: Long, @ColumnInfo(name = "cover_path") val coverPath: String?)
+
 /** Consultas de series y tomos. Room escribe el código a partir de cada anotación. */
 @Dao
 interface SeriesDao {
@@ -77,10 +76,6 @@ interface SeriesDao {
     suspend fun insert(volume: VolumeEntity): Long
 
     /** Avisa otra vez cada vez que cambia una serie, un tomo o su progreso. */
-    @Transaction
-    @Query("SELECT * FROM series")
-    fun observeAll(): Flow<List<SeriesWithVolumes>>
-
     @Transaction
     @Query("SELECT * FROM series")
     fun observeShelf(): Flow<List<ShelfSeriesRow>>
@@ -144,6 +139,17 @@ interface SeriesDao {
     @Upsert
     suspend fun upsertVolumes(volumes: List<VolumeEntity>)
 
+    @Query("UPDATE series SET is_favorite = :favorite WHERE id = :seriesId")
+    suspend fun updateFavorite(seriesId: Long, favorite: Boolean)
+
+    /** Es `null` si la serie no existe. */
+    @Query("SELECT is_favorite FROM series WHERE id = :seriesId")
+    suspend fun isFavorite(seriesId: Long): Boolean?
+
+    /** El nombre principal de una serie. */
+    @Query("SELECT primary_title FROM series WHERE id = :seriesId")
+    suspend fun title(seriesId: Long): String?
+
     /** Borra la serie con los tomos que le queden. */
     @Query("DELETE FROM series WHERE id = :seriesId")
     suspend fun delete(seriesId: Long)
@@ -151,12 +157,25 @@ interface SeriesDao {
     /** Pone la portada de la obra a los tomos que no tienen ninguna. */
     @Query(
         """
-        UPDATE volume SET cover_path = :path, cover_source = 'CATALOG'
+        UPDATE volume SET cover_path = :path, cover_source = 'CATALOG', spine_color = NULL
         WHERE cover_path IS NULL
             AND series_id IN (SELECT id FROM series WHERE catalog_entry_id = :entryId)
         """
     )
     suspend fun fillCovers(entryId: Long, path: String)
+
+    /** Avisa otra vez cada vez que entra un tomo o cambia una portada. */
+    @Query("SELECT id, cover_path FROM volume WHERE spine_color IS NULL")
+    fun observeWithoutSpineColor(): Flow<List<VolumeWithoutSpine>>
+
+    /** Solo si su portada sigue siendo [coverPath]: pudo cambiar mientras se calculaba. */
+    @Query(
+        """
+        UPDATE volume SET spine_color = :color
+        WHERE id = :volumeId AND cover_path IS :coverPath
+        """
+    )
+    suspend fun saveSpineColor(volumeId: Long, coverPath: String?, color: Int)
 
     /** Borra los tomos de la lista que se quedaron sin archivos. */
     @Query(
@@ -178,6 +197,9 @@ interface SeriesDao {
 
     @Query("SELECT * FROM volume WHERE id = :volumeId")
     suspend fun volume(volumeId: Long): VolumeEntity?
+
+    @Query("SELECT * FROM volume WHERE series_id = :seriesId")
+    suspend fun volumesOf(seriesId: Long): List<VolumeEntity>
 
     @Query(
         """

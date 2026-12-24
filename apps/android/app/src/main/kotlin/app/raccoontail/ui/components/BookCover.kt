@@ -1,57 +1,105 @@
 package app.raccoontail.ui.components
 
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
+import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.compose.ui.unit.sp
+import app.raccoontail.ui.theme.Paper
+import app.raccoontail.ui.theme.RaccoonTailTheme
+import app.raccoontail.ui.theme.TintaInk
+import app.raccoontail.ui.theme.TitleFont
+import coil3.compose.AsyncImage
+import java.io.File
 
-private val SmallWidth = 48.dp
+/** Ancho de las portadas pequeñas, las que van al lado de un texto. */
+val SmallCoverWidth = 48.dp
+
+private const val COVER_RATIO = 2f / 3f
+
+/** Las esquinas del lado del lomo casi no se redondean. */
+private val CoverShape = RoundedCornerShape(2.dp, 4.dp, 4.dp, 2.dp)
 
 /**
- * Portada de un libro, pequeña si no se dice otro ancho. Mientras carga, o si no tiene, se ve un rectángulo. No se
- * describe a TalkBack: el título siempre está al lado.
+ * Portada de un libro. El ancho lo pone [modifier]; el alto sale de él.
+ *
+ * Si no tiene portada, o no se puede abrir, se ve [title] sobre crema o, sin título, un
+ * rectángulo. No se describe a TalkBack: lo hace quien la usa.
  */
 @Composable
-fun BookCover(path: String?, modifier: Modifier = Modifier, width: Dp = SmallWidth) {
-    // Las portadas se guardan grandes. En pequeño basta la cuarta parte de cada lado.
-    val shrinkBy = if (width > SmallWidth) 2 else 4
-    val image by produceState<ImageBitmap?>(initialValue = null, path, shrinkBy) {
-        value = path?.let { loadCover(it, shrinkBy) }
-    }
+fun BookCover(path: String?, modifier: Modifier = Modifier, title: String? = null) {
+    var hasImage by remember(path) { mutableStateOf(path != null) }
+    val showTitle = !hasImage && title != null
     Box(
-        modifier
-            .size(width = width, height = width * 1.5f)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+        modifier =
+            modifier
+                .aspectRatio(COVER_RATIO)
+                .clip(CoverShape)
+                .background(
+                    if (showTitle) Paper else MaterialTheme.colorScheme.surfaceContainerHighest
+                ),
+        contentAlignment = Alignment.Center
     ) {
-        image?.let {
-            Image(
-                bitmap = it,
+        if (showTitle) {
+            Text(
+                text = title,
+                modifier = Modifier.clearAndSetSemantics {}.padding(4.dp),
+                color = TintaInk,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 16.sp),
+                fontFamily = TitleFont,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                overflow = TextOverflow.Ellipsis
+            )
+        } else if (path != null) {
+            // Coil las carga del tamaño en que se ven y recuerda las últimas.
+            AsyncImage(
+                model = remember(path) { File(path) },
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
+                onError = { hasImage = false },
                 contentScale = ContentScale.Crop
             )
         }
     }
 }
 
-private suspend fun loadCover(path: String, shrinkBy: Int): ImageBitmap? =
-    withContext(Dispatchers.IO) {
-        val options = BitmapFactory.Options().apply { inSampleSize = shrinkBy }
-        BitmapFactory.decodeFile(path, options)?.asImageBitmap()
+@Preview(name = "Claro", locale = "es")
+@Preview(name = "Oscuro", locale = "es", uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun BookCoverPreview() {
+    RaccoonTailTheme {
+        Surface {
+            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BookCover(null, Modifier.width(SmallCoverWidth))
+                BookCover(null, Modifier.width(62.dp), title = "Serie de ejemplo con nombre largo")
+                BookCover(null, Modifier.width(122.dp), title = "Serie de ejemplo")
+            }
+        }
     }
+}

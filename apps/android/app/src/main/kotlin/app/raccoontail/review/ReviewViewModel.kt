@@ -27,7 +27,7 @@ sealed interface ReviewMessage {
 
     data class Ignored(val fileId: Long) : ReviewMessage
 
-    data class SeriesIdentified(val identification: Identification) : ReviewMessage
+    data class Identified(val identification: Identification) : ReviewMessage
 
     data class SuggestionDismissed(val seriesId: Long) : ReviewMessage
 
@@ -103,23 +103,39 @@ class ReviewViewModel @Inject constructor(
 
     private var isIdentifying = false
 
-    /** Avisa con [onDone] de qué serie queda: puede ser otra, si se unieron. */
+    /** Avisa con [onDone] de cómo quedó, o con `null` si la serie ya no estaba. */
     fun identifySeries(
         seriesId: Long,
         entryId: Long,
         title: String,
-        onDone: (seriesId: Long) -> Unit = {}
+        onDone: (Identification?) -> Unit = {}
+    ) = identify(onDone) { identify.identifySeries(seriesId, entryId, title) }
+
+    /** Como [identifySeries], pero solo con un tomo: los demás se quedan donde están. */
+    fun identifyVolume(
+        volumeId: Long,
+        entryId: Long,
+        title: String,
+        number: Double?,
+        onDone: (Identification?) -> Unit
+    ) = identify(onDone) { identify.identifyVolume(volumeId, entryId, title, number) }
+
+    private fun identify(
+        onDone: (Identification?) -> Unit,
+        identifyIt: suspend () -> Identification?
     ) {
         // Con dos toques seguidos, "Deshacer" volvería a la mitad del cambio.
         if (isIdentifying) return
         isIdentifying = true
         viewModelScope.launch {
             try {
-                val identification = identify.identifySeries(seriesId, entryId, title)
-                if (identification != null) {
-                    _message.value = ReviewMessage.SeriesIdentified(identification)
+                val identification = identifyIt()
+                if (identification !=
+                    null
+                ) {
+                    _message.value = ReviewMessage.Identified(identification)
                 }
-                onDone(identification?.seriesId ?: seriesId)
+                onDone(identification)
             } finally {
                 isIdentifying = false
             }
@@ -140,7 +156,7 @@ class ReviewViewModel @Inject constructor(
 
                 is ReviewMessage.Ignored -> review.restore(message.fileId)
 
-                is ReviewMessage.SeriesIdentified -> identify.undo(message.identification)
+                is ReviewMessage.Identified -> identify.undo(message.identification)
 
                 is ReviewMessage.SuggestionDismissed ->
                     identify.restoreSuggestion(message.seriesId)

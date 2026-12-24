@@ -29,7 +29,7 @@ fun ReviewMessages(viewModel: ReviewViewModel, snackbar: SnackbarHostState) {
 
             is ReviewMessage.Ignored -> stringResource(R.string.review_ignored)
 
-            is ReviewMessage.SeriesIdentified -> stringResource(R.string.review_identified)
+            is ReviewMessage.Identified -> stringResource(R.string.review_identified)
 
             is ReviewMessage.SuggestionDismissed -> stringResource(R.string.review_dismissed)
 

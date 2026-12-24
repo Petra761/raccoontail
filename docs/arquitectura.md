@@ -41,7 +41,7 @@ Datos aportados por el usuario:
 3. El repositorio se organiza **por tipo de entregable**: `apps/` con cada app (Android, web, landing, API) y la documentación aparte. El kit de marca vive en `docs/brand/`. Otras carpetas en la raíz se deciden cuando hagan falta.
 4. La app de Android se divide en **pocos módulos** (opción B), con un **núcleo en Kotlin puro**, sin nada de Android.
 5. La estructura sigue la **guía oficial de arquitectura de Google**, para que lo que el usuario lea en documentación y tutoriales coincida con el proyecto.
-6. Las partes no se hablan directamente: la **colección guardada es la única fuente de verdad** y las pantallas la observan. La única excepción es el control de la voz desde el lector (ver [Lectura en voz alta en segundo plano](#lectura-en-voz-alta-en-segundo-plano)).
+6. Las partes no se hablan directamente: la **colección guardada es la única fuente de verdad** y las pantallas la observan. La única excepción es el control de la voz desde el lector y el mini reproductor (ver [Lectura en voz alta en segundo plano](#lectura-en-voz-alta-en-segundo-plano)).
 7. La colección se guarda en una base de datos **Room**, en la zona privada de la app. Los ajustes van en **DataStore** y las portadas como imágenes en la carpeta privada de la app.
 8. La base de datos se documenta con un **diagrama DBML** en [coleccion.dbml](./diagramas/base-de-datos/coleccion.dbml), con el tipo de SQLite de cada columna y su tipo de Kotlin en una nota.
 9. Las carpetas se leen con el **selector de carpetas de Android** (permiso duradero solo sobre las carpetas elegidas) y se revisan al abrir la app, al tocar "buscar ahora" y una vez al día mientras el celular carga (opción A).
@@ -228,7 +228,8 @@ Reglas que el modelo refleja de documentos aprobados:
 - El progreso se guarda **por archivo**, y el tomo muestra el del último archivo leído.
 - Un tomo puede tener varios archivos, por ejemplo el mismo tomo en español y en inglés. **El selector de archivo entra en el MVP** (decidido por el usuario, adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después). Al aprobar un archivo de un tomo que ya está en el estante, se une a ese tomo. Al abrir por primera vez un tomo con varios archivos, el usuario elige cuál leer, con el español marcado por defecto; después se abre el último leído. Los archivos ignorados y "Quitar de la biblioteca" se describen en [Interfaz y navegación](./interfaz-y-navegacion.md).
 - Un archivo no encontrado conserva su tomo, su progreso y sus marcadores.
-- El estado de lectura cambia solo y se puede cambiar a mano. El cambio automático solo avanza, nunca retrocede (decisión 23 de [Interfaz y navegación](./interfaz-y-navegacion.md)); `status_set_manually` anota si el estado actual lo eligió el usuario.
+- El color del lomo (`spine_color`) sale de la portada con la biblioteca Palette de Google. Se calcula una vez, en segundo plano, y se guarda: hacerlo al dibujar obligaría a leer todas las portadas al deslizar.
+- El estado de lectura cambia solo y se puede cambiar a mano. El cambio automático solo avanza, nunca retrocede (decisión 23 de [Interfaz y navegación](./interfaz-y-navegacion.md)). Lo cambian el lector y la voz al contar 2 minutos de lectura o al llegar al final, a través de `ReadingStatusRepository`; `status_set_manually` anota si el estado actual lo eligió el usuario.
 
 Qué series aparecen en "Continúa leyendo" (decidido por el usuario). No se guarda un estado por serie: se calcula a partir de sus tomos.
 
@@ -284,7 +285,7 @@ El orden importa: primero se marcan los que faltan y después se buscan coincide
 - **Archivo sin aprobar o ignorado que cambia de contenido:** se importa otra vez. Cubre un libro que se revisó a medio copiar.
 - **Archivo cambiado en el mismo lugar** (mismo nombre, contenido nuevo): decisión de Claude, se trata como el mismo archivo y conserva progreso y marcadores. Si la posición exacta ya no sirve en la versión nueva, el lector abre en el mismo porcentaje de avance.
 - **Carpeta quitada por el usuario o sin permiso:** decisión de Claude, sus archivos quedan como "archivo no encontrado". No se borra ningún tomo, progreso ni marcador. Borrar datos de la colección será siempre una acción explícita del usuario.
-- **Archivos sueltos fuera de las carpetas vigiladas:** a la biblioteca los libros solo entran desde carpetas vigiladas, como dice la decisión 11 de [Biblioteca y estantes](./biblioteca-y-estantes.md). "Abrir EPUB" abre un archivo suelto y guarda su progreso, pero no lo agrega. Lo mismo hace "Abrir con" desde otra app (pedido por el usuario el 22-12-2026).
+- **Archivos sueltos fuera de las carpetas vigiladas:** a la biblioteca los libros solo entran desde carpetas vigiladas, como dice la decisión 11 de [Biblioteca y estantes](./biblioteca-y-estantes.md). "Abrir EPUB" abre un archivo suelto y guarda su progreso, pero no lo agrega. Lo mismo hace "Abrir con" desde otra app (pedido por el usuario el 22-12-2026). Desde el 24-12-2026 solo queda "Abrir con": el botón "Abrir EPUB" era provisional.
 - **"Abrir con":** RaccoonTail aparece entre las opciones de Android para un `.epub`. Solo acepta archivos que comparte otra app (`content://`), porque cualquiera puede enviar la petición. El libro se abre en la ventana que ya existe y ocupa el lugar del que se leía: así nunca hay dos lectores guardando a la vez.
 
 ### Importación
@@ -329,6 +330,7 @@ Cómo se hablan la voz y el lector:
 - **Órdenes y frase actual:** la pantalla del lector se conecta al servicio con el control estándar de Media3, el mismo que usa la notificación. Por ahí van pausa, velocidad y saltos, y llega al momento la frase que se está leyendo para resaltarla. Es una excepción acotada a la regla de la decisión 6: las órdenes no pueden pasar por la base de datos y el resaltado necesita ser inmediato.
 - **Posición guardada:** el servicio la escribe en `reading_progress` cada pocos segundos y al pausar, no en cada frase.
 - El lector no depende del módulo `voice` al compilar. Solo conoce el control de Media3, así que se pueden revisar por separado.
+- El **mini reproductor** de `app` usa el mismo control (`VoiceControl`, en `reader`) para pausar y detener la voz fuera del lector.
 
 Si el usuario pasa páginas mientras la voz suena (decidido por el usuario):
 

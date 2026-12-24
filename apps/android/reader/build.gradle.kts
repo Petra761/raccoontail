@@ -29,7 +29,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.media3.session)
-    implementation(libs.readium.shared)
+    // VoiceControl usa sus posiciones: quien maneje la voz también las necesita.
+    api(libs.readium.shared)
     implementation(libs.readium.navigator)
     implementation(libs.androidx.webkit)
     implementation(libs.jsoup)

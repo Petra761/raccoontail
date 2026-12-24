@@ -48,6 +48,12 @@ class ReadingPositionRepository @Inject constructor(
             emitAll(progressDao.observeLastBook().distinctUntilChanged())
         }
 
+    /**
+     * Trae lo que guardó la versión 0.1.0, si falta. Hay que hacerlo al abrir la app: la
+     * revisión de carpetas reconoce por ahí los libros que ya se estaban leyendo.
+     */
+    suspend fun moveLegacyPositions() = inTurn { }
+
     /** Posición guardada de [bookUri], o `null` si nunca se abrió. */
     suspend fun position(bookUri: String): Locator? =
         inTurn { savedProgress(bookUri)?.locatorJson?.toLocator() }

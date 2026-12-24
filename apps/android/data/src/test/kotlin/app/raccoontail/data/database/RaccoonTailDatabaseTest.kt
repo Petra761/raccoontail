@@ -69,7 +69,7 @@ class RaccoonTailDatabaseTest {
 
         sql.execSQL("DELETE FROM series")
 
-        assertEquals(emptyList<SeriesWithVolumes>(), database.seriesDao().observeAll().first())
+        assertEquals(emptyList<ShelfSeriesRow>(), database.seriesDao().shelf())
         assertNotNull(files.byUri("content://libro-1"))
         assertNull(files.byUri("content://libro-1")?.volumeId)
     }
@@ -116,7 +116,7 @@ class RaccoonTailDatabaseTest {
 
         // Abrirla otra vez equivale a volver a abrir la app.
         open().run {
-            val saved = seriesDao().observeAll().first().single()
+            val saved = seriesDao().shelf().single()
             assertEquals("Serie guardada", saved.series.primaryTitle)
             assertEquals(1.5, saved.volumes.single().volume.number)
             val fileId = checkNotNull(bookFileDao().byUri("content://libro-1")).id

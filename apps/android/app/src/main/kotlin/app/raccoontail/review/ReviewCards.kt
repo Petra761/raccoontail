@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -31,6 +32,7 @@ import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.UnreadableReason
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.FileName
+import app.raccoontail.ui.components.SmallCoverWidth
 import app.raccoontail.ui.currentLocale
 import app.raccoontail.ui.formatVolume
 import app.raccoontail.ui.kindName
@@ -57,7 +59,12 @@ internal fun GroupCard(
     val needsChoice = group.books.any { it.needsChoice }
     val isWaiting = group.books.any { it.lookup == LookupState.WAITING }
     ReviewCard(
-        image = { BookCover(group.books.firstNotNullOfOrNull { it.coverPath }) },
+        image = {
+            BookCover(
+                group.books.firstNotNullOfOrNull { it.coverPath },
+                Modifier.width(SmallCoverWidth)
+            )
+        },
         buttons = {
             OutlinedButton(onClick = onOpen) {
                 Text(
@@ -226,7 +233,7 @@ internal fun SameVolumeCard(
 ) {
     val number = entry.book.volumeNumber
     ReviewCard(
-        image = { BookCover(entry.book.coverPath) },
+        image = { BookCover(entry.book.coverPath, Modifier.width(SmallCoverWidth)) },
         corner = {
             // Por si la app se equivocó de tomo.
             IconButton(onClick = onEdit, enabled = enabled) {
@@ -288,7 +295,7 @@ private fun MaybeMainButton(text: String, isMain: Boolean, enabled: Boolean, onC
 @Composable
 internal fun CopyCard(entry: ReviewEntry.ExactCopy, onIgnore: () -> Unit) {
     ReviewCard(
-        image = { BookCover(entry.book.coverPath) },
+        image = { BookCover(entry.book.coverPath, Modifier.width(SmallCoverWidth)) },
         buttons = {
             OutlinedButton(onClick = onIgnore) {
                 Text(stringResource(R.string.review_ignore_copy))

@@ -1,5 +1,6 @@
 package app.raccoontail.data.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Insert
@@ -61,6 +62,9 @@ data class ShelfFileRow(
     )
     val bookmarkIds: List<Long>
 )
+
+/** Un tomo al que le falta el color del lomo, con la portada de la que sale. */
+data class VolumeWithoutSpine(val id: Long, @ColumnInfo(name = "cover_path") val coverPath: String?)
 
 /** Consultas de series y tomos. Room escribe el código a partir de cada anotación. */
 @Dao
@@ -151,6 +155,19 @@ interface SeriesDao {
         """
     )
     suspend fun fillCovers(entryId: Long, path: String)
+
+    /** Avisa otra vez cada vez que entra un tomo o cambia una portada. */
+    @Query("SELECT id, cover_path FROM volume WHERE spine_color IS NULL")
+    fun observeWithoutSpineColor(): Flow<List<VolumeWithoutSpine>>
+
+    /** Solo si su portada sigue siendo [coverPath]: pudo cambiar mientras se calculaba. */
+    @Query(
+        """
+        UPDATE volume SET spine_color = :color
+        WHERE id = :volumeId AND cover_path IS :coverPath
+        """
+    )
+    suspend fun saveSpineColor(volumeId: Long, coverPath: String?, color: Int)
 
     /** Borra los tomos de la lista que se quedaron sin archivos. */
     @Query(

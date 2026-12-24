@@ -17,6 +17,7 @@ androidxDatastore = "1.3.0"
 androidxFragment = "1.9.2"
 androidxRoom = "2.8.5"
 androidxHilt = "1.4.0"
+androidxPalette = "1.1.0"
 androidxWork = "2.12.0"
 hilt = "2.61"
 kotlinxSerialization = "1.13.0"
@@ -56,6 +57,8 @@ androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "androidxRoom" }
 # Crea la base de datos de una versión anterior, para probar que actualizar no pierde nada.
 androidx-room-testing = { module = "androidx.room:room-testing", version.ref = "androidxRoom" }
+# Palette: los colores principales de una imagen, para el lomo de cada libro.
+androidx-palette = { module = "androidx.palette:palette", version.ref = "androidxPalette" }
 # WorkManager: tareas que siguen aunque se salga de la app o se reinicie el celular.
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidxWork" }
 androidx-work-testing = { module = "androidx.work:work-testing", version.ref = "androidxWork" }

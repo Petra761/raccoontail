@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,6 +58,7 @@ import app.raccoontail.shelf.shelfSection
 import app.raccoontail.shelf.shelfUiState
 import app.raccoontail.ui.components.AnimatedLogo
 import app.raccoontail.ui.components.CenteredMessage
+import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.LogoTitle
 import app.raccoontail.ui.theme.RaccoonTailTheme
 
@@ -118,6 +120,8 @@ fun MainScreen(
         snackbarHost = { SnackbarHost(snackbar) }
     ) { innerPadding ->
         val parts = remember(shelf) { shelf?.let(::ShelfParts) }
+        val list = rememberLazyListState()
+        KeepAtStart(list, firstKey = noticesAndCards(content, shelf))
         // El ancho se mide una vez para toda la lista, y no en cada fila.
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val direction = LocalLayoutDirection.current
@@ -126,7 +130,11 @@ fun MainScreen(
                     innerPadding.calculateEndPadding(direction)
             // Todo se desplaza junto. innerPadding deja libre la barra superior y
             // las del sistema (la app se dibuja de borde a borde, ver MainActivity).
-            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = innerPadding) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                state = list,
+                contentPadding = innerPadding
+            ) {
                 when (content) {
                     is MainContent.Loading -> Unit
 
@@ -186,6 +194,16 @@ fun MainScreen(
 
         null -> Unit
     }
+}
+
+/** Qué hay encima del estante: los avisos y "Continúa leyendo" aparecen y desaparecen. */
+private fun noticesAndCards(content: MainContent, shelf: ShelfUiState?): List<Boolean> {
+    val library = content as? MainContent.Library
+    return listOf(
+        library?.folderWithoutAccess != null,
+        library?.reviewNotice != null,
+        shelf?.cards.orEmpty().isNotEmpty()
+    )
 }
 
 /** Primera vez (V02): qué hacer para tener libros. */

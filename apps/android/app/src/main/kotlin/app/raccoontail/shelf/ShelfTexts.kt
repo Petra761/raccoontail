@@ -31,11 +31,16 @@ fun statusName(status: ReadingStatus): String = stringResource(
 fun shortNumber(volume: ShelfVolume): String? =
     volume.number?.let { formatVolume(it, currentLocale()) }
 
-/** "60 %", o "Sin empezar" si no se ha leído nada. */
+/** "60 %", o "Sin empezar" si es un tomo pendiente del que no se ha leído nada. */
 @Composable
-fun progressText(volume: ShelfVolume): String =
-    volume.progression?.takeIf { it > 0 }?.let { formatPercent(it) }
-        ?: stringResource(R.string.shelf_not_started)
+fun progressText(volume: ShelfVolume): String {
+    val progression = volume.progression ?: 0.0
+    return if (volume.status == ReadingStatus.PENDING && progression == 0.0) {
+        stringResource(R.string.shelf_not_started)
+    } else {
+        formatPercent(progression)
+    }
+}
 
 /** "Tomo 2 · 60 %" o, si es un libro suelto, "60 %". */
 @Composable

@@ -283,6 +283,31 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun `saltar a la ultima pagina no termina el tomo hasta que se sigue leyendo ahi`() =
+        readerTest {
+            val volumeId = addToShelf(ReadingStatus.READING)
+            val viewModel = openBook()
+            viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+
+            viewModel.onJump()
+            viewModel.onPageChanged(page("cap2.xhtml", 1.0))
+            viewModel.onEndShown(page("cap2.xhtml", 1.0))
+            // Lo que se guarda después ya tuvo tiempo de cambiar el estado.
+            while (positions.position(bookUri) != page("cap2.xhtml", 1.0)) delay(10)
+            delay(100)
+            val volume = database.seriesDao().volume(volumeId)
+            assertEquals(ReadingStatus.READING, volume?.readingStatus)
+
+            // Vuelve atrás a leer de verdad y llega otra vez al final.
+            viewModel.onEndShown(null)
+            for (part in listOf(0.2, 0.4, 0.6, 0.8, 1.0)) {
+                viewModel.turnTo(page("cap2.xhtml", part))
+            }
+            viewModel.onEndShown(page("cap2.xhtml", 1.0))
+            waitForStatus(volumeId, ReadingStatus.FINISHED)
+        }
+
+    @Test
     fun `ajustar la pagina al abrir no cuenta como pasarla`() = readerTest {
         val volumeId = addToShelf(ReadingStatus.READING)
         // Con otro tamaño de letra o con el celular girado, la misma página empieza antes.

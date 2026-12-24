@@ -124,6 +124,7 @@ class ReadingStatusRepository @Inject constructor(private val database: RaccoonT
         }
     }
 
+    /** Si el usuario puso el anterior en lectura a mano, no se toca: querrá acabarlo. */
     private suspend fun finishPrevious(volume: VolumeEntity) {
         val number = volume.number ?: return
         val previous =
@@ -132,6 +133,7 @@ class ReadingStatusRepository @Inject constructor(private val database: RaccoonT
                 .filter { it.number != null && it.number < number }
                 .maxByOrNull { checkNotNull(it.number) }
                 ?: return
+        if (previous.statusSetManually) return
         val progression = previous.lastReadFileId?.let { progress.byFile(it) }?.progression ?: 0.0
         if (previous.readingStatus == ReadingStatus.READING && progression > ALMOST_FINISHED) {
             advance(previous, ReadingStatus.FINISHED)

@@ -51,7 +51,9 @@ class SeriesRepository @Inject constructor(private val database: RaccoonTailData
         val volume = file.volumeId?.let { dao.volume(it) }
         val seriesTitle = volume?.let { dao.title(it.seriesId) }
         if (seriesTitle != null) return BookLabel(seriesTitle, volume.number)
-        return BookLabel(file.embeddedTitle ?: file.fileName.substringBeforeLast('.'), null)
+        // Un EPUB sin título se guarda con el título vacío.
+        val ownTitle = file.embeddedTitle?.takeIf { it.isNotBlank() }
+        return BookLabel(ownTitle ?: file.fileName.substringBeforeLast('.'), null)
     }
 }
 

@@ -108,6 +108,21 @@ class ReadingStatusRepositoryTest {
     }
 
     @Test
+    fun `si el usuario puso el anterior en lectura, leer el siguiente no lo termina`() =
+        runBlocking {
+            val volumes = seriesWith(FINISHED, READING)
+            saveProgress(1, 0.97)
+            statuses.setStatus(volumes[0], READING)
+
+            statuses.addActiveReading(uri(2), 2.minutes)
+            assertEquals(READING, volumes.status(1))
+
+            // Su última página sí lo termina.
+            statuses.finishReading(uri(1))
+            assertEquals(FINISHED, volumes.status(1))
+        }
+
+    @Test
     fun `un anterior a medias sigue en lectura`() = runBlocking {
         val volumes = seriesWith(FINISHED, READING, PENDING)
         saveProgress(2, 0.6)

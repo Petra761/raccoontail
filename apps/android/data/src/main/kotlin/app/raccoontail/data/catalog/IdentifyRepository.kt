@@ -34,6 +34,10 @@ class Identification internal constructor(
     internal val before: List<SeriesCopy>,
     internal val itemsBefore: List<ReviewItemEntity>,
     internal val newTitleIds: List<Long>,
+    /** Cómo quedó [seriesId], para saber al deshacer si se marcó o desmarcó como favorita. */
+    internal val favoriteAfter: Boolean,
+    /** Cómo quedaron los tomos, para saber al deshacer cuáles se leyeron mientras tanto. */
+    internal val volumesAfter: List<VolumeEntity>,
     /** La serie que se creó para un tomo que estaba en otra. */
     internal val createdSeriesId: Long? = null
 )
@@ -143,6 +147,8 @@ class IdentifyRepository @Inject constructor(
             before = listOf(original) + done.before.filter { it.series.id !in alreadyCopied },
             itemsBefore = done.itemsBefore,
             newTitleIds = done.newTitleIds,
+            favoriteAfter = done.favoriteAfter,
+            volumesAfter = done.volumesAfter + series.volumesOf(original.series.id),
             createdSeriesId = ownSeriesId.takeIf { !isAlone }
         )
     }
@@ -164,12 +170,13 @@ class IdentifyRepository @Inject constructor(
         val items = before.flatMap { review.itemsOfSeries(it.series.id) } + pending
 
         if (into != null) merge(changed, into)
+        val isFavorite = before.any { it.series.isFavorite }
         series.update(
             target.series.copy(
                 kind = saved.work.kind,
                 primaryTitle = title,
                 catalogEntryId = saved.id,
-                isFavorite = before.any { it.series.isFavorite }
+                isFavorite = isFavorite
             )
         )
         val newTitleIds = replaceTitles(target.series.id, before, saved, title)
@@ -184,7 +191,9 @@ class IdentifyRepository @Inject constructor(
             goneSeriesId = if (into == null) null else changed.series.id,
             before = before,
             itemsBefore = items,
-            newTitleIds = newTitleIds
+            newTitleIds = newTitleIds,
+            favoriteAfter = isFavorite,
+            volumesAfter = series.volumesOf(target.series.id)
         )
     }
 
@@ -195,8 +204,14 @@ class IdentifyRepository @Inject constructor(
     private suspend fun shelfWithout(seriesId: Long): List<ShelfSeries> =
         series.shelf().filter { it.series.id != seriesId }.map { it.toShelfSeries() }
 
-    /** Deja las series como estaban. Lo que entró después en ellas se queda. */
+    /**
+     * Deja las series como estaban. Lo que entró después en ellas se queda, igual que lo que se
+     * leyó o se marcó: el aviso con "Deshacer" puede seguir ahí tras un rato leyendo.
+     */
     suspend fun undo(identification: Identification) = database.withTransaction {
+        val volumesNow = identification.volumesAfter.mapNotNull { series.volume(it.id) }
+        val favoriteNow = series.isFavorite(identification.seriesId)
+
         // Primero lo nuevo: un nombre no puede estar dos veces.
         series.deleteTitles(identification.newTitleIds)
         for (copy in identification.before) {
@@ -207,8 +222,35 @@ class IdentifyRepository @Inject constructor(
             for ((fileId, volumeId) in copy.volumeByFile) files.updateVolume(fileId, volumeId)
         }
         identification.itemsBefore.forEach { review.update(it) }
+        keepReading(identification, volumesNow)
+        if (favoriteNow != null && favoriteNow != identification.favoriteAfter) {
+            series.updateFavorite(identification.seriesId, favoriteNow)
+        }
         // La que se creó para un tomo sobra, salvo que haya entrado otro.
         series.deleteEmptySeries(listOfNotNull(identification.createdSeriesId))
+    }
+
+    /** Devuelve a los tomos ya restaurados lo que cambió en [volumesNow] desde la identificación. */
+    private suspend fun keepReading(
+        identification: Identification,
+        volumesNow: List<VolumeEntity>
+    ) {
+        val volumesAfter = identification.volumesAfter.associateBy { it.id }
+        for (now in volumesNow) {
+            val after = volumesAfter.getValue(now.id)
+            val statusChanged =
+                now.readingStatus != after.readingStatus ||
+                    now.statusSetManually != after.statusSetManually
+            val lastRead = now.lastReadFileId
+            // Si se habían juntado dos tomos, lo leído es del que recupera ese archivo.
+            val volumeId = lastRead?.let { files.byId(it)?.volumeId } ?: now.id
+            if (statusChanged) {
+                series.updateStatus(volumeId, now.readingStatus, now.statusSetManually)
+            }
+            if (lastRead != null && lastRead != after.lastReadFileId) {
+                series.updateLastReadFile(volumeId, lastRead)
+            }
+        }
     }
 
     /** No vuelve a sugerir nada para esa serie. */

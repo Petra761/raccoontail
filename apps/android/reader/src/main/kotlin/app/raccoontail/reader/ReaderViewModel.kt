@@ -151,12 +151,12 @@ internal class ReaderViewModel @AssistedInject constructor(
         // Con la voz encendida, la posición y el tiempo del libro son los suyos y los guarda
         // el servicio.
         if (state.voice != null) return
-        savePage(locator)
-
+        // Antes de guardar: al dejar de estar de paso, la última página ya termina el tomo.
         if (state.returnTo != null) {
             pagesSinceJump++
             if (pagesSinceJump >= PAGES_BEFORE_FORGETTING) setReturnTo(null)
         }
+        savePage(locator)
     }
 
     /** [page] es la última página del libro, o `null` si se ve otra. */
@@ -276,11 +276,14 @@ internal class ReaderViewModel @AssistedInject constructor(
         }
     }
 
-    /** Se llegó a la última página leyendo, no por abrir el libro justo en ella. */
+    /**
+     * Se llegó a la última página leyendo, no por abrir el libro justo en ella. Tras un salto,
+     * mientras se pueda volver, solo se está de paso: por ejemplo, para ver las ilustraciones.
+     */
     private fun isAtTheEnd(): Boolean {
         val state = _uiState.value as? ReaderUiState.Reading ?: return false
-        return hasTurnedPages && state.voice == null && endPage != null &&
-            endPage == state.locator
+        return hasTurnedPages && state.returnTo == null && state.voice == null &&
+            endPage != null && endPage == state.locator
     }
 
     private fun updateReading(change: (ReaderUiState.Reading) -> ReaderUiState.Reading) {

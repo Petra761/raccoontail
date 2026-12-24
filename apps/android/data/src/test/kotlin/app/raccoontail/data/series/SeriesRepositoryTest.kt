@@ -133,8 +133,14 @@ class SeriesRepositoryTest {
             )
         )
 
+        // El lector guarda así un EPUB que no trae título.
+        files.insert(
+            titled.copy(documentUri = "content://c", fileName = "vacio.epub", embeddedTitle = "")
+        )
+
         assertEquals(BookLabel("Un título", null), repository.bookLabel("content://a"))
         assertEquals(BookLabel("sin titulo", null), repository.bookLabel("content://b"))
+        assertEquals(BookLabel("vacio", null), repository.bookLabel("content://c"))
         assertNull(repository.bookLabel("content://desconocido"))
     }
 }

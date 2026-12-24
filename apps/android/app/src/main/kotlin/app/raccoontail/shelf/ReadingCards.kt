@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ import app.raccoontail.domain.ContinueReading
 import app.raccoontail.domain.PAPER_SPINE
 import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.ui.components.BookCover
+import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.ProgressBand
 import app.raccoontail.ui.components.ShelfBoard
 import app.raccoontail.ui.components.Spine
@@ -69,7 +71,11 @@ fun ReadingCards(
     showSpines: Boolean,
     actions: ShelfActions
 ) {
+    val list = rememberLazyListState()
+    // Al volver de leer un libro, su serie pasa a ser la primera.
+    KeepAtStart(list, firstKey = cards.firstOrNull()?.series?.id)
     LazyRow(
+        state = list,
         contentPadding = PaddingValues(horizontal = ScreenMargin),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {

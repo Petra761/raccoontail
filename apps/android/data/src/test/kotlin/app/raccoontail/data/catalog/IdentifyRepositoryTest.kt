@@ -484,6 +484,47 @@ class IdentifyRepositoryTest {
     }
 
     @Test
+    fun `deshacer conserva lo que se leyo mientras tanto`() = runBlocking {
+        val mixed = seriesWithWrongVolume()
+        val neighbour = shelf().single { it.id == mixed.wrong }.volumes.first().id
+        val done = identify.identifyVolume(mixed.wrongVolume, mixed.entryId, "Makeine", 2.0)
+
+        val status = ReadingStatusRepository(database)
+        status.setStatus(mixed.wrongVolume, ReadingStatus.FINISHED)
+        status.setStatus(neighbour, ReadingStatus.READING)
+        seriesRepository.setFavorite(mixed.right, true)
+        identify.undo(checkNotNull(done))
+
+        val wrong = shelf().single { it.id == mixed.wrong }
+        assertEquals(listOf(1.0, 2.0, 3.0), wrong.volumes.map { it.number })
+        assertEquals(
+            listOf(ReadingStatus.READING, ReadingStatus.PENDING, ReadingStatus.FINISHED),
+            wrong.volumes.map { it.status }
+        )
+        assertTrue(shelf().single { it.id == mixed.right }.isFavorite)
+    }
+
+    @Test
+    fun `al separar dos tomos juntados, lo leido se queda con su archivo`() = runBlocking {
+        val mixed = seriesWithWrongVolume()
+        val done = identify.identifyVolume(mixed.wrongVolume, mixed.entryId, "Makeine", 1.0)
+        val joined = shelf().single { it.id == mixed.right }.volumes.single()
+
+        // Se lee el archivo que venía de la otra serie.
+        val read = joined.files.single { it.fileName == "3.epub" }.fileId
+        database.seriesDao().updateLastReadFile(joined.id, read)
+        ReadingStatusRepository(database).setStatus(joined.id, ReadingStatus.FINISHED)
+        identify.undo(checkNotNull(done))
+
+        val moved = shelf().single { it.id == mixed.wrong }.volumes.last()
+        assertEquals(ReadingStatus.FINISHED, moved.status)
+        assertEquals(read, moved.lastReadFileId)
+        val stayed = shelf().single { it.id == mixed.right }.volumes.single()
+        assertEquals(ReadingStatus.PENDING, stayed.status)
+        assertNull(stayed.lastReadFileId)
+    }
+
+    @Test
     fun `si ese tomo ya existe se juntan los archivos`() = runBlocking {
         val mixed = seriesWithWrongVolume()
         val before = shelf()

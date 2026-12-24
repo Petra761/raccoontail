@@ -231,8 +231,45 @@
   <!-- Ficha de serie -->
   <string name="series_options">Opciones de «%1$s»</string>
   <string name="series_identify">Identificar serie</string>
+  <string name="series_finish">Marcar toda la serie como terminada</string>
   <string name="series_favorite">Favorito</string>
+  <string name="series_add_favorite">Marcar como favorito</string>
+  <string name="series_remove_favorite">Quitar de favoritos</string>
+  <!-- "3 de 8 terminados" -->
+  <plurals name="series_finished">
+    <item quantity="one">%1$d de %2$d terminado</item>
+    <item quantity="other">%1$d de %2$d terminados</item>
+  </plurals>
+  <string name="series_volumes">Tomos</string>
+  <string name="series_book">Libro</string>
+  <string name="series_continue">Seguir con el tomo %1$s</string>
+  <string name="series_start">Empezar el tomo %1$s</string>
+  <string name="series_continue_book">Seguir leyendo</string>
+  <string name="series_start_book">Empezar a leer</string>
   <string name="series_missing_file">Archivo no encontrado</string>
+
+  <!-- Menú de un tomo -->
+  <string name="volume_options_of">Opciones de %1$s</string>
+  <string name="volume_finish_up_to">Marcar terminados hasta aquí</string>
+  <string name="volume_choose_file">Elegir archivo</string>
+  <string name="volume_file">Ver archivo</string>
+  <string name="volume_see_series">Ver la serie</string>
+  <string name="volume_see_book">Ver la ficha</string>
+  <string name="choose_file_title">¿Cuál quieres leer?</string>
+  <string name="choose_file_read">Leer</string>
+  <string name="file_folder">En %1$s</string>
+  <string name="file_no_folder">Fuera de tus carpetas</string>
+  <string name="missing_title">No se encuentra el archivo</string>
+  <!-- %1$s es el archivo; %2$s, la carpeta. -->
+  <string name="missing_text">«%1$s» estaba en %2$s. Tu progreso y tus marcadores siguen guardados.</string>
+  <string name="missing_text_no_folder">«%1$s» ya no está donde lo abriste. Tu progreso y tus marcadores siguen guardados.</string>
+  <string name="missing_close">Entendido</string>
+  <!-- "Tomo 2: terminado" -->
+  <string name="status_changed">%1$s: %2$s</string>
+  <plurals name="status_finished_volumes">
+    <item quantity="one">%d tomo marcado como terminado</item>
+    <item quantity="other">%d tomos marcados como terminados</item>
+  </plurals>
 
   <!-- Archivos ignorados -->
   <string name="ignored_title">Archivos ignorados</string>

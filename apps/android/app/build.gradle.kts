@@ -19,6 +19,10 @@ android {
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
     }
+    // Las pruebas con Robolectric leen los recursos de la app.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -45,6 +49,8 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
+    testImplementation(testFixtures(project(":data")))
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
 }

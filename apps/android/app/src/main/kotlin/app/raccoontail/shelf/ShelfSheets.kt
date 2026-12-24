@@ -46,7 +46,7 @@ import app.raccoontail.domain.ShelfFilters
 import app.raccoontail.domain.ShelfOrder
 import app.raccoontail.ui.theme.SectionStyle
 
-private val SheetMargin = 24.dp
+internal val SheetMargin = 24.dp
 
 /** Hoja "Ver el estante": vista, lomos y orden. Se aplica al momento. */
 @Composable
@@ -60,7 +60,7 @@ fun ShelfViewSheet(
     ShelfSheet(stringResource(R.string.shelf_view_title), onDismiss) {
         Column(Modifier.selectableGroup()) {
             for (view in ShelfView.entries) {
-                Choice(viewName(view), view == settings.view, onClick = { onView(view) })
+                SheetChoice(viewName(view), view == settings.view, onClick = { onView(view) })
             }
         }
         // Las demás vistas nunca llevan lomos.
@@ -81,7 +81,7 @@ fun ShelfViewSheet(
         GroupTitle(stringResource(R.string.shelf_order))
         Column(Modifier.selectableGroup()) {
             for (order in ShelfOrder.entries) {
-                Choice(orderName(order), order == settings.order, onClick = { onOrder(order) })
+                SheetChoice(orderName(order), order == settings.order, onClick = { onOrder(order) })
             }
         }
     }
@@ -241,8 +241,14 @@ private fun FilterGroup(content: @Composable () -> Unit) {
     }
 }
 
+/** Una opción de una hoja, de las que solo se elige una. */
 @Composable
-private fun Choice(name: String, selected: Boolean, onClick: () -> Unit) {
+internal fun SheetChoice(
+    name: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    detail: String? = null
+) {
     Row(
         modifier =
             Modifier
@@ -254,7 +260,14 @@ private fun Choice(name: String, selected: Boolean, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         RadioButton(selected = selected, onClick = null)
-        Text(name)
+        Text(name, Modifier.weight(1f))
+        if (detail != null) {
+            Text(
+                text = detail,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

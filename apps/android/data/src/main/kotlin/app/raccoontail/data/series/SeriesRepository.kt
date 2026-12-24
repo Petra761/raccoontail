@@ -14,8 +14,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+/**
+ * Dónde está un archivo, o dónde estaba si ya no se encuentra.
+ *
+ * @property folderName la carpeta que eligió el usuario, o `null` si se abrió suelto.
+ * @property relativePath su camino dentro de esa carpeta, con el nombre del archivo.
+ */
+data class FileLocation(val fileName: String, val folderName: String?, val relativePath: String)
+
 /** Las series y los tomos del estante. */
-class SeriesRepository @Inject constructor(database: RaccoonTailDatabase) {
+class SeriesRepository @Inject constructor(private val database: RaccoonTailDatabase) {
     private val dao = database.seriesDao()
 
     /** Se actualiza solo con cada cambio en la colección o en el progreso. */
@@ -24,6 +32,12 @@ class SeriesRepository @Inject constructor(database: RaccoonTailDatabase) {
 
     suspend fun setFavorite(seriesId: Long, favorite: Boolean) =
         dao.updateFavorite(seriesId, favorite)
+
+    suspend fun fileLocation(fileId: Long): FileLocation? {
+        val file = database.bookFileDao().byId(fileId) ?: return null
+        val folderName = file.folderId?.let { database.watchedFolderDao().name(it) }
+        return FileLocation(file.fileName, folderName, file.relativePath)
+    }
 }
 
 internal fun ShelfSeriesRow.toShelfSeries() = ShelfSeries(

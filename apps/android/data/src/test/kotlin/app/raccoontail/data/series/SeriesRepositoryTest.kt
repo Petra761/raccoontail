@@ -1,5 +1,6 @@
 package app.raccoontail.data.series
 
+import app.raccoontail.data.database.WatchedFolderEntity
 import app.raccoontail.data.database.fileRow
 import app.raccoontail.data.database.progressRow
 import app.raccoontail.data.database.seriesRow
@@ -80,5 +81,28 @@ class SeriesRepositoryTest {
 
         repository.setFavorite(seriesId, false)
         assertEquals(false, repository.shelf.first().single().isFavorite)
+    }
+
+    @Test
+    fun `se sabe en que carpeta estaba un archivo`() = runBlocking {
+        val folderId =
+            database.watchedFolderDao().insert(
+                WatchedFolderEntity(
+                    treeUri = "content://carpeta",
+                    displayName = "Novelas",
+                    addedAt = Instant.fromEpochSeconds(1)
+                )
+            )
+        val inFolder =
+            fileRow("content://1").copy(folderId = folderId, relativePath = "Serie/libro.epub")
+        val inFolderId = database.bookFileDao().insert(inFolder)
+        val looseId = database.bookFileDao().insert(fileRow("content://2"))
+
+        assertEquals(
+            FileLocation("libro.epub", "Novelas", "Serie/libro.epub"),
+            repository.fileLocation(inFolderId)
+        )
+        assertNull(repository.fileLocation(looseId)?.folderName)
+        assertNull(repository.fileLocation(99))
     }
 }

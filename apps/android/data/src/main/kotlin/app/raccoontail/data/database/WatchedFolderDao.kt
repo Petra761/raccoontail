@@ -20,6 +20,9 @@ interface WatchedFolderDao {
     @Query(ALL_FOLDERS)
     suspend fun all(): List<WatchedFolder>
 
+    @Query("SELECT display_name FROM watched_folder WHERE id = :folderId")
+    suspend fun name(folderId: Long): String?
+
     @Query("SELECT EXISTS (SELECT 1 FROM watched_folder WHERE id = :folderId)")
     suspend fun exists(folderId: Long): Boolean
 

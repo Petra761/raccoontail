@@ -12,7 +12,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import app.raccoontail.domain.VolumeToOpen
 import app.raccoontail.edit.EditBooksScreen
 import app.raccoontail.folders.FolderResultMessage
 import app.raccoontail.folders.FoldersScreen
@@ -51,6 +50,9 @@ import app.raccoontail.series.SeriesScreen
 import app.raccoontail.settings.SettingsScreen
 import app.raccoontail.shelf.ShelfActions
 import app.raccoontail.shelf.ShelfOptions
+import app.raccoontail.volume.VolumeActionsViewModel
+import app.raccoontail.volume.VolumeDialogs
+import app.raccoontail.volume.VolumeMessages
 
 /**
  * Estructura de la app: una pantalla principal y las que se abren encima de
@@ -63,7 +65,8 @@ fun RaccoonTailApp(
     openRequest: OpenRequest?,
     onRequestOpened: () -> Unit,
     viewModel: MainViewModel = hiltViewModel(),
-    reviewViewModel: ReviewViewModel = hiltViewModel()
+    reviewViewModel: ReviewViewModel = hiltViewModel(),
+    volumeActions: VolumeActionsViewModel = hiltViewModel()
 ) {
     // Se conserva al girar el celular y cuando Android cierra la app en segundo
     // plano.
@@ -84,6 +87,24 @@ fun RaccoonTailApp(
     // a otra.
     val snackbar = remember { SnackbarHostState() }
     ReviewMessages(reviewViewModel, snackbar)
+    VolumeMessages(volumeActions, snackbar)
+    VolumeDialogs(volumeActions, onSeries = { id -> backStack.open(SeriesRoute(id)) })
+
+    val bookToOpen by volumeActions.bookToOpen.collectAsStateWithLifecycle()
+    LaunchedEffect(bookToOpen) {
+        bookToOpen?.let { bookUri ->
+            backStack.open(ReaderRoute(bookUri))
+            volumeActions.onBookOpened()
+        }
+    }
+
+    // Lo mismo en el estante y en la ficha; solo cambia el menú, que desde el estante lleva
+    // también a la ficha.
+    fun shelfActions(fromShelf: Boolean) = ShelfActions(
+        onOpen = { _, volume -> volumeActions.open(volume) },
+        onMenu = { series, volume -> volumeActions.showMenu(series, volume, fromShelf) },
+        onSeries = { seriesId -> backStack.open(SeriesRoute(seriesId)) }
+    )
 
     NavDisplay(
         backStack = backStack,
@@ -105,28 +126,12 @@ fun RaccoonTailApp(
                     val folderResult by viewModel.folderResult.collectAsStateWithLifecycle()
                     FolderResultMessage(folderResult, snackbar, viewModel::onFolderResultShown)
 
-                    val shelfActions =
-                        remember(backStack) {
-                            ShelfActions(
-                                onOpen = { series, volume ->
-                                    val opened = volume.toOpen()
-                                    backStack.open(
-                                        if (opened is VolumeToOpen.Open) {
-                                            ReaderRoute(opened.file.uri)
-                                        } else {
-                                            SeriesRoute(series.id)
-                                        }
-                                    )
-                                },
-                                onMenu = { series, _ -> backStack.open(SeriesRoute(series.id)) },
-                                onSeries = { seriesId -> backStack.open(SeriesRoute(seriesId)) }
-                            )
-                        }
+                    val actions = remember(volumeActions) { shelfActions(fromShelf = true) }
 
                     MainScreen(
                         content = content,
                         shelf = shelf,
-                        shelfActions = shelfActions,
+                        shelfActions = actions,
                         shelfOptions =
                             ShelfOptions(
                                 onView = viewModel::setView,
@@ -147,10 +152,12 @@ fun RaccoonTailApp(
                     SeriesScreen(
                         seriesId = route.seriesId,
                         onBack = { backStack.goBack() },
-                        onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) },
+                        actions =
+                            remember(volumeActions) { shelfActions(fromShelf = false) },
                         onIdentify = {
                             backStack.open(IdentifyRoute(seriesId = route.seriesId))
                         },
+                        onFinishSeries = { volumeActions.finishSeries(route.seriesId) },
                         snackbar = snackbar
                     )
                 }

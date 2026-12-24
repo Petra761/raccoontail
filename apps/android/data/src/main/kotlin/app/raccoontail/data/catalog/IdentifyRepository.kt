@@ -118,7 +118,8 @@ class IdentifyRepository @Inject constructor(
                 target.series.copy(
                     kind = saved.work.kind,
                     primaryTitle = title,
-                    catalogEntryId = entryId
+                    catalogEntryId = entryId,
+                    isFavorite = before.any { it.series.isFavorite }
                 )
             )
             val newTitleIds = replaceTitles(target.series.id, before, saved, title)
@@ -204,6 +205,8 @@ class IdentifyRepository @Inject constructor(
                     coverPath = same.coverPath ?: volume.coverPath,
                     coverSource =
                         if (same.coverPath == null) volume.coverSource else same.coverSource,
+                    spineColor =
+                        if (same.coverPath == null) volume.spineColor else same.spineColor,
                     readingStatus = status,
                     statusSetManually =
                         if (status == same.readingStatus) {
@@ -283,7 +286,8 @@ class IdentifyRepository @Inject constructor(
                 series.update(
                     it.copy(
                         coverPath = coverPath,
-                        coverSource = coverPath?.let { CoverSource.CATALOG }
+                        coverSource = coverPath?.let { CoverSource.CATALOG },
+                        spineColor = it.spineColor.takeIf { _ -> it.coverPath == coverPath }
                     )
                 )
             }

@@ -25,6 +25,9 @@ class SeriesRepository @Inject constructor(private val database: RaccoonTailData
     val shelf: Flow<List<ShelfSeries>> =
         dao.observeShelf().map { rows -> rows.map { it.toShelfSeries() } }.distinctUntilChanged()
 
+    suspend fun setFavorite(seriesId: Long, favorite: Boolean) =
+        dao.updateFavorite(seriesId, favorite)
+
     /** Estado que eligió el usuario. */
     suspend fun setStatus(volumeId: Long, status: ReadingStatus) =
         dao.updateStatus(volumeId, status, manually = true)
@@ -52,6 +55,8 @@ internal fun ShelfSeriesRow.toShelfSeries() = ShelfSeries(
         ),
     catalogEntryId = series.catalogEntryId,
     catalogSource = catalogSources.firstOrNull(),
+    authors = authors,
+    isFavorite = series.isFavorite,
     volumes =
         volumes
             .sortedWith(compareBy(nullsLast()) { it.volume.number })
@@ -63,7 +68,8 @@ internal fun ShelfSeriesRow.toShelfSeries() = ShelfSeries(
                     coverPath = row.volume.coverPath,
                     status = row.volume.readingStatus,
                     lastReadFileId = row.volume.lastReadFileId,
-                    addedAt = row.volume.createdAt
+                    addedAt = row.volume.createdAt,
+                    spineColor = row.volume.spineColor
                 )
             }
 )

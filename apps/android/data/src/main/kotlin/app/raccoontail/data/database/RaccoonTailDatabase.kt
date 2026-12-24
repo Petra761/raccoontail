@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * adapta los datos que el usuario ya tiene. Sin ella, la app no abriría.
  */
 @Database(
-    version = 4,
+    version = 5,
     entities = [
         WatchedFolderEntity::class,
         BookFileEntity::class,
@@ -38,7 +38,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         // Añade review_item.needs_check y review_item.proposed_author.
         AutoMigration(from = 2, to = 3),
         // Las tablas no cambian: solo pone en la cola lo que faltaba consultar.
-        AutoMigration(from = 3, to = 4, spec = QueueOldProposals::class)
+        AutoMigration(from = 3, to = 4, spec = QueueOldProposals::class),
+        // Añade series.is_favorite y volume.spine_color.
+        AutoMigration(from = 4, to = 5)
     ]
 )
 @TypeConverters(Converters::class)

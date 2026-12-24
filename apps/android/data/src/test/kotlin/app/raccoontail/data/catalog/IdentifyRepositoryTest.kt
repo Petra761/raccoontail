@@ -249,6 +249,51 @@ class IdentifyRepositoryTest {
     }
 
     @Test
+    fun `unir una serie favorita conserva la marca y deshacer la devuelve a su sitio`() =
+        runBlocking {
+            val two = twoSeriesOfTheSameWork()
+            seriesRepository.setFavorite(two.repeated, true)
+
+            val done = identify.identifySeries(two.repeated, two.entryId, "Makeine")
+
+            assertEquals(listOf(two.original to true), favorites())
+            identify.undo(checkNotNull(done))
+            assertEquals(listOf(two.original to false, two.repeated to true), favorites())
+        }
+
+    @Test
+    fun `cambiar la portada borra el color del lomo`() = runBlocking {
+        val two = twoSeriesOfTheSameWork()
+        paintSpines()
+
+        catalog.saveCover(two.entryId, jpeg())
+
+        // El tomo que no tenía portada recibe la de la obra: su color ya no vale.
+        val volumes = shelf().single { it.id == two.original }.volumes
+        assertNotNull(volumes.first().coverPath)
+        assertEquals(listOf(null, null), volumes.map { it.spineColor })
+    }
+
+    @Test
+    fun `al unir dos tomos el color viaja con su portada`() = runBlocking {
+        val two = twoSeriesOfTheSameWork()
+        val repeatedTwo = checkNotNull(database.seriesDao().volume(two.repeated, 2.0))
+        database.seriesDao().update(
+            repeatedTwo.copy(
+                coverPath = "/dos.jpg",
+                coverSource = CoverSource.FILE,
+                spineColor = 0x123456
+            )
+        )
+
+        identify.identifySeries(two.repeated, two.entryId, "Makeine")
+
+        val volume = shelf().single().volumes.single { it.number == 2.0 }
+        assertEquals("/dos.jpg", volume.coverPath)
+        assertEquals(0x123456, volume.spineColor)
+    }
+
+    @Test
     fun `deshacer no toca los libros que entraron despues`() = runBlocking {
         test.import("a.epub", volume("Makeine", 1.0))
         approveAll()
@@ -406,6 +451,13 @@ class IdentifyRepositoryTest {
 
     /** El orden de los nombres no importa. */
     private fun ShelfSeries.sorted() = copy(otherTitles = otherTitles.sorted())
+
+    private suspend fun favorites() = shelf().sortedBy { it.id }.map { it.id to it.isFavorite }
+
+    private suspend fun paintSpines() = shelf().flatMap { it.volumes }.forEach { volume ->
+        val row = checkNotNull(database.seriesDao().volume(volume.id))
+        database.seriesDao().update(row.copy(spineColor = 0x123456))
+    }
 
     private suspend fun statuses(): List<ReadingStatus> = shelf().single().volumes.map { it.status }
 

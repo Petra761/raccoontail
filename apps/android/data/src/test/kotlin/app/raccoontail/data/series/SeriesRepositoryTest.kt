@@ -53,6 +53,36 @@ class SeriesRepositoryTest {
     }
 
     @Test
+    fun `el estante trae autores, archivo leido y fecha de entrada`() = runBlocking {
+        val seriesId = dao.insert(seriesRow())
+        val volumeId = dao.insert(volumeRow(seriesId, 1.0))
+        val fileId = database.bookFileDao().insert(fileRow(volumeId = volumeId))
+        dao.updateLastReadFile(volumeId, fileId)
+        dao.insertAuthor("Amamori Takibi")
+        dao.linkAuthor(seriesId, "Amamori Takibi")
+
+        val series = repository.shelf.first().single()
+
+        assertEquals(listOf("Amamori Takibi"), series.authors)
+        val volume = series.volumes.single()
+        assertEquals(fileId, volume.currentFile?.fileId)
+        assertEquals(Instant.fromEpochSeconds(1), volume.addedAt)
+    }
+
+    @Test
+    fun `marcar una serie como favorita se ve en el estante`() = runBlocking {
+        val seriesId = dao.insert(seriesRow())
+        dao.insert(volumeRow(seriesId, 1.0))
+        assertEquals(false, repository.shelf.first().single().isFavorite)
+
+        repository.setFavorite(seriesId, true)
+        assertEquals(true, repository.shelf.first().single().isFavorite)
+
+        repository.setFavorite(seriesId, false)
+        assertEquals(false, repository.shelf.first().single().isFavorite)
+    }
+
+    @Test
     fun `el estado avanza solo`() = runBlocking {
         val volumeId = dao.insert(volumeRow(dao.insert(seriesRow()), 1.0))
 

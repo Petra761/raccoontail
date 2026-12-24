@@ -205,7 +205,19 @@ def _text_geometry():
 
 def lockup(theme, layout, animated=False):
     """Símbolo y nombre juntos. Devuelve (fragmento SVG, (x0, y0, x1, y1))."""
-    (d1, d2), (minx, miny, maxx, maxy) = _text_geometry()
+    (d1, d2), _ = _text_geometry()
+    bbox, (tx, ty, s) = lockup_layout(layout)
+    c1, c2 = theme["t1"], theme["t2"]
+    text = (
+        f'<g transform="translate({tx:.1f} {ty:.1f}) scale({s:.5f})">'
+        f'<path fill="{c1}" d="{d1}"/><path fill="{c2}" d="{d2}"/></g>'
+    )
+    return logo_group(theme, animated=animated) + text, bbox
+
+
+def lockup_layout(layout):
+    """Dónde va el nombre. Devuelve ((x0, y0, x1, y1) de todo, (x, y, escala) del nombre)."""
+    _, (minx, miny, maxx, maxy) = _text_geometry()
     tw, th = maxx - minx, maxy - miny
     if layout == "stacked":
         s = FW * 0.98 / tw
@@ -218,12 +230,7 @@ def lockup(theme, layout, animated=False):
         cy = CY + 0.10 * FH
         ty = cy - (miny + maxy) / 2 * s
         bbox = (FULL[0], FULL[1], tx + maxx * s, FULL[3])
-    c1, c2 = theme["t1"], theme["t2"]
-    text = (
-        f'<g transform="translate({tx:.1f} {ty:.1f}) scale({s:.5f})">'
-        f'<path fill="{c1}" d="{d1}"/><path fill="{c2}" d="{d2}"/></g>'
-    )
-    return logo_group(theme, animated=animated) + text, bbox
+    return bbox, (tx, ty, s)
 
 
 def fit(fragment, bbox, theme, aspect=None, fill=0.92, bg=False, desc="Logo de RaccoonTail"):
@@ -284,6 +291,43 @@ def android_icons():
     (ANDROID_RES / "ic_launcher_monochrome.xml").write_text(
         android_vector(THEMES["mono-white"], "Logo monocromo para los iconos temáticos de Android.")
     )
+
+
+def android_lockup(theme, comment):
+    """Logo con nombre, en horizontal, para la barra superior de la app. 32 dp de alto."""
+    (d1, d2), _ = _text_geometry()
+    (x0, y0, x1, y1), (tx, ty, s) = lockup_layout("horizontal")
+    pieces = pieces_of(theme)
+    drawing = [(theme[role], pieces[piece]) for _, parts in GROUPS for piece, role in parts
+               if theme.get(role) and piece in pieces]
+    paths = "".join(f'\n    <path android:fillColor="{color}" android:pathData="{d}" />' for color, d in drawing)
+    text = "".join(
+        f'\n      <path android:fillColor="{theme[role]}" android:pathData="{d}" />'
+        for role, d in (("t1", d1), ("t2", d2))
+    )
+    width, height = x1 - x0, y1 - y0
+    return (
+        f'<?xml version="1.0" encoding="utf-8"?>\n<!-- {comment} Generado por docs/brand/tools/build_brand.py. -->\n'
+        '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+        '  xmlns:tools="http://schemas.android.com/tools"\n'
+        f'  android:width="{32 * width / height:.0f}dp"\n  android:height="32dp"\n'
+        '  tools:ignore="VectorPath"\n'
+        f'  android:viewportWidth="{width:.0f}"\n  android:viewportHeight="{height:.0f}">\n'
+        f'  <group android:translateX="{-x0:.0f}" android:translateY="{-y0:.0f}">'
+        + paths
+        + f'\n    <group android:translateX="{tx:.1f}" android:translateY="{ty:.1f}"'
+        f' android:scaleX="{s:.5f}" android:scaleY="{s:.5f}">'
+        + text
+        + "\n    </group>\n  </group>\n</vector>\n"
+    )
+
+
+def android_lockups():
+    """Logo con nombre de la app, para el tema claro y el oscuro del celular."""
+    for name, folder in ((MAIN, "drawable"), (MAIN_DARK, "drawable-night")):
+        path = ANDROID_RES.parent / folder / "ic_logo_horizontal.xml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(android_lockup(THEMES[name], f"Logo con nombre, tema {name}."))
 
 
 def android_animated_logo():
@@ -399,6 +443,8 @@ def main():
     (ROOT / "colors/palette.css").write_text("\n".join(css))
     # --- Icono adaptable de la app de Android ---
     android_icons()
+    # --- Logo con nombre de la app de Android ---
+    android_lockups()
     # --- Logo animado de la app de Android ---
     android_animated_logo()
 

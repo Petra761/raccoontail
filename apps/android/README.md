@@ -62,6 +62,20 @@ apps/android/
 - La app no usa los colores dinámicos de Android 12+, para verse siempre con su marca.
 - Las capas del icono adaptable las genera el script de la marca: ver [Brand](../../docs/brand/README.md#icono-de-la-app-de-android).
 
+## Letras del estante
+
+Los encabezados y los números usan [Dela Gothic One](https://github.com/syakuzen/DelaGothic), y los títulos de las obras, [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic). El resto de la app usa la letra del sistema. Las licencias (OFL) están en `app/src/main/assets/licenses/`.
+
+Los archivos de `app/src/main/res/font/` solo traen las letras latinas: pesan 60 KB en vez de 4,8 MB, y un título en japonés se ve con la letra del sistema. Se recortan con `pyftsubset`, de `fonttools`, a partir de los originales `ZenKakuGothicNew-Bold.ttf` y `DelaGothicOne-Regular.ttf`. Desde la carpeta donde estén los originales:
+
+```bash
+pyftsubset ZenKakuGothicNew-Bold.ttf --unicodes=U+0020-024F,U+1E00-1EFF,U+2010-2030,U+20AC --output-file=zen_kaku_gothic_new_bold.ttf
+```
+
+```bash
+pyftsubset DelaGothicOne-Regular.ttf --unicodes=U+0020-024F,U+1E00-1EFF,U+2010-2030,U+20AC --output-file=dela_gothic_one.ttf
+```
+
 ## Logo animado
 
 `AnimatedLogo` (en `ui/components/`) es el indicador para las esperas de pantalla completa. Lo usa la pantalla principal durante la primera revisión de carpetas.

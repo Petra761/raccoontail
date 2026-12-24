@@ -21,6 +21,11 @@ internal val Paper = Color(0xFFF7F2EA)
 /** Páginas traseras del logo; igual en claro y en oscuro. */
 internal val PageBack = Color(0xFFE3D3BE)
 
+// La tabla del estante: la cara de arriba y el canto.
+internal val BoardEdge = Color(0xFFBFA988)
+internal val DarkBoard = Color(0xFF4A4250)
+internal val DarkBoardEdge = Color(0xFF2F2A38)
+
 // Tonos intermedios que la paleta no trae y Material 3 necesita (tarjetas,
 // textos secundarios). Salen de mezclar los colores de marca.
 

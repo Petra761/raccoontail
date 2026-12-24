@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -378,7 +379,7 @@ private fun CoverOption(path: String, name: String, isSelected: Boolean, onClick
             border =
                 if (isSelected) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null
         ) {
-            BookCover(path, Modifier.padding(6.dp), width = 96.dp)
+            BookCover(path, Modifier.padding(6.dp).width(96.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = isSelected, onClick = null, Modifier.padding(8.dp))

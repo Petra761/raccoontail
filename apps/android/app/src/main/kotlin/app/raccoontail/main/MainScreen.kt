@@ -51,6 +51,7 @@ import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.ui.components.AnimatedLogo
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.CenteredMessage
+import app.raccoontail.ui.components.SmallCoverWidth
 import app.raccoontail.ui.formatPercent
 import app.raccoontail.ui.theme.RaccoonTailTheme
 import app.raccoontail.ui.volumeSummary
@@ -387,7 +388,10 @@ private fun ShelfRow(series: ShelfSeries, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BookCover(series.volumes.firstNotNullOfOrNull { it.coverPath })
+        BookCover(
+            series.volumes.firstNotNullOfOrNull { it.coverPath },
+            Modifier.width(SmallCoverWidth)
+        )
         Column(Modifier.weight(1f)) {
             Text(text = series.title, style = MaterialTheme.typography.bodyLarge)
             series.secondTitle?.let {

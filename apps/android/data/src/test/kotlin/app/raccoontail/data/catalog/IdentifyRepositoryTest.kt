@@ -407,8 +407,7 @@ class IdentifyRepositoryTest {
     /** El orden de los nombres no importa. */
     private fun ShelfSeries.sorted() = copy(otherTitles = otherTitles.sorted())
 
-    private suspend fun statuses(): List<ReadingStatus> =
-        seriesRepository.series.first().single().orderedVolumes.map { it.status }
+    private suspend fun statuses(): List<ReadingStatus> = shelf().single().volumes.map { it.status }
 
     private suspend fun volumeRows() =
         shelf().flatMap { it.volumes }.map { database.seriesDao().volume(it.id) }

@@ -7,7 +7,7 @@ import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.database.volumeRow
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
-import app.raccoontail.domain.Volume
+import app.raccoontail.domain.ShelfVolume
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -34,14 +34,17 @@ class SeriesRepositoryTest {
         val fileId = database.bookFileDao().insert(fileRow())
         database.readingProgressDao().save(progressRow(fileId, readAt))
         val seriesId = dao.insert(seriesRow("Serie A"))
-        dao.insert(volumeRow(seriesId, 1.0, ReadingStatus.READING, lastReadFileId = fileId))
+        // El tomo 2 se guardó antes: llegan en orden de lectura, no de entrada.
         dao.insert(volumeRow(seriesId, 2.0))
+        val volumeId =
+            dao.insert(volumeRow(seriesId, 1.0, ReadingStatus.READING, lastReadFileId = fileId))
+        database.bookFileDao().updateVolume(fileId, volumeId)
 
-        val series = repository.series.first().single()
+        val series = repository.shelf.first().single()
 
-        assertEquals("Serie A", series.primaryTitle)
+        assertEquals("Serie A", series.title)
         assertEquals(SeriesKind.LIGHT_NOVEL, series.kind)
-        val (first, second) = series.orderedVolumes
+        val (first, second) = series.volumes
         assertEquals(1.0, first.number)
         assertEquals(ReadingStatus.READING, first.status)
         assertEquals(readAt, first.lastReadAt)
@@ -81,5 +84,6 @@ class SeriesRepositoryTest {
         assertEquals(false, dao.volume(volumeId)?.statusSetManually)
     }
 
-    private suspend fun savedVolume(): Volume = repository.series.first().single().volumes.single()
+    private suspend fun savedVolume(): ShelfVolume =
+        repository.shelf.first().single().volumes.single()
 }

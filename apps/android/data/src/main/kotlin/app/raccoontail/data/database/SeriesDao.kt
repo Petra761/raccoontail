@@ -10,26 +10,7 @@ import androidx.room.Update
 import androidx.room.Upsert
 import app.raccoontail.domain.CatalogSource
 import app.raccoontail.domain.ReadingStatus
-import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
-
-/** Un tomo y cuándo se leyó por última vez el archivo que se lee de él. */
-data class VolumeWithLastRead(
-    @Embedded val volume: VolumeEntity,
-    @Relation(
-        entity = ReadingProgressEntity::class,
-        parentColumn = "last_read_file_id",
-        entityColumn = "file_id",
-        projection = ["updated_at"]
-    )
-    val lastReadAt: Instant?
-)
-
-data class SeriesWithVolumes(
-    @Embedded val series: SeriesEntity,
-    @Relation(entity = VolumeEntity::class, parentColumn = "id", entityColumn = "series_id")
-    val volumes: List<VolumeWithLastRead>
-)
 
 /** Una serie del estante con sus títulos, sus tomos y los archivos de cada uno. */
 data class ShelfSeriesRow(
@@ -77,10 +58,6 @@ interface SeriesDao {
     suspend fun insert(volume: VolumeEntity): Long
 
     /** Avisa otra vez cada vez que cambia una serie, un tomo o su progreso. */
-    @Transaction
-    @Query("SELECT * FROM series")
-    fun observeAll(): Flow<List<SeriesWithVolumes>>
-
     @Transaction
     @Query("SELECT * FROM series")
     fun observeShelf(): Flow<List<ShelfSeriesRow>>

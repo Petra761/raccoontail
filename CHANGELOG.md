@@ -28,6 +28,8 @@ Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Chan
 - Los tomos pasan solos a "Leyendo" tras 2 minutos de lectura o de voz, y a "Terminado" al llegar al final o al empezar el siguiente. También se cambian a mano, hasta un tomo o la serie entera, y se puede deshacer.
 - Ficha de serie con el estado, el progreso y los idiomas de cada tomo. Si un tomo tiene varios archivos, pregunta cuál leer la primera vez.
 - Mini reproductor: pausa, sigue o detiene la voz desde cualquier pantalla fuera del lector.
+- Búsqueda en la biblioteca: encuentra una serie por cualquiera de sus títulos o por el nombre del archivo, y un tomo por su número ("makeine 3"). Recuerda las últimas búsquedas, que se pueden borrar.
+- "Cambiar portada" en el menú de cada tomo: la del archivo, la del catálogo o una imagen del celular. Se puede deshacer, y el lomo toma el color nuevo.
 
 ### Cambiado
 

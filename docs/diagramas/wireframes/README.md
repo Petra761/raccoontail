@@ -8,11 +8,11 @@ Wireframes de baja fidelidad de la app de Android. Muestran estructura, no color
 
 ```text
 wireframes/
-├── 01-pantalla-principal.png ... 08-voz.png   imágenes generadas, una por grupo de vistas
-├── build.sh                                    genera las imágenes desde fuente/
+├── 01-pantalla-principal.png ... 09-cambiar-portada.png   imágenes generadas, una por grupo de vistas
+├── build.sh                                               genera las imágenes desde fuente/
 └── fuente/
-    ├── base.css                                estilos comunes
-    └── 01-pantalla-principal.html ...          una fuente por imagen
+    ├── base.css                                           estilos comunes
+    └── 01-pantalla-principal.html ...                     una fuente por imagen
 ```
 
 ## Cómo regenerar los wireframes

@@ -1,28 +1,32 @@
 package app.raccoontail.reader
 
-import android.content.ComponentName
-import android.content.Context
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
+import app.raccoontail.data.book.BookFinder
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.OpenBookError
 import app.raccoontail.data.book.OpenBookResult
 import app.raccoontail.data.book.TocEntry
 import app.raccoontail.data.book.currentEntryIndex
 import app.raccoontail.data.book.tableOfContentsEntries
-import app.raccoontail.data.reading.LastBook
 import app.raccoontail.data.reading.ReadingPositionRepository
+import app.raccoontail.data.reading.ReadingStatusRepository
+import app.raccoontail.domain.ActiveReadingTimer
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlin.time.Duration
+import kotlin.time.TimeSource
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.indexOfFirstWithHref
@@ -76,20 +80,35 @@ internal data class BookNote(val text: String, val target: Url)
 internal const val PAGES_BEFORE_FORGETTING = 5
 
 /**
- * Abre el libro, recuerda por dónde va y guarda la posición en cada cambio de página.
+ * Abre el libro, recuerda por dónde va y guarda la posición y el tiempo leído en cada cambio
+ * de página.
  * Sobrevive a girar el celular, así que el libro no se vuelve a abrir.
  */
-internal class ReaderViewModel(
-    private val bookUri: String,
+@HiltViewModel(assistedFactory = ReaderViewModel.Factory::class)
+internal class ReaderViewModel @AssistedInject constructor(
+    @Assisted private val bookUri: String,
+    private val bookFinder: BookFinder,
     private val bookOpener: BookOpener,
     private val positions: ReadingPositionRepository,
-    private val voice: VoiceControl
+    private val statuses: ReadingStatusRepository,
+    private val voice: VoiceControl,
+    timeSource: TimeSource
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
+    private val saving = Mutex()
+
     /** Páginas pasadas desde el último salto. */
     private var pagesSinceJump = 0
+
+    private val timer = ActiveReadingTimer(timeSource)
+
+    /** Se pasó alguna página desde que se abrió el libro. */
+    private var hasTurnedPages = false
+
+    /** La última página del libro, mientras es la que se ve. */
+    private var endPage: Locator? = null
 
     init {
         viewModelScope.launch { openBook() }
@@ -99,11 +118,13 @@ internal class ReaderViewModel(
     }
 
     private suspend fun openBook() {
+        // Va primero: reconoce el libro aunque llegue con otra dirección o se haya movido.
+        val readableUri = bookFinder.find(bookUri)
         // La posición se lee antes de mostrar nada: el libro aparece ya en su página.
-        val savedLocator = positions.position(bookUri)?.toLocator()
-        val savedReturnTo = positions.returnPosition(bookUri)?.toLocator()
+        val savedLocator = positions.position(bookUri)
+        val savedReturnTo = positions.returnPosition(bookUri)
 
-        when (val result = bookOpener.open(bookUri.toUri())) {
+        when (val result = bookOpener.open(readableUri.toUri())) {
             is OpenBookResult.Failed -> _uiState.value = ReaderUiState.Failed(result.error)
 
             is OpenBookResult.Opened -> {
@@ -118,7 +139,7 @@ internal class ReaderViewModel(
                         returnTo = savedReturnTo
                     )
                 viewModelScope.launch { voice.state.collect(::onVoiceChanged) }
-                positions.saveLastBook(LastBook(uri = bookUri, title = title))
+                positions.saveBookDetails(bookUri, title)
             }
         }
     }
@@ -127,14 +148,28 @@ internal class ReaderViewModel(
     fun onPageChanged(locator: Locator) {
         val state = _uiState.value as? ReaderUiState.Reading ?: return
         _uiState.value = state.copy(locator = locator)
-        // Con la voz encendida, la posición del libro es la suya y la guarda el servicio.
+        // Con la voz encendida, la posición y el tiempo del libro son los suyos y los guarda
+        // el servicio.
         if (state.voice != null) return
-        savePage(locator)
-
+        // Antes de guardar: al dejar de estar de paso, la última página ya termina el tomo.
         if (state.returnTo != null) {
             pagesSinceJump++
             if (pagesSinceJump >= PAGES_BEFORE_FORGETTING) setReturnTo(null)
         }
+        savePage(locator)
+    }
+
+    /** [page] es la última página del libro, o `null` si se ve otra. */
+    fun onEndShown(page: Locator?) {
+        endPage = page
+        // Puede llegar antes o después de onPageChanged con la misma página.
+        if (isAtTheEnd()) save { statuses.finishReading(bookUri) }
+    }
+
+    /** El lector dejó de verse o se apagó la pantalla. */
+    fun onHidden() {
+        timer.onPaused()
+        saveReadingTime()
     }
 
     /** Se llama justo antes de saltar a otra parte del libro. */
@@ -145,6 +180,7 @@ internal class ReaderViewModel(
             onBrowsed()
             return
         }
+        onMoved()
         pagesSinceJump = 0
         // Tras varios saltos seguidos se vuelve a donde se leía, no al salto anterior.
         if (state.returnTo == null) setReturnTo(state.locator)
@@ -181,9 +217,26 @@ internal class ReaderViewModel(
 
     fun onStopVoice() = voice.stop()
 
-    /** Se pasó página a mano: la voz sigue donde iba y las páginas dejan de seguirla. */
-    fun onBrowsed() = updateReading { state ->
-        if (state.voice == null) state else state.copy(followingVoice = false)
+    /**
+     * Se pasó página a mano; [onPageChanged] llega después. Si la voz está encendida, sigue
+     * donde iba y las páginas dejan de seguirla.
+     */
+    fun onBrowsed() {
+        val state = _uiState.value as? ReaderUiState.Reading ?: return
+        if (state.voice == null) {
+            onMoved()
+        } else {
+            _uiState.value = state.copy(followingVoice = false)
+        }
+    }
+
+    /**
+     * El usuario está leyendo. No basta con que cambie la página: también cambia sola al
+     * abrir el libro o girar el celular, cuando el texto se reparte de otra forma.
+     */
+    private fun onMoved() {
+        timer.onTurned()
+        hasTurnedPages = true
     }
 
     /** "Ir a la voz": las páginas vuelven a seguirla. */
@@ -191,21 +244,47 @@ internal class ReaderViewModel(
 
     fun onVoiceFailureClosed() = updateReading { it.copy(voiceFailure = null) }
 
-    private fun onVoiceChanged(newVoice: VoiceState) {
+    private suspend fun onVoiceChanged(newVoice: VoiceState) {
+        // La voz pudo empezar con otra dirección del mismo libro.
+        val isThisBook = newVoice.bookUri?.let { bookFinder.isSameBook(it, bookUri) } ?: false
         val state = _uiState.value as? ReaderUiState.Reading ?: return
-        val voice = newVoice.takeIf { it.bookUri == bookUri }
+        val voice = newVoice.takeIf { isThisBook }
         _uiState.value =
             state.copy(
                 voice = voice,
                 // La próxima vez que suene, las páginas la siguen desde el principio.
                 followingVoice = voice == null || state.followingVoice
             )
+        // Desde aquí cuenta el tiempo la voz.
+        if (voice != null && state.voice == null) onHidden()
         // Al apagarse, la posición del libro vuelve a ser la de la página.
         if (voice == null && state.voice != null) state.locator?.let(::savePage)
     }
 
-    private fun savePage(locator: Locator) =
-        save { positions.savePosition(bookUri, locator.toJSON().toString()) }
+    private fun savePage(locator: Locator) {
+        save { positions.savePosition(bookUri, locator) }
+        saveReadingTime()
+    }
+
+    private fun saveReadingTime() {
+        val time = timer.take()
+        val isAtTheEnd = isAtTheEnd()
+        save {
+            if (time > Duration.ZERO) statuses.addActiveReading(bookUri, time)
+            // También aquí: los dos minutos pueden cumplirse ya en la última página.
+            if (isAtTheEnd) statuses.finishReading(bookUri)
+        }
+    }
+
+    /**
+     * Se llegó a la última página leyendo, no por abrir el libro justo en ella. Tras un salto,
+     * mientras se pueda volver, solo se está de paso: por ejemplo, para ver las ilustraciones.
+     */
+    private fun isAtTheEnd(): Boolean {
+        val state = _uiState.value as? ReaderUiState.Reading ?: return false
+        return hasTurnedPages && state.returnTo == null && state.voice == null &&
+            endPage != null && endPage == state.locator
+    }
 
     private fun updateReading(change: (ReaderUiState.Reading) -> ReaderUiState.Reading) {
         val state = _uiState.value as? ReaderUiState.Reading ?: return
@@ -215,12 +294,15 @@ internal class ReaderViewModel(
     private fun setReturnTo(locator: Locator?) {
         val state = _uiState.value as? ReaderUiState.Reading ?: return
         _uiState.value = state.copy(returnTo = locator)
-        save { positions.saveReturnPosition(bookUri, locator?.toJSON()?.toString()) }
+        save { positions.saveReturnPosition(bookUri, locator) }
     }
 
-    /** NonCancellable: termina de guardar aunque se salga del lector enseguida. */
+    /**
+     * Guarda de una en una y en el orden en que se piden: el tiempo leído necesita que ya esté
+     * la posición. NonCancellable: termina aunque se salga del lector enseguida.
+     */
     private fun save(block: suspend () -> Unit) {
-        viewModelScope.launch { withContext(NonCancellable) { block() } }
+        viewModelScope.launch { withContext(NonCancellable) { saving.withLock { block() } } }
     }
 
     /** Android la llama al salir del lector: se cierra el archivo. La voz sigue. */
@@ -229,28 +311,9 @@ internal class ReaderViewModel(
         (_uiState.value as? ReaderUiState.Reading)?.publication?.close()
     }
 
-    companion object {
-        /** Indica a Android cómo crear este ViewModel, que necesita saber qué libro abrir. */
-        fun factory(
-            context: Context,
-            bookUri: String,
-            voiceService: ComponentName
-        ): ViewModelProvider.Factory {
-            val appContext = context.applicationContext
-            return viewModelFactory {
-                initializer {
-                    ReaderViewModel(
-                        bookUri = bookUri,
-                        bookOpener = BookOpener(appContext),
-                        positions = ReadingPositionRepository.create(appContext),
-                        voice = MediaVoiceControl(appContext, voiceService)
-                    )
-                }
-            }
-        }
+    /** Crea el ViewModel de un libro: Hilt pone el resto de las piezas. */
+    @AssistedFactory
+    interface Factory {
+        fun create(bookUri: String): ReaderViewModel
     }
 }
-
-/** Si el texto guardado no se entiende, el libro se abre desde el principio. */
-internal fun String.toLocator(): Locator? =
-    runCatching { Locator.fromJSON(JSONObject(this)) }.getOrNull()

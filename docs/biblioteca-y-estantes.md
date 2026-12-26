@@ -42,13 +42,13 @@ Todo lo demás depende de esto. Si la app se equivoca de obra o de tomo, el "sig
 
 1. El estante muestra **solo los libros que el usuario tiene**. No se muestran huecos de tomos que faltan. La consulta en internet sirve para reconocer y nombrar lo importado, no para llenar el estante.
 2. La app **no toca los archivos del usuario**: no los renombra, no los mueve y no escribe dentro de ellos. Los datos correctos se guardan aparte.
-3. El título principal es el **japonés romanizado** (por ejemplo, _Make Heroine ga Oosugiru!_). Un ajuste general permite mostrar el **título en español cuando exista**.
+3. El título principal es el **japonés romanizado** (por ejemplo, _Make Heroine ga Oosugiru!_). Un ajuste general permite mostrar el **título en español cuando exista**. Precisado por el usuario el 22-12-2026: lo que importa es **reconocer la serie**, y muchas se conocen por su nombre en inglés (_Classroom of the Elite_). Por eso se ven dos nombres, el romanizado y otro, y en cada serie se puede elegir cuál va primero. El título en español deja de ser prioritario.
 4. Al importar, el usuario **revisa antes de que nada entre al estante**. La app propone y el usuario aprueba o corrige.
 5. Existe una opción **"Identificar libro"** para buscar a mano en el catálogo y elegir obra, formato y tomo, sin depender de los datos que traiga el archivo. Sirve al importar y para corregir después.
 6. La light novel y el manga de una misma obra son **series separadas**, enlazadas entre sí.
 7. La app tiene un **Inicio** con "Continúa leyendo" y dos secciones: **Libros** (light novels y otros libros) y **Manga**. Actualizado el 21-12-2026 en [Interfaz y navegación](./interfaz-y-navegacion.md): Inicio y estante son una sola pantalla, y Libros y Manga son pestañas dentro del estante.
-8. Cada sección permite **cambiar de vista**. En celular: portadas o lista. La vista de lomos queda para una futura versión web.
-9. Habrá **colecciones propias** creadas por el usuario, además de las series.
+8. Cada sección permite **cambiar de vista**. En celular: portadas o lista. La vista de lomos queda para una futura versión web. Ampliado por el usuario el 24-12-2026 en [Diseño del estante](./superpowers/specs/2026-12-24-estante-design.md): cuatro vistas (por serie, cuadrícula, solo portadas y lista), y los tomos ya leídos se ven de lomo. Un estante hecho solo de lomos sigue siendo de la web.
+9. Habrá **colecciones propias** creadas por el usuario, además de las series. Precisado el 24-12-2026: **favorito** no es una colección, sino una marca de la serie o del libro suelto, y entra en el MVP.
 10. El autor es una **opción de filtro**.
 11. La app **lee los archivos desde las carpetas del usuario**, sin copiarlos.
 12. Un mismo tomo en varios idiomas o formatos es **un solo tomo con varios archivos**.
@@ -73,7 +73,7 @@ Todo lo demás depende de esto. Si la app se equivoca de obra o de tomo, el "sig
 | PDF     | Casi nada; a veces un título en las propiedades del archivo | Nombre del archivo y de la carpeta; primera página |
 | CBZ     | Nada en la mayoría de los casos                             | Nombre del archivo y de la carpeta; primera imagen |
 
-En los EPUB de fans estos datos pueden venir vacíos o mal puestos, así que no bastan como única fuente (ver pendientes).
+En los cinco EPUB de fans del usuario vinieron completos y coherentes (ver pendientes). En otros pueden faltar o estar mal, así que no bastan como única fuente.
 
 ### Pistas que usa la propuesta automática
 
@@ -81,16 +81,24 @@ En los EPUB de fans estos datos pueden venir vacíos o mal puestos, así que no 
 2. El nombre del archivo, por ejemplo `m4k3ine001`, que daría "makeine" y tomo 1.
 3. El nombre de la carpeta que lo contiene.
 
+Cómo se combinan (construido el 22-12-2026; el porqué está en el [Diseño de la importación](./superpowers/specs/2026-12-22-importacion-y-reconocimiento-design.md)):
+
+- **Título:** el de la serie interna; si no hay, el título interno; si no, el nombre del archivo; y si no, la carpeta. Se quitan las etiquetas entre corchetes o paréntesis, como `[NL]` o `[Vlady]`.
+- **Tomo:** el de la serie interna; si no hay, el del título interno; y si no, el del nombre del archivo.
+- **Si el nombre del archivo dice otro tomo,** mandan la serie y el título internos cuando coinciden entre sí. Los nombres pueden contar los tomos de otra manera: `Youzitsu Vol 15` es por dentro el tomo 4 de _COTE 2nd Year_.
+- **Por comprobar:** si las pistas se contradicen, falta el tomo de una serie o el título sale solo de la carpeta, el libro no se aprueba junto con los demás hasta que el usuario lo corrige o lo confirma.
+- **Otros títulos:** la serie recuerda todos los que traen sus archivos, y un tomo nuevo la encuentra por cualquiera de ellos.
+
 Con esas pistas la app busca en el catálogo y propone una obra, un tomo y una portada.
 
 ### De dónde consulta los títulos
 
-Propuesta, pendiente de verificar:
+Construido y comprobado el 22-12-2026. Los límites y condiciones de cada catálogo están en el [Diseño de los catálogos en línea](./superpowers/specs/2026-12-22-catalogos-en-linea-design.md).
 
-| Tipo de libro        | Fuentes gratuitas candidatas | Qué aportan                                                                       |
-| -------------------- | ---------------------------- | --------------------------------------------------------------------------------- |
-| Light novels y manga | AniList, MangaUpdates        | Título romanizado, japonés, inglés y otros nombres conocidos (a veces en español) |
-| Otros libros         | Open Library                 | Título, autor, portada e ISBN                                                     |
+| Tipo de libro        | Fuentes gratuitas     | Qué aportan                                                                       |
+| -------------------- | --------------------- | --------------------------------------------------------------------------------- |
+| Light novels y manga | AniList, MangaUpdates | Título romanizado, japonés, inglés y otros nombres conocidos (a veces en español) |
+| Otros libros         | Open Library          | Título, autor, portada e ISBN                                                     |
 
 ### Casos de coincidencia
 
@@ -157,7 +165,7 @@ Propuesta: los estados cambian solos y se pueden cambiar a mano.
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Pendiente | El tomo no se ha abierto                                                                                                                       |
 | Leyendo   | Al abrirlo por primera vez. Actualizado el 21-12-2026 en [Interfaz y navegación](./interfaz-y-navegacion.md): tras 2 minutos de lectura activa |
-| Terminado | Al llegar al final                                                                                                                             |
+| Terminado | Al llegar al final. Desde el 24-12-2026, también al leer 2 minutos del tomo siguiente si este pasa del 90 %                                    |
 
 El cambio manual sirve, por ejemplo, para marcar como terminado algo leído en otra app.
 
@@ -167,7 +175,15 @@ Propuesta:
 
 1. Se usa la portada que trae el archivo: en un EPUB la que tiene dentro, en un CBZ la primera imagen y en un PDF la primera página.
 2. Si no trae ninguna o se ve mal, se usa la del catálogo al identificar el libro.
-3. El usuario puede cambiarla a mano desde "Identificar libro".
+3. El usuario puede cambiarla a mano desde "Identificar libro". Ampliado el 24-12-2026: también con "Cambiar portada", en el menú del tomo, donde además puede elegir una imagen del celular. La elegida se conserva ([Diseño de la búsqueda y las portadas](./superpowers/specs/2026-12-24-busqueda-y-portadas-design.md)).
+
+### Lomos
+
+Añadidos el 24-12-2026. Los archivos casi nunca traen una imagen del lomo, así que la app lo dibuja:
+
+- **Color:** el más presente en la portada, con ventaja para los vivos. Se calcula una sola vez y se guarda con el tomo. Sin portada, o sin un color claro, queda en crema.
+- **Texto:** el número del tomo y, en los lomos altos, el título en vertical. Va en claro o en oscuro, lo que mejor se lea.
+- Se pueden quitar con "Lomos en los leídos": entonces solo se ven portadas.
 
 ## Cómo se ve y se navega el estante
 
@@ -195,13 +211,13 @@ Barra inferior con cuatro secciones, más una búsqueda arriba:
 ### Secciones Libros y Manga
 
 - Las series se muestran agrupadas, con sus tomos en orden.
-- El tomo siguiente al que se está leyendo se destaca con un borde.
-- **Filtros:** tipo (en Libros, light novel u otros), estado, autor y colección.
-- **Vistas:** portadas o lista en celular. La vista de lomos, como un estante real, queda para la versión web.
+- El tomo siguiente al que se está leyendo se destaca con una faja azul que dice "Sigue" (desde el 24-12-2026; antes, un borde).
+- **Filtros:** favoritos, tipo (en Libros, light novel u otros), estado, autor y colección.
+- **Vistas:** por serie, cuadrícula, solo portadas y lista en celular. Un estante hecho solo de lomos queda para la versión web.
 
 ### Colecciones propias
 
-- El usuario crea grupos como "favoritos" o "para releer" y les añade tomos o series enteras.
+- El usuario crea grupos como "para releer" y les añade tomos o series enteras.
 - Propuesta: una colección puede mezclar libros y manga.
 
 ## Dónde viven los archivos y los datos
@@ -215,17 +231,17 @@ Barra inferior con cuatro secciones, más una búsqueda arriba:
 
 El MVP de la biblioteca acompaña al MVP de lectura, que solo abre EPUB.
 
-| Área           | Entra en el MVP                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------ |
-| Archivos       | Lectura desde las carpetas elegidas, detección de archivos nuevos y aviso de "archivo no encontrado"   |
-| Reconocimiento | Datos internos del EPUB, nombre del archivo y de la carpeta, y búsqueda automática en el catálogo      |
-| Revisión       | Lista de revisión con propuestas, aprobar de uno en uno o todo junto, e "Identificar libro"            |
-| Títulos        | Romanizado como principal y ajuste para mostrar el título en español                                   |
-| Series         | Agrupación por serie y orden por tomo, con un archivo por tomo                                         |
-| Estante        | Inicio con "Continúa leyendo" y tomo siguiente asomando; sección Libros con vistas de portadas y lista |
-| Estados        | Pendiente, leyendo y terminado, automáticos y editables                                                |
-| Búsqueda       | Por cualquier título; filtros por tipo y estado                                                        |
-| Portadas       | La del EPUB o la del catálogo, editable                                                                |
+| Área           | Entra en el MVP                                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Archivos       | Lectura desde las carpetas elegidas, detección de archivos nuevos y aviso de "archivo no encontrado"                      |
+| Reconocimiento | Datos internos del EPUB, nombre del archivo y de la carpeta, y búsqueda automática en el catálogo                         |
+| Revisión       | Lista de revisión con propuestas, aprobar de uno en uno o todo junto, e "Identificar libro"                               |
+| Títulos        | Romanizado como principal y ajuste para mostrar el título en español                                                      |
+| Series         | Agrupación por serie y orden por tomo, con un archivo por tomo                                                            |
+| Estante        | Inicio con "Continúa leyendo" y tomo siguiente asomando; sección Libros con cuatro vistas, favoritos y los leídos de lomo |
+| Estados        | Pendiente, leyendo y terminado, automáticos y editables                                                                   |
+| Búsqueda       | Por cualquier título; filtros por tipo y estado                                                                           |
+| Portadas       | La del EPUB o la del catálogo, editable                                                                                   |
 
 Llega después, sin descartarse:
 
@@ -235,7 +251,7 @@ Llega después, sin descartarse:
 | Colecciones propias y filtro por autor      | Después del MVP      | Ordenan más, pero no impiden ver qué sigue                               |
 | Varios archivos por tomo                    | MVP (adelantado)     | Decidido en [Arquitectura](./arquitectura.md): selector al abrir el tomo |
 | Enlace entre light novel y manga            | Con la sección Manga | Necesita ambas series en la app                                          |
-| Vista de lomos                              | Versión web          | No funciona bien en pantallas de celular                                 |
+| Estante hecho solo de lomos                 | Versión web          | No funciona bien en pantallas de celular                                 |
 
 ## Temas que quedan fuera de este documento
 
@@ -247,9 +263,10 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 
 ## Pendientes y datos sin verificar
 
-- Falta comprobar qué tan bien cubren AniList, MangaUpdates y Open Library los títulos en español, y sus condiciones de uso gratuito.
+- Ningún catálogo marca cuáles de sus títulos están en español: llegan mezclados con los demás nombres. Falta decidir cómo reconocerlos si se retoma el ajuste de título en español.
+- MangaUpdates tampoco dice el idioma de sus otros nombres, así que el segundo nombre de una serie puede salir en un idioma que el usuario no lee. Se puede cambiar cuál va primero.
 - Falta decidir qué título en español se muestra cuando solo existe el de una traducción de fans.
-- Falta probar con EPUB reales del usuario qué tan completos y correctos vienen sus datos internos (título, autor, serie y tomo).
-- Falta probar con nombres de archivo reales qué tan bien se deducen la obra y el tomo.
+- Datos internos, probados el 22-12-2026 con cinco EPUB reales de dos obras y dos grupos de traducción: los cinco traían título, autor, serie, tomo, idioma y portada, y quedaron en sus dos series en el orden correcto. Son pocos y de grupos cuidadosos: falta ver otros.
+- Nombres de archivo de esos cinco: el tomo se deduce en todos, pero en dos no es el de la serie interna. El título cambia de un archivo a otro ("Makeine", "Makiene", "¡Demasiadas Heroína Perdedoras!"), así que solo con los nombres no quedarían agrupados. La carpeta tampoco es segura: dos libros estaban en la de otra serie.
 - Falta definir cómo se ordenan los otros libros que no pertenecen a una serie.
 - Falta definir si las web novels y los capítulos sueltos se agrupan como tomos de una serie (pendiente heredado de [Formatos de archivo](./formatos-de-archivo.md)).

@@ -1,0 +1,226 @@
+package app.raccoontail.volume
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.raccoontail.data.database.CoverSource
+import app.raccoontail.data.reading.ReadingStatusRepository
+import app.raccoontail.data.reading.StatusChange
+import app.raccoontail.data.series.CoverChange
+import app.raccoontail.data.series.CoverOptions
+import app.raccoontail.data.series.CoverRepository
+import app.raccoontail.data.series.FileLocation
+import app.raccoontail.data.series.SeriesRepository
+import app.raccoontail.domain.ReadingStatus
+import app.raccoontail.domain.ShelfFile
+import app.raccoontail.domain.ShelfSeries
+import app.raccoontail.domain.ShelfVolume
+import app.raccoontail.domain.VolumeToOpen
+import app.raccoontail.importing.CoverDownloads
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** Lo que se abre encima de la pantalla al tocar un tomo. */
+sealed interface VolumeDialog {
+    /** @property fromShelf se abrió desde el estante, y no desde la ficha de la serie. */
+    data class Menu(val series: ShelfSeries, val volume: ShelfVolume, val fromShelf: Boolean) :
+        VolumeDialog
+
+    /** El tomo tiene varios archivos: el usuario elige cuál leer. */
+    data class ChooseFile(val files: List<ShelfFile>, val suggested: ShelfFile) : VolumeDialog
+
+    /** El archivo ya no está en [location]. */
+    data class Missing(val location: FileLocation) : VolumeDialog
+
+    data class FileInfo(val locations: List<FileLocation>) : VolumeDialog
+
+    /** @property catalogFailed no se pudo descargar la portada del catálogo. */
+    data class Cover(
+        val series: ShelfSeries,
+        val volume: ShelfVolume,
+        val options: CoverOptions,
+        val catalogFailed: Boolean = false
+    ) : VolumeDialog {
+        /** La portada del catálogo existe, pero todavía no está en el celular. */
+        val isDownloading: Boolean
+            get() {
+                val work = options.catalog ?: return false
+                return !catalogFailed && work.coverPath == null && work.work.coverUrl != null
+            }
+    }
+}
+
+/** Lo que hay que contar después de hacer algo con un tomo. */
+sealed interface VolumeMessage {
+    data class OneVolume(
+        val series: ShelfSeries,
+        val volume: ShelfVolume,
+        val status: ReadingStatus,
+        val change: StatusChange
+    ) : VolumeMessage
+
+    data class SeveralFinished(val change: StatusChange) : VolumeMessage
+
+    data class CoverChanged(val change: CoverChange) : VolumeMessage
+
+    /** La imagen elegida no se pudo abrir. No hay nada que deshacer. */
+    data object ImageNotOpened : VolumeMessage
+}
+
+/** Lo que se puede hacer con un tomo. Uno para toda la app: lo usan el estante y la ficha. */
+@HiltViewModel
+class VolumeActionsViewModel @Inject constructor(
+    private val repository: SeriesRepository,
+    private val statuses: ReadingStatusRepository,
+    private val covers: CoverRepository,
+    private val downloads: CoverDownloads
+) : ViewModel() {
+    private val _dialog = MutableStateFlow<VolumeDialog?>(null)
+    val dialog: StateFlow<VolumeDialog?> = _dialog.asStateFlow()
+
+    private val _bookToOpen = MutableStateFlow<String?>(null)
+
+    /** Dirección del libro que falta por abrir en el lector. */
+    val bookToOpen: StateFlow<String?> = _bookToOpen.asStateFlow()
+
+    private val _message = MutableStateFlow<VolumeMessage?>(null)
+
+    /** El aviso que falta por mostrar. */
+    val message: StateFlow<VolumeMessage?> = _message.asStateFlow()
+
+    /** Abre [volume] o, si no se puede sin más, pregunta o explica por qué. */
+    fun open(volume: ShelfVolume) {
+        when (val toOpen = volume.toOpen()) {
+            is VolumeToOpen.Open -> read(toOpen.file)
+
+            is VolumeToOpen.Choose ->
+                _dialog.value = VolumeDialog.ChooseFile(toOpen.files, toOpen.suggested)
+
+            is VolumeToOpen.Missing -> explainMissing(volume.currentFile ?: toOpen.files.first())
+        }
+    }
+
+    fun read(file: ShelfFile) {
+        _dialog.value = null
+        _bookToOpen.value = file.uri
+    }
+
+    fun onBookOpened() {
+        _bookToOpen.value = null
+    }
+
+    fun showMenu(series: ShelfSeries, volume: ShelfVolume, fromShelf: Boolean) {
+        _dialog.value = VolumeDialog.Menu(series, volume, fromShelf)
+    }
+
+    /** Elige otro archivo de [volume] aunque ya se haya leído uno. */
+    fun chooseFile(volume: ShelfVolume) {
+        val available = volume.availableFiles
+        val current = available.find { it.fileId == volume.lastReadFileId } ?: available.first()
+        _dialog.value = VolumeDialog.ChooseFile(available, current)
+    }
+
+    fun showFiles(volume: ShelfVolume) {
+        viewModelScope.launch {
+            val locations = volume.files.mapNotNull { repository.fileLocation(it.fileId) }
+            _dialog.value = VolumeDialog.FileInfo(locations)
+        }
+    }
+
+    fun closeDialog() {
+        _dialog.value = null
+    }
+
+    fun setStatus(series: ShelfSeries, volume: ShelfVolume, status: ReadingStatus) =
+        changeStatus({ statuses.setStatus(volume.id, status) }) { change ->
+            VolumeMessage.OneVolume(series, volume, status, change)
+        }
+
+    fun finishUpTo(volumeId: Long) =
+        changeStatus({ statuses.finishUpTo(volumeId) }, VolumeMessage::SeveralFinished)
+
+    fun finishSeries(seriesId: Long) =
+        changeStatus({ statuses.finishSeries(seriesId) }, VolumeMessage::SeveralFinished)
+
+    /** Muestra las portadas que se pueden poner a [volume]. */
+    fun changeCover(series: ShelfSeries, volume: ShelfVolume) {
+        viewModelScope.launch {
+            val options = covers.options(volume.id) ?: return@launch closeDialog()
+            val dialog = VolumeDialog.Cover(series, volume, options)
+            _dialog.value = dialog
+            val work = options.catalog
+            if (work == null || !dialog.isDownloading) return@launch
+
+            val isFailed = downloads.withCover(work).coverPath == null
+            // Se leen otra vez: si el tomo no tenía portada, ahora lleva la descargada.
+            val updated =
+                dialog.copy(
+                    options = covers.options(volume.id) ?: options,
+                    catalogFailed = isFailed
+                )
+            // Solo si la hoja sigue abierta.
+            _dialog.compareAndSet(dialog, updated)
+        }
+    }
+
+    fun chooseCover(volumeId: Long, path: String, source: CoverSource) {
+        closeDialog()
+        viewModelScope.launch {
+            // Es null si ya llevaba esa.
+            val change = covers.choose(volumeId, path, source) ?: return@launch
+            _message.value = VolumeMessage.CoverChanged(change)
+        }
+    }
+
+    /** Pone una copia de la imagen [imageUri], elegida en el celular. */
+    fun chooseImage(volumeId: Long, imageUri: String) {
+        closeDialog()
+        viewModelScope.launch {
+            val change = covers.chooseImage(volumeId, imageUri)
+            _message.value =
+                change?.let(VolumeMessage::CoverChanged) ?: VolumeMessage.ImageNotOpened
+        }
+    }
+
+    fun undo(message: VolumeMessage) {
+        viewModelScope.launch {
+            when (message) {
+                is VolumeMessage.OneVolume -> statuses.undo(message.change)
+                is VolumeMessage.SeveralFinished -> statuses.undo(message.change)
+                is VolumeMessage.CoverChanged -> covers.undo(message.change)
+                VolumeMessage.ImageNotOpened -> Unit
+            }
+        }
+    }
+
+    /** Quita [message] si no llegó otro mientras se mostraba. */
+    fun onMessageShown(message: VolumeMessage) {
+        _message.compareAndSet(message, null)
+    }
+
+    private fun changeStatus(
+        change: suspend () -> StatusChange,
+        message: (StatusChange) -> VolumeMessage
+    ) {
+        // El aviso con "Deshacer" sale por detrás de la hoja: se cierra para que se vea.
+        closeDialog()
+        viewModelScope.launch {
+            val changed = change()
+            // Vacío: ya estaba así.
+            if (!changed.isEmpty) _message.value = message(changed)
+        }
+    }
+
+    private fun explainMissing(file: ShelfFile) {
+        viewModelScope.launch {
+            val location = repository.fileLocation(file.fileId) ?: return@launch
+            _dialog.value = VolumeDialog.Missing(location)
+        }
+    }
+}
+
+/** Los archivos que se pueden abrir. */
+val ShelfVolume.availableFiles: List<ShelfFile> get() = files.filter { !it.isMissing }

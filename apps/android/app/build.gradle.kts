@@ -3,6 +3,7 @@
 plugins {
     id("raccoontail.android.application")
     id("raccoontail.android.compose")
+    id("raccoontail.android.hilt")
     // Permite guardar la navegación al cerrar la app (las rutas se serializan).
     id("org.jetbrains.kotlin.plugin.serialization")
 }
@@ -11,12 +12,16 @@ android {
     namespace = "app.raccoontail"
     defaultConfig {
         applicationId = "app.raccoontail"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
     // Lo exige Readium, el lector de libros del módulo reader.
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
+    }
+    // Las pruebas con Robolectric leen los recursos de la app.
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -30,12 +35,27 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
+
+    // La pantalla vacía en la que las pruebas dibujan las piezas de Compose.
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    testImplementation(testFixtures(project(":data")))
+    testImplementation(libs.junit)
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.robolectric)
 }

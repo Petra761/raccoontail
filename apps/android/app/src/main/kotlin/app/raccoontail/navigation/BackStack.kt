@@ -17,3 +17,37 @@ fun MutableList<NavKey>.open(route: NavKey) {
 fun MutableList<NavKey>.goBack() {
     if (size > 1) removeAt(lastIndex)
 }
+
+/** Cierra [route] solo si sigue abierta. Sirve para las pantallas que se cierran solas. */
+fun MutableList<NavKey>.close(route: NavKey) {
+    if (size > 1) remove(route)
+}
+
+/**
+ * Abre un libro pedido desde fuera de la app. Si se estaba leyendo otro, lo cierra: solo hay
+ * un lector abierto a la vez.
+ */
+fun MutableList<NavKey>.openInsteadOfCurrentBook(route: ReaderRoute) {
+    if (lastOrNull() == route) return
+    removeAll { it is ReaderRoute }
+    add(route)
+}
+
+/** Vuelve a [route] si ya estaba abierta; si no, la abre encima. */
+fun MutableList<NavKey>.openOrReturnTo(route: NavKey) {
+    if (route !in this) {
+        add(route)
+    } else {
+        while (last() != route) removeAt(lastIndex)
+    }
+}
+
+/** Cierra las pantallas con las que se corrige un libro o una serie: ya se guardó. */
+fun MutableList<NavKey>.closeCorrection() {
+    removeAll { it is IdentifyRoute || it is IdentifyDetailsRoute || it is EditBooksRoute }
+}
+
+/** La serie se unió a otra: su ficha pasa a ser la de la que queda. */
+fun MutableList<NavKey>.replaceSeries(oldId: Long, newId: Long) {
+    replaceAll { if (it == SeriesRoute(oldId)) SeriesRoute(newId) else it }
+}

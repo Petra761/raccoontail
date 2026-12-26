@@ -1,26 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools">
 
   <!-- El respaldo automático de Android queda activo, como decide
        docs/sincronizacion-y-respaldo.md. Qué datos entran se ajusta en la
        sesión de respaldo. -->
   <application
+    android:name=".RaccoonTailApplication"
     android:icon="@mipmap/ic_launcher"
     android:label="@string/app_name"
     android:roundIcon="@mipmap/ic_launcher"
     android:supportsRtl="true"
     android:theme="@style/Theme.RaccoonTail">
 
+    <!-- singleTask: un libro abierto desde otra app llega a la ventana que ya existe. Con
+         otra ventana, dos lectores guardarían a la vez el progreso. -->
     <activity
       android:name=".MainActivity"
       android:exported="true"
-      android:launchMode="singleTop"
+      android:launchMode="singleTask"
       android:windowSoftInputMode="adjustResize">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
+
+      <!-- Aparecer en "Abrir con" para los EPUB. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:scheme="content" />
+        <data android:mimeType="application/epub+zip" />
+      </intent-filter>
+      <!-- Algunas apps no saben que un .epub es un libro: se reconoce por el nombre. -->
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data
+          android:host="*"
+          android:mimeType="application/octet-stream"
+          android:pathSuffix=".epub"
+          android:scheme="content" />
+      </intent-filter>
     </activity>
+
+    <!-- WorkManager no arranca solo: lo configura RaccoonTailApplication, para que Hilt
+         pueda crear sus tareas. -->
+    <provider
+      android:name="androidx.startup.InitializationProvider"
+      android:authorities="${applicationId}.androidx-startup"
+      android:exported="false"
+      tools:node="merge">
+      <meta-data
+        android:name="androidx.work.WorkManagerInitializer"
+        android:value="androidx.startup"
+        tools:node="remove" />
+    </provider>
   </application>
 
 </manifest>

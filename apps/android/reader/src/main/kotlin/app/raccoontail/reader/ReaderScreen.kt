@@ -1,6 +1,5 @@
 package app.raccoontail.reader
 
-import android.content.ComponentName
 import android.icu.text.NumberFormat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -39,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -49,23 +47,23 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import app.raccoontail.data.book.OpenBookError
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 
-/**
- * Lector (V21). [bookUri] es la dirección del archivo que dio Android al elegirlo y
- * [voiceService], el servicio que lee en voz alta.
- */
+/** Lector (V21). [bookUri] es la dirección del archivo que dio Android al elegirlo. */
 @Composable
-fun ReaderScreen(bookUri: String, voiceService: ComponentName, onBack: () -> Unit) {
-    val context = LocalContext.current
-    val viewModel: ReaderViewModel =
-        viewModel(factory = ReaderViewModel.factory(context, bookUri, voiceService))
+fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
+    val viewModel =
+        hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(bookUri) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    // Al salir, cambiar de app o apagar la pantalla deja de contar el tiempo de lectura.
+    LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onHidden() } }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         when (val state = uiState) {
@@ -120,6 +118,7 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                     controller = pagesController,
                     activity = activity,
                     onPageChanged = viewModel::onPageChanged,
+                    onEndShown = viewModel::onEndShown,
                     onPageTurned = viewModel::onBrowsed,
                     onCenterTap = { controlsVisible = !controlsVisible },
                     onLinkTap = { link, footnote ->

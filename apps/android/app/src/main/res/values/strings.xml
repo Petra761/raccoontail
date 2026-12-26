@@ -1,37 +1,371 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
   <string name="app_name" translatable="false">RaccoonTail</string>
+  <!-- Idioma en que están escritos estos textos. -->
+  <string name="app_language">es</string>
 
   <!-- Común a varias pantallas -->
   <string name="action_back">Volver</string>
+  <string name="action_cancel">Cancelar</string>
+
+  <!-- Libros y tomos. %1$s es el número ya con formato ("4.5"). -->
+  <string name="volume_name">Tomo %1$s</string>
+  <string name="volume_unknown">Sin número de tomo</string>
+  <!-- Tomos seguidos: "1 a 10". -->
+  <string name="volume_range">%1$s a %2$s</string>
+  <!-- %1$s son los tomos: "1 a 3, 5". -->
+  <plurals name="volume_summary">
+    <item quantity="one">tomo %1$s</item>
+    <item quantity="other">tomos %1$s</item>
+  </plurals>
+  <string name="kind_light_novel">Light novel</string>
+  <string name="kind_manga">Manga</string>
+  <string name="kind_other">Otros</string>
 
   <!-- Pantalla principal -->
   <string name="main_search">Buscar</string>
   <string name="main_settings">Ajustes</string>
-  <!-- Provisionales, hasta que exista la biblioteca -->
-  <string name="main_open_book">Abrir EPUB</string>
-  <string name="main_resume_book">Seguir leyendo: %1$s</string>
   <plurals name="main_review_notice">
     <item quantity="one">%d libro nuevo para revisar</item>
     <item quantity="other">%d libros nuevos para revisar</item>
   </plurals>
+  <plurals name="main_suggestion_notice">
+    <item quantity="one">%d sugerencia para tus series</item>
+    <item quantity="other">%d sugerencias para tus series</item>
+  </plurals>
   <string name="main_continue_reading">Continúa leyendo</string>
-  <!-- %1$d es el número de tomo; %2$s, el progreso ya con formato ("60 %"). -->
-  <string name="main_volume_progress">Tomo %1$d · %2$s</string>
+  <!-- %1$s es el número de tomo ("4.5"); %2$s, el progreso ya con formato ("60 %"). -->
+  <string name="main_volume_progress">Tomo %1$s · %2$s</string>
   <string name="main_shelf">Tu estante</string>
+  <string name="main_shelf_empty">Tus series aparecerán aquí cuando apruebes los libros nuevos.</string>
+  <string name="main_no_access_notice">No se puede leer la carpeta «%1$s»</string>
+  <string name="main_no_folders_title">Elige dónde guardas tus libros</string>
+  <string name="main_no_folders">RaccoonTail lee tus EPUB desde esa carpeta sin moverlos ni cambiarles el nombre.</string>
+  <string name="main_choose_folder">Elegir carpeta</string>
+  <string name="main_first_scan_title">Revisando «%1$s»</string>
+  <string name="main_first_scan">Puedes salir: sigue en segundo plano.</string>
+  <!-- %1$d son los ya revisados; %2$d, todos. -->
+  <plurals name="main_first_scan_count">
+    <item quantity="one">%1$d de %2$d libro</item>
+    <item quantity="other">%1$d de %2$d libros</item>
+  </plurals>
+  <string name="main_no_books_title">No encontramos EPUB en «%1$s»</string>
+  <string name="main_no_books_title_several">No encontramos EPUB en tus carpetas</string>
+  <string name="main_no_books">Por ahora RaccoonTail abre EPUB. PDF y CBZ llegan después.</string>
+  <string name="main_choose_other_folder">Elegir otra carpeta</string>
 
-  <!-- Pantallas todavía vacías -->
-  <string name="series_title">Ficha de serie</string>
-  <string name="series_empty">Aquí aparecerán los tomos de la serie.</string>
+  <!-- Estante -->
+  <string name="status_pending">Pendiente</string>
+  <string name="status_reading">Leyendo</string>
+  <string name="status_finished">Terminado</string>
+  <string name="shelf_next">Sigue</string>
+  <string name="shelf_not_started">Sin empezar</string>
+  <!-- "Tomo 2 de 8". %1$s es el número de tomo; %2$d, cuántos hay. -->
+  <string name="shelf_volume_of">Tomo %1$s de %2$d</string>
+  <plurals name="shelf_volumes">
+    <item quantity="one">%d tomo</item>
+    <item quantity="other">%d tomos</item>
+  </plurals>
+  <!-- Los tomos que no caben en la fila: "+4". -->
+  <string name="shelf_hidden">+%1$d</string>
+  <plurals name="shelf_hidden_volumes">
+    <item quantity="one">%d tomo más. Abrir la ficha</item>
+    <item quantity="other">%d tomos más. Abrir la ficha</item>
+  </plurals>
+  <plurals name="shelf_read_volumes">
+    <item quantity="one">%d tomo leído. Abrir la ficha</item>
+    <item quantity="other">%d tomos leídos. Abrir la ficha</item>
+  </plurals>
+  <string name="shelf_standalone">Libros sueltos</string>
+  <string name="shelf_view_and_order">Vista y orden</string>
+  <string name="shelf_view_title">Ver el estante</string>
+  <string name="shelf_view_by_series">Por serie</string>
+  <string name="shelf_view_grid">Cuadrícula</string>
+  <string name="shelf_view_covers">Portadas</string>
+  <string name="shelf_view_list">Lista</string>
+  <string name="shelf_show_spines">Lomos en los leídos</string>
+  <string name="shelf_order">Ordenar por</string>
+  <string name="shelf_order_activity">Última actividad</string>
+  <string name="shelf_order_title">Alfabético</string>
+  <string name="shelf_filter">Filtrar</string>
+  <string name="shelf_filters_title">Filtrar el estante</string>
+  <string name="shelf_nothing_found">Ninguna serie cumple estos filtros.</string>
+  <string name="filter_favorites">Solo favoritos</string>
+  <string name="filter_status">Estado</string>
+  <string name="filter_clear">Quitar filtros</string>
+  <string name="filter_remove">Quitar filtro</string>
+  <plurals name="filter_show">
+    <item quantity="one">Ver %d serie</item>
+    <item quantity="other">Ver %d series</item>
+  </plurals>
+  <string name="volume_options">Opciones del tomo</string>
+
+  <!-- Búsqueda en la biblioteca -->
+  <string name="search_hint">Título o archivo</string>
+  <string name="search_clear">Borrar lo escrito</string>
+  <string name="search_recent">Búsquedas recientes</string>
+  <string name="search_forget">Borrar «%1$s» de las búsquedas</string>
+  <string name="search_series">Series</string>
+  <string name="search_books">Libros</string>
+  <!-- %1$s es otro título de la serie. -->
+  <string name="search_match_title">Coincide con: %1$s</string>
+  <string name="search_match_file">Archivo: %1$s</string>
+  <plurals name="search_pending">
+    <item quantity="one">%d libro en revisión coincide</item>
+    <item quantity="other">%d libros en revisión coinciden</item>
+  </plurals>
+  <string name="search_nothing_title">No hay nada con «%1$s» en tu biblioteca</string>
+  <string name="search_nothing">Prueba con otro título: la búsqueda usa todos los nombres conocidos de cada serie.</string>
+
+  <!-- Revisión -->
   <string name="review_title">Revisión</string>
-  <string name="review_empty">Aquí aparecerán los libros nuevos por aprobar.</string>
-  <string name="search_title">Buscar</string>
-  <string name="search_empty">Aquí podrás buscar en tu biblioteca.</string>
-  <string name="settings_title">Ajustes</string>
-  <string name="settings_empty">Aquí estarán las carpetas y los ajustes.</string>
+  <string name="review_empty_title">Todo revisado</string>
+  <string name="review_empty">Los libros nuevos de tus carpetas aparecerán aquí.</string>
+  <!-- %1$d son los ya leídos; %2$d, todos. -->
+  <string name="review_reading">Leyendo libros nuevos: %1$d de %2$d…</string>
+  <plurals name="review_approve_ready">
+    <item quantity="one">Aprobar %d listo</item>
+    <item quantity="other">Aprobar %d listos</item>
+  </plurals>
+  <string name="review_approve">Aprobar</string>
+  <string name="review_approve_some">Aprobar %1$d</string>
+  <string name="review_see_volumes">Ver tomos</string>
+  <string name="review_see_book">Ver libro</string>
+  <string name="review_open_book">abrir el libro</string>
+  <string name="review_identify">Identificar</string>
+  <string name="review_choose">Elegir</string>
+  <string name="review_approve_as_is">Aprobar así</string>
+  <string name="review_which">¿Cuál es?</string>
+  <plurals name="review_options">
+    <item quantity="one">%d opción</item>
+    <item quantity="other">%d opciones</item>
+  </plurals>
+  <string name="review_waiting">Espera conexión</string>
+  <string name="review_looking_up">Buscando en el catálogo…</string>
+  <string name="review_lookup_failed">No se pudo consultar el catálogo</string>
+  <!-- %1$s es el título que encontró el catálogo. -->
+  <string name="review_is_it">¿Es «%1$s»?</string>
+  <string name="review_suggestion_for">Sugerencia para «%1$s», que ya está en tu estante</string>
+  <string name="review_dismiss">Descartar</string>
+  <string name="review_accept">Aceptar</string>
+  <string name="review_identified">Identificado</string>
+  <string name="review_dismissed">Sugerencia descartada</string>
+  <string name="review_edit">Corregir %1$s</string>
+  <plurals name="review_files">
+    <item quantity="one">%d archivo</item>
+    <item quantity="other">%d archivos</item>
+  </plurals>
+  <plurals name="review_to_check">
+    <item quantity="one">%d por comprobar</item>
+    <item quantity="other">%d por comprobar</item>
+  </plurals>
+  <!-- %1$s es "Tomo 4" o "Sin número de tomo". -->
+  <string name="review_check_volume">%1$s · comprobar</string>
+  <string name="review_repeated">Tomo repetido: primero se aprueba el otro archivo</string>
+  <string name="review_volume">tomo %1$s</string>
+  <string name="review_same_volume">Ya tienes este tomo:</string>
+  <!-- %1$s es el idioma: "español". -->
+  <string name="review_same_volume_in">Ya tienes este tomo en %1$s:</string>
+  <string name="review_current_file">actual: %1$s</string>
+  <string name="review_new_file">nuevo: %1$s</string>
+  <string name="review_add">Agregar</string>
+  <string name="review_replace">Reemplazar</string>
+  <string name="review_exact_copy">Copia exacta de %1$s</string>
+  <string name="review_ignore_copy">Ignorar copia</string>
+  <string name="review_ignore_file">Ignorar archivo</string>
+  <string name="review_unreadable">No se puede abrir</string>
+  <string name="review_drm">Tiene protección DRM.</string>
+  <string name="review_damaged">El archivo está dañado o incompleto. Si lo copias otra vez, se revisará de nuevo.</string>
+  <plurals name="review_approved">
+    <item quantity="one">%d libro en tu estante</item>
+    <item quantity="other">%d libros en tu estante</item>
+  </plurals>
+  <string name="review_ignored">Archivo ignorado</string>
+  <string name="review_replaced">Archivo reemplazado. El anterior está en Archivos ignorados.</string>
+  <string name="review_not_replaced">No se pudo abrir el archivo nuevo. Todo sigue como estaba.</string>
+  <string name="review_undo">Deshacer</string>
+  <string name="replace_title">¿Reemplazar el archivo del tomo %1$s?</string>
+  <string name="replace_title_no_volume">¿Reemplazar el archivo de este libro?</string>
+  <string name="replace_old_file">El actual pasa a Archivos ignorados; no se borra.</string>
+  <string name="replace_progress">Sigues en el mismo punto: %1$s.</string>
+  <plurals name="replace_bookmarks">
+    <item quantity="one">Tu marcador se queda con el archivo actual.</item>
+    <item quantity="other">Tus %d marcadores se quedan con el archivo actual.</item>
+  </plurals>
 
-  <!-- Datos de ejemplo: se borran cuando exista la biblioteca real -->
-  <string name="sample_series_a">Serie de ejemplo A</string>
-  <string name="sample_series_b">Serie de ejemplo B</string>
-  <string name="sample_series_c">Serie de ejemplo C</string>
+  <!-- Completar datos -->
+  <string name="edit_title">Completar datos</string>
+  <plurals name="edit_several_files">
+    <item quantity="one">%d archivo. Conserva su tomo.</item>
+    <item quantity="other">%d archivos. Cada uno conserva su tomo.</item>
+  </plurals>
+  <string name="edit_book_title">Título de la serie o del libro</string>
+  <string name="edit_title_missing">Escribe un título</string>
+  <string name="edit_kind">Tipo</string>
+  <!-- Android Lint cree que es "Author" mal escrito. -->
+  <string name="edit_author" tools:ignore="Typos">Autor (opcional)</string>
+  <string name="edit_volume">Tomo</string>
+  <string name="edit_volume_help">Déjalo vacío si el libro no tiene tomos</string>
+  <string name="edit_volume_wrong">Escribe solo un número, como 4 o 4.5</string>
+  <string name="edit_volume_previous">Tomo anterior</string>
+  <string name="edit_volume_next">Tomo siguiente</string>
+  <string name="edit_help">Si ya existe una serie con ese título, se une a ella.</string>
+  <string name="edit_save">Guardar</string>
+  <string name="edit_search_catalog">Buscar en el catálogo</string>
+
+  <!-- Identificar -->
+  <string name="identify_title">Identificar libro</string>
+  <string name="identify_series_title">Identificar serie</string>
+  <string name="identify_search">Título</string>
+  <string name="identify_choose">elegir esta obra</string>
+  <string name="identify_searching">Buscando…</string>
+  <string name="identify_offline">Sin conexión. Se muestra lo que ya se consultó antes.</string>
+  <string name="identify_some_failed">No se pudo consultar uno de los catálogos.</string>
+  <string name="identify_all_failed">No se pudo consultar. Inténtalo otra vez.</string>
+  <string name="identify_nothing">Nada con ese nombre. Prueba con el título en inglés o en japonés romanizado.</string>
+  <string name="identify_not_listed">¿No aparece?</string>
+  <string name="identify_by_hand">Completar a mano</string>
+  <string name="identify_loading">Trayendo los datos…</string>
+  <!-- %1$s es el nombre del catálogo: "AniList". -->
+  <string name="identify_credit">Datos de %1$s</string>
+  <string name="identify_main_title">Nombre principal</string>
+  <string name="identify_title_help">Los demás nombres también sirven para encontrarla.</string>
+  <string name="identify_more_titles">Ver más nombres</string>
+  <string name="identify_cover">Portada</string>
+  <string name="identify_cover_file">Del archivo</string>
+  <string name="identify_cover_catalog">Del catálogo</string>
+  <string name="identify_joins">Ya está en tu estante como «%1$s». Al guardar, las dos se unen.</string>
+  <string name="identify_volume_joins">Ya está en tu estante como «%1$s». Al guardar, este tomo pasa a esa serie.</string>
+  <plurals name="identify_same_volume">
+    <item quantity="one">Esa serie ya tiene el tomo %1$s. Al guardar, los archivos de los dos se juntan.</item>
+    <item quantity="other">Esa serie ya tiene los tomos %1$s. Al guardar, los archivos se juntan.</item>
+  </plurals>
+  <!-- %1$s son los tomos: "1, 2". -->
+  <plurals name="identify_owned_volume">
+    <item quantity="one">Ya tienes el tomo %1$s. Al guardar podrás agregarlo o reemplazarlo en la revisión.</item>
+    <item quantity="other">Ya tienes los tomos %1$s. Al guardar podrás agregarlos o reemplazarlos en la revisión.</item>
+  </plurals>
+
+  <!-- Ficha de serie -->
+  <string name="series_options">Opciones de «%1$s»</string>
+  <string name="series_identify">Identificar serie</string>
+  <string name="series_finish">Marcar toda la serie como terminada</string>
+  <string name="series_favorite">Favorito</string>
+  <string name="series_add_favorite">Marcar como favorito</string>
+  <string name="series_remove_favorite">Quitar de favoritos</string>
+  <!-- "3 de 8 terminados" -->
+  <plurals name="series_finished">
+    <item quantity="one">%1$d de %2$d terminado</item>
+    <item quantity="other">%1$d de %2$d terminados</item>
+  </plurals>
+  <string name="series_volumes">Tomos</string>
+  <string name="series_book">Libro</string>
+  <string name="series_continue">Seguir con el tomo %1$s</string>
+  <string name="series_start">Empezar el tomo %1$s</string>
+  <string name="series_continue_book">Seguir leyendo</string>
+  <string name="series_start_book">Empezar a leer</string>
+  <string name="series_missing_file">Archivo no encontrado</string>
+
+  <!-- Menú de un tomo -->
+  <string name="volume_options_of">Opciones de %1$s</string>
+  <string name="volume_finish_up_to">Marcar terminados hasta aquí</string>
+  <string name="volume_choose_file">Elegir archivo</string>
+  <string name="volume_file">Ver archivo</string>
+  <string name="volume_see_series">Ver la serie</string>
+  <string name="volume_see_book">Ver la ficha</string>
+  <string name="choose_file_title">¿Cuál quieres leer?</string>
+  <string name="choose_file_read">Leer</string>
+  <string name="file_folder">En %1$s</string>
+  <string name="file_no_folder">Fuera de tus carpetas</string>
+  <string name="missing_title">No se encuentra el archivo</string>
+  <!-- %1$s es el archivo; %2$s, la carpeta. -->
+  <string name="missing_text">«%1$s» estaba en %2$s. Tu progreso y tus marcadores siguen guardados.</string>
+  <string name="missing_text_no_folder">«%1$s» ya no está donde lo abriste. Tu progreso y tus marcadores siguen guardados.</string>
+  <string name="missing_close">Entendido</string>
+  <!-- "Tomo 2: terminado" -->
+  <string name="status_changed">%1$s: %2$s</string>
+  <plurals name="status_finished_volumes">
+    <item quantity="one">%d tomo marcado como terminado</item>
+    <item quantity="other">%d tomos marcados como terminados</item>
+  </plurals>
+
+  <!-- Portada de un tomo -->
+  <string name="cover_change">Cambiar portada</string>
+  <string name="cover_title">Portada del tomo %1$s</string>
+  <string name="cover_title_book">Portada</string>
+  <!-- %1$s es el idioma: "español". -->
+  <string name="cover_file_in">Archivo en %1$s</string>
+  <string name="cover_user">Tu imagen</string>
+  <string name="cover_current">La actual</string>
+  <string name="cover_pick">Elegir imagen</string>
+  <string name="cover_pick_other">Elegir otra</string>
+  <string name="cover_downloading">Trayendo la del catálogo…</string>
+  <string name="cover_catalog_note">La del catálogo es de toda la serie, no de este tomo.</string>
+  <string name="cover_catalog_failed">No se pudo traer la del catálogo. Prueba con conexión.</string>
+  <string name="cover_changed">Portada cambiada</string>
+  <string name="cover_image_not_opened">No se pudo abrir esa imagen. Prueba con otra.</string>
+
+  <!-- Archivos ignorados -->
+  <string name="ignored_title">Archivos ignorados</string>
+  <string name="ignored_empty_title">Nada ignorado</string>
+  <string name="ignored_empty">Aquí aparecen las copias y los archivos que ignores en la revisión.</string>
+  <string name="ignored_duplicate">Copia exacta</string>
+  <string name="ignored_replaced">Reemplazado por otro archivo</string>
+  <string name="ignored_removed">Quitado de la biblioteca</string>
+  <string name="ignored_unreadable">No se puede abrir</string>
+  <string name="ignored_restore">Recuperar</string>
+  <string name="ignored_restore_file">Recuperar %1$s</string>
+
+  <!-- Ajustes -->
+  <string name="settings_title">Ajustes</string>
+  <string name="settings_library">Biblioteca</string>
+  <string name="settings_no_folders">Agrega una carpeta para encontrar tus libros</string>
+  <plurals name="settings_folder_count">
+    <item quantity="one">%d carpeta</item>
+    <item quantity="other">%d carpetas</item>
+  </plurals>
+  <string name="settings_no_ignored">Ninguno</string>
+  <plurals name="settings_ignored_count">
+    <item quantity="one">%d archivo</item>
+    <item quantity="other">%d archivos</item>
+  </plurals>
+  <string name="settings_search_now">Buscar libros nuevos ahora</string>
+  <string name="settings_searching">Buscando…</string>
+  <string name="settings_nothing_new">No hay libros nuevos</string>
+  <string name="settings_search_failed">No se pudo buscar. Inténtalo otra vez.</string>
+  <plurals name="settings_new_books">
+    <item quantity="one">%d libro nuevo</item>
+    <item quantity="other">%d libros nuevos</item>
+  </plurals>
+
+  <!-- Carpetas -->
+  <string name="folders_title">Carpetas</string>
+  <string name="folders_add">Agregar carpeta</string>
+  <string name="folders_help">Android no deja elegir la carpeta de descargas entera, pero sí una carpeta dentro de ella.</string>
+  <plurals name="folders_books">
+    <item quantity="one">%d libro</item>
+    <item quantity="other">%d libros</item>
+  </plurals>
+  <!-- %1$s es "124 libros"; %2$s, la fecha: "hoy, 9:40". -->
+  <string name="folders_status">%1$s · revisada: %2$s</string>
+  <string name="folders_scanning">Revisando…</string>
+  <string name="folders_no_access">Sin acceso: la carpeta ya no está o Android retiró el permiso</string>
+  <string name="folders_choose_again">Volver a elegir</string>
+  <string name="folders_options">Opciones de «%1$s»</string>
+  <string name="folders_remove">Quitar</string>
+  <string name="folders_remove_title">¿Quitar «%1$s»?</string>
+  <string name="folders_remove_message">Sus libros quedarán como «archivo no encontrado» y conservarán su progreso. Los archivos siguen en la carpeta.</string>
+  <string name="folders_already_included">Esa carpeta ya está incluida en «%1$s»</string>
+  <string name="folders_no_permission">Android no deja leer esa carpeta. Elige otra.</string>
+
+  <!-- Mini reproductor. %1$s es el número de tomo ("4.5"). -->
+  <string name="player_reading">Leyendo en voz alta</string>
+  <string name="player_paused">En pausa</string>
+  <string name="player_volume_reading">Tomo %1$s · leyendo en voz alta</string>
+  <string name="player_volume_paused">Tomo %1$s · en pausa</string>
+  <string name="player_loading">Preparando la voz…</string>
+  <string name="player_open">abrir el libro</string>
+  <string name="player_pause">Pausar</string>
+  <string name="player_resume">Seguir</string>
+  <string name="player_stop">Detener la voz</string>
 </resources>

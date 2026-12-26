@@ -3,6 +3,7 @@
 plugins {
     id("raccoontail.android.library")
     id("raccoontail.android.compose")
+    id("raccoontail.android.hilt")
 }
 
 android {
@@ -23,12 +24,15 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.fragment.ktx)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.compose.material3)
     implementation(libs.media3.session)
-    implementation(libs.readium.shared)
+    // VoiceControl usa sus posiciones: quien maneje la voz también las necesita.
+    api(libs.readium.shared)
     implementation(libs.readium.navigator)
+    implementation(libs.androidx.webkit)
     implementation(libs.jsoup)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 

@@ -9,11 +9,15 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
+import app.raccoontail.data.book.toLocator
 import app.raccoontail.data.voice.VoiceContract
 import app.raccoontail.data.voice.VoiceError
+import app.raccoontail.data.voice.VoiceServiceComponent
 import app.raccoontail.data.voice.nextVoiceSpeed
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutionException
+import javax.inject.Inject
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -22,7 +26,7 @@ import kotlinx.coroutines.flow.StateFlow
 import org.readium.r2.shared.publication.Locator
 
 /** Qué está haciendo la voz. */
-internal data class VoiceState(
+data class VoiceState(
     /** Libro que lee, o `null` si está detenida. */
     val bookUri: String? = null,
     /** Frase que lee. */
@@ -34,14 +38,14 @@ internal data class VoiceState(
 )
 
 /** La voz se apagó sin que nadie lo pidiera. */
-internal data class VoiceFailure(
+data class VoiceFailure(
     val error: VoiceError,
     /** Con [VoiceError.MISSING_VOICE]: código del idioma que falta ("en"). */
     val language: String? = null
 )
 
-/** Manejo de la voz desde el lector. */
-internal interface VoiceControl {
+/** Manejo de la voz desde la app: lo usan el lector y el mini reproductor. */
+interface VoiceControl {
     val state: StateFlow<VoiceState>
     val failures: Flow<VoiceFailure>
 
@@ -59,7 +63,10 @@ internal interface VoiceControl {
 }
 
 /** Se conecta con [service] mediante Media3, igual que lo hace la notificación. */
-internal class MediaVoiceControl(context: Context, service: ComponentName) : VoiceControl {
+internal class MediaVoiceControl @Inject constructor(
+    @ApplicationContext context: Context,
+    @VoiceServiceComponent service: ComponentName
+) : VoiceControl {
     override val state = MutableStateFlow(VoiceState())
     override val failures =
         MutableSharedFlow<VoiceFailure>(

@@ -1,0 +1,110 @@
+{
+  "data": {
+    "Page": {
+      "media": [
+        {
+          "id": 135276,
+          "siteUrl": "https://anilist.co/manga/135276",
+          "format": "NOVEL",
+          "title": {
+            "romaji": "Make Heroine ga Oosugiru!",
+            "english": "Too Many Losing Heroines!",
+            "native": "負けヒロインが多すぎる！"
+          },
+          "synonyms": [
+            "Makeine: Too Many Losing Heroines!",
+            "マケイン",
+            "敗北女角太多了！"
+          ],
+          "startDate": {
+            "year": 2021
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx135276-BGRuVuGlHIQY.jpg"
+          },
+          "staff": {
+            "edges": [
+              {
+                "role": "Illustration",
+                "node": {
+                  "name": {
+                    "full": "Muru Imigi"
+                  }
+                }
+              },
+              {
+                "role": "Story",
+                "node": {
+                  "name": {
+                    "full": "Takibi Amamori"
+                  }
+                }
+              },
+              {
+                "role": "Translator (English)",
+                "node": {
+                  "name": {
+                    "full": "Matthew Jackson"
+                  }
+                }
+              },
+              {
+                "role": "Translator (Chinese)",
+                "node": {
+                  "name": {
+                    "full": "Shijin Chen"
+                  }
+                }
+              },
+              {
+                "role": "Translator (German)",
+                "node": {
+                  "name": {
+                    "full": "Andre Podzierski"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": 210290,
+          "siteUrl": "https://anilist.co/manga/210290",
+          "format": "NOVEL",
+          "title": {
+            "romaji": "Make Heroine ga Oosugiru!: SSS",
+            "english": "Too Many Losing Heroines! Short Stories",
+            "native": "負けヒロインが多すぎる！　ＳＳＳ"
+          },
+          "synonyms": [],
+          "startDate": {
+            "year": 2024
+          },
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx210290-PTYunHCEXK0N.jpg"
+          },
+          "staff": {
+            "edges": [
+              {
+                "role": "Illustration",
+                "node": {
+                  "name": {
+                    "full": "Muru Imigi"
+                  }
+                }
+              },
+              {
+                "role": "Story",
+                "node": {
+                  "name": {
+                    "full": "Takibi Amamori"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

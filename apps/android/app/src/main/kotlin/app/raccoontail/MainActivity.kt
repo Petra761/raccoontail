@@ -7,18 +7,24 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
-import app.raccoontail.data.voice.VoiceContract
+import app.raccoontail.folders.FolderScans
 import app.raccoontail.reader.discardRestoredPages
 import app.raccoontail.ui.theme.RaccoonTailTheme
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 /**
  * Única actividad de la app: todas las pantallas son de Compose. Es una
  * FragmentActivity porque las páginas del lector de Readium son un fragment.
  */
+@AndroidEntryPoint
 class MainActivity : FragmentActivity() {
-    /** Se tocó la notificación de la voz: falta abrir el libro que lee. */
-    private var openVoiceBook by mutableStateOf(false)
+    @Inject lateinit var folderScans: FolderScans
+
+    /** El libro que se pidió desde fuera y falta abrir. */
+    private var openRequest by mutableStateOf<OpenRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         discardRestoredPages { super.onCreate(savedInstanceState) }
@@ -33,11 +39,17 @@ class MainActivity : FragmentActivity() {
         setContent {
             RaccoonTailTheme {
                 RaccoonTailApp(
-                    openVoiceBook = openVoiceBook,
-                    onVoiceBookOpened = { openVoiceBook = false }
+                    openRequest = openRequest,
+                    onRequestOpened = { openRequest = null }
                 )
             }
         }
+    }
+
+    /** También al volver a la app: es cuando se acaba de copiar un libro. */
+    override fun onStart() {
+        super.onStart()
+        folderScans.onAppOpened()
     }
 
     /** Llega aquí si la app ya estaba abierta. */
@@ -47,11 +59,12 @@ class MainActivity : FragmentActivity() {
         readRequest(intent)
     }
 
-    /**
-     * La petición no dice qué libro abrir, porque cualquier app puede enviarla: solo se
-     * abre el que la voz tiene guardado.
-     */
     private fun readRequest(intent: Intent) {
-        if (intent.action == VoiceContract.ACTION_OPEN_READER) openVoiceBook = true
+        // Al volver desde las apps recientes, Android repite la petición ya atendida.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+
+        val request = openRequest(intent.action, intent.dataString) ?: return
+        if (request is OpenRequest.Book) contentResolver.keepReadPermission(request.uri.toUri())
+        openRequest = request
     }
 }

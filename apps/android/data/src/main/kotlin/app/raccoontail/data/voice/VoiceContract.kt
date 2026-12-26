@@ -1,5 +1,7 @@
 package app.raccoontail.data.voice
 
+import javax.inject.Qualifier
+
 /**
  * Nombres de los mensajes entre el lector y el servicio de voz. Están aquí porque
  * ninguno de los dos módulos conoce al otro: se hablan con el control de Media3, que
@@ -28,6 +30,13 @@ object VoiceContract {
     /** Acción con la que la notificación pide abrir el libro que se lee. */
     const val ACTION_OPEN_READER = "app.raccoontail.action.OPEN_VOICE_BOOK"
 }
+
+/**
+ * Marca cuál es el servicio que lee en voz alta. Lo indica el módulo app, el único que
+ * conoce a la vez al lector y a la voz.
+ */
+@Qualifier
+annotation class VoiceServiceComponent
 
 /** Por qué se detuvo la voz sin que nadie lo pidiera. */
 enum class VoiceError {

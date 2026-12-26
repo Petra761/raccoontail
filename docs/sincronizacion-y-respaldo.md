@@ -182,7 +182,7 @@ Un libro puede estar en el celular y en la PC con rutas distintas. Se reconoce a
 | Archivo distinto del mismo tomo (otra versión, idioma o formato)   | Se une al tomo mediante la revisión. Tiene su propio progreso, porque el progreso es por archivo, y el tomo muestra el del último archivo leído |
 | Mismo tomo leído en dos aparatos sin conexión, que luego se juntan | Gana el progreso más reciente de cada archivo, con la misma regla que la importación                                                            |
 
-Consecuencia para la web: la huella tiene que calcularse **exactamente igual** en el celular y en la PC. El método queda fijo y documentado al construir (ver pendientes).
+Consecuencia para la web: la huella tiene que calcularse **exactamente igual** en el celular y en la PC. El método es fijo y está en [Arquitectura](./arquitectura.md#huella).
 
 ## Sincronización con la web
 
@@ -233,7 +233,6 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 - Falta comprobar que el usuario tiene activado el respaldo de Google en su celular. Sin eso, el enfoque B no hace nada.
 - Las condiciones exactas del respaldo automático (quieto, con wifi, cargando, cada cuánto) varían según la fuente y el fabricante del celular. Hay que observarlo en el celular real.
 - Falta medir cuánto ocupa el respaldo con una colección grande, para confirmar que cabe en los 25 MB.
-- Falta fijar y documentar el método de la huella, que debe dar el mismo resultado en el celular y en la web.
 - Falta confirmar, para el enfoque C, que una web del mismo proyecto de Google Cloud puede leer la carpeta privada que creó la app de Android. No se verificó.
 - En un foro de Google hay una pregunta sin respuesta oficial sobre si usar la carpeta privada de Drive para respaldo y sincronización requiere un permiso especial según las condiciones de uso. Hay que revisarlo antes de construir el enfoque C.
 - La regla "gana el más reciente" depende de que la hora de los dos aparatos sea correcta. Falta decidir qué hacer si un reloj está muy desviado.

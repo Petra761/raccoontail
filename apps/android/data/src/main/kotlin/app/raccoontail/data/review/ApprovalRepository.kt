@@ -118,7 +118,17 @@ class ApprovalRepository @Inject constructor(
             if (item.status == ReviewStatus.PENDING_LOOKUP) catalog.deleteMatches(item.id)
             review.update(item.copy(updatedAt = clock.now()))
         }
-        approval.volumeBefore?.let { series.update(it) }
+        approval.volumeBefore?.let { before ->
+            // Agregar un archivo no cambia la portada: si es otra, se eligió después.
+            val now = series.volume(before.id) ?: before
+            series.update(
+                before.copy(
+                    coverPath = now.coverPath,
+                    coverSource = now.coverSource,
+                    spineColor = now.spineColor
+                )
+            )
+        }
         series.deleteTitles(approval.newTitleIds)
         series.deleteEmptyVolumes(approval.newVolumeIds)
         series.deleteEmptySeries(approval.newSeriesIds)

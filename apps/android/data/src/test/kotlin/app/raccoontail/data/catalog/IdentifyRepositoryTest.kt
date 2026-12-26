@@ -295,6 +295,54 @@ class IdentifyRepositoryTest {
     }
 
     @Test
+    fun `al unir dos tomos gana la imagen que eligio el usuario`() = runBlocking {
+        val two = twoSeriesOfTheSameWork()
+        val series = database.seriesDao()
+        val original = checkNotNull(series.volume(two.original, 2.0)).id
+        val repeated = checkNotNull(series.volume(two.repeated, 2.0)).id
+        series.updateCover(original, "/archivo.jpg", CoverSource.FILE)
+        series.updateCover(repeated, "/mia.jpg", CoverSource.USER)
+
+        val done = identify.identifySeries(two.repeated, two.entryId, "Makeine")
+
+        assertEquals("/mia.jpg", series.volume(original)?.coverPath)
+        assertEquals(CoverSource.USER, series.volume(original)?.coverSource)
+
+        identify.undo(checkNotNull(done))
+        assertEquals("/archivo.jpg", series.volume(original)?.coverPath)
+        assertEquals("/mia.jpg", series.volume(repeated)?.coverPath)
+    }
+
+    @Test
+    fun `deshacer conserva la portada elegida mientras tanto`() = runBlocking {
+        val mixed = seriesWithWrongVolume()
+        val series = database.seriesDao()
+        val done = identify.identifyVolume(mixed.wrongVolume, mixed.entryId, "Makeine", 2.0)
+
+        series.updateCover(mixed.wrongVolume, "/mia.jpg", CoverSource.USER)
+        identify.undo(checkNotNull(done))
+
+        val volume = checkNotNull(series.volume(mixed.wrongVolume))
+        assertEquals(mixed.wrong, volume.seriesId)
+        assertEquals("/mia.jpg", volume.coverPath)
+        assertEquals(CoverSource.USER, volume.coverSource)
+        assertNull(volume.spineColor)
+    }
+
+    @Test
+    fun `deshacer no deja la portada de la obra equivocada`() = runBlocking {
+        val mixed = seriesWithWrongVolume()
+        val series = database.seriesDao()
+        series.updateCover(mixed.wrongVolume, "/archivo.jpg", CoverSource.FILE)
+        val done = identify.identifyVolume(mixed.wrongVolume, mixed.entryId, "Makeine", 2.0)
+
+        series.updateCover(mixed.wrongVolume, "/obra.jpg", CoverSource.CATALOG)
+        identify.undo(checkNotNull(done))
+
+        assertEquals("/archivo.jpg", series.volume(mixed.wrongVolume)?.coverPath)
+    }
+
+    @Test
     fun `deshacer no toca los libros que entraron despues`() = runBlocking {
         test.import("a.epub", volume("Makeine", 1.0))
         approveAll()

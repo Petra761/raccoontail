@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cambiar portada</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      @page {
+        size: 1060px 1250px;
+        margin: 0;
+      }
+      .opts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .opt {
+        width: 62px;
+        font-size: 10px;
+        text-align: center;
+        line-height: 1.3;
+      }
+      .opt .cv,
+      .opt .pick {
+        width: 62px;
+        height: 90px;
+        margin-bottom: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-2);
+        font-size: 20px;
+      }
+      .opt .pick {
+        border: 1px dashed var(--border-stronger);
+        border-radius: 3px;
+      }
+      .opt.on .cv {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .opt.on {
+        font-weight: 600;
+      }
+      .grid + .grid {
+        margin-top: 26px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <h1>Cambiar portada (V08 y V33)</h1>
+      <div class="grid" style="--cols: 4">
+        <div>
+          <p class="cap">V08 Menú del tomo</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i></div>
+            <div class="dim"></div>
+            <div class="sheetup">
+              <div class="grab"></div>
+              <div style="font-weight: 600; font-size: 12px">Tomo 2</div>
+              <div class="mu">Make Heroine ga Oosugiru!</div>
+              <div class="row">
+                <span class="st s-pe" style="font-size: 10px; padding: 3px 6px">Pendiente</span>
+                <span class="st s-on" style="font-size: 10px; padding: 3px 6px; border: 1px solid var(--accent)">Leyendo</span>
+                <span class="st s-ok" style="font-size: 10px; padding: 3px 6px">Terminado</span>
+              </div>
+              <div class="row"><i class="ti ti-list mu"></i> Ver la serie</div>
+              <div class="row"><i class="ti ti-checks mu"></i> Marcar terminados hasta aquí</div>
+              <div class="row"><i class="ti ti-search mu"></i> Identificar libro</div>
+              <div class="row" style="font-weight: 600"><i class="ti ti-photo"></i><i class="n">1</i> Cambiar portada</div>
+              <div class="row"><i class="ti ti-info-circle mu"></i> Ver archivo</div>
+            </div>
+          </div>
+          <p class="sub">Una fila nueva en el menú que ya existe. Se llega igual desde el estante y desde la ficha.</p>
+        </div>
+
+        <div>
+          <p class="cap">V33 Cambiar portada</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i></div>
+            <div class="dim"></div>
+            <div class="sheetup">
+              <div class="grab"></div>
+              <div style="font-weight: 600; font-size: 12px">Portada del tomo 2</div>
+              <div class="mu" style="margin-bottom: 4px">Make Heroine ga Oosugiru!</div>
+              <div class="opts">
+                <div class="opt on"><div class="cv"><i class="ti ti-book"></i></div><i class="n">2</i> Del archivo</div>
+                <div class="opt"><div class="cv"><i class="ti ti-world"></i></div><i class="n">3</i> Del catálogo</div>
+                <div class="opt"><div class="pick"><i class="ti ti-photo-plus"></i></div><i class="n">4</i> Elegir imagen</div>
+              </div>
+              <div class="mu" style="margin-top: 4px">La del catálogo es de toda la serie, no de este tomo.</div>
+            </div>
+          </div>
+          <p class="sub">Se ven las portadas, no sus nombres en una lista. La marcada es la de ahora.</p>
+        </div>
+
+        <div>
+          <p class="cap">Al tocar una</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i><span style="flex: 1"></span><i class="ti ti-heart"></i><i class="ti ti-dots-vertical"></i></div>
+            <div class="body">
+              <div class="shelf" style="background: var(--accent-bg); padding-top: 8px">
+                <div class="sp tall">1</div>
+                <div class="cv" style="width: 48px; height: 70px; display: flex; align-items: center; justify-content: center"><i class="ti ti-world mu"></i><span class="band" style="bottom: 6px">60 %</span></div>
+                <div class="sp tall">3</div>
+                <div class="sp tall">4</div>
+              </div>
+              <div style="font-size: 12px; font-weight: 600">Make Heroine ga Oosugiru!</div>
+              <div class="mu">Tomos</div>
+              <div class="tl"><div class="cv sm"></div><div style="flex: 1">Tomo 1</div><i class="ti ti-dots-vertical mu"></i></div>
+              <div class="tl"><div class="cv sm" style="display: flex; align-items: center; justify-content: center"><i class="ti ti-world mu"></i></div><div style="flex: 1">Tomo 2</div><i class="ti ti-dots-vertical mu"></i></div>
+              <div class="tl"><div class="cv sm"></div><div style="flex: 1">Tomo 3</div><i class="ti ti-dots-vertical mu"></i></div>
+            </div>
+            <div class="snack"><span><i class="n">5</i> Portada cambiada</span><b>Deshacer</b></div>
+          </div>
+          <p class="sub">Cambia al momento y la hoja se cierra: el resultado se ve en su sitio, con el color nuevo del lomo.</p>
+        </div>
+
+        <div>
+          <p class="cap">V33 Con una imagen propia</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i></div>
+            <div class="dim"></div>
+            <div class="sheetup">
+              <div class="grab"></div>
+              <div style="font-weight: 600; font-size: 12px">Portada del tomo 2</div>
+              <div class="mu" style="margin-bottom: 4px">Make Heroine ga Oosugiru!</div>
+              <div class="opts">
+                <div class="opt"><div class="cv"><i class="ti ti-book"></i></div>Del archivo</div>
+                <div class="opt"><div class="cv"><i class="ti ti-world"></i></div>Del catálogo</div>
+                <div class="opt on"><div class="cv"><i class="ti ti-photo"></i></div><i class="n">6</i> Tu imagen</div>
+                <div class="opt"><div class="pick"><i class="ti ti-photo-plus"></i></div>Elegir otra</div>
+              </div>
+              <div class="mu" style="margin-top: 4px">La del catálogo es de toda la serie, no de este tomo.</div>
+            </div>
+          </div>
+          <p class="sub">Volver a la original es otro toque: no hace falta un botón "Restaurar".</p>
+        </div>
+      </div>
+
+      <div class="grid" style="--cols: 4">
+        <div>
+          <p class="cap">V33 Sin conexión</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i></div>
+            <div class="dim"></div>
+            <div class="sheetup">
+              <div class="grab"></div>
+              <div style="font-weight: 600; font-size: 12px">Portada del tomo 2</div>
+              <div class="mu" style="margin-bottom: 4px">Make Heroine ga Oosugiru!</div>
+              <div class="opts">
+                <div class="opt on"><div class="cv"><i class="ti ti-book"></i></div>Del archivo</div>
+                <div class="opt"><div class="pick"><i class="ti ti-photo-plus"></i></div>Elegir imagen</div>
+              </div>
+              <div class="mu" style="margin-top: 4px"><i class="n">7</i> No se pudo traer la del catálogo. Prueba con conexión.</div>
+            </div>
+          </div>
+          <p class="sub">Solo pasa si esa portada nunca se había descargado.</p>
+        </div>
+
+        <div>
+          <p class="cap">Imagen que no se puede abrir</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i><span style="flex: 1"></span><i class="ti ti-heart"></i><i class="ti ti-dots-vertical"></i></div>
+            <div class="body"><div class="shelf" style="background: var(--accent-bg); padding-top: 8px"><div class="sp tall">1</div><div class="cv" style="width: 48px; height: 70px"></div><div class="sp tall">3</div></div></div>
+            <div class="snack"><span><i class="n">8</i> No se pudo abrir esa imagen. Prueba con otra.</span></div>
+          </div>
+          <p class="sub">La portada anterior se queda como estaba.</p>
+        </div>
+
+        <div>
+          <p class="cap">Alternativa: pantalla con "Guardar"</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i><span>Cambiar portada</span></div>
+            <div class="body">
+              <div style="display: flex; justify-content: center; padding: 6px"><div class="cv" style="width: 130px; height: 195px; display: flex; align-items: center; justify-content: center; font-size: 30px"><i class="ti ti-world mu"></i></div></div>
+              <div class="opts" style="justify-content: center">
+                <div class="opt"><div class="cv"><i class="ti ti-book"></i></div>Del archivo</div>
+                <div class="opt on"><div class="cv"><i class="ti ti-world"></i></div>Del catálogo</div>
+                <div class="opt"><div class="pick"><i class="ti ti-photo-plus"></i></div>Elegir</div>
+              </div>
+              <div class="b bp big" style="margin-top: 10px">Guardar</div>
+            </div>
+          </div>
+          <p class="sub">Se ve más grande, pero suma un toque y una pantalla, y "Deshacer" ya cubre el error.</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>

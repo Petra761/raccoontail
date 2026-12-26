@@ -100,9 +100,22 @@
   </plurals>
   <string name="volume_options">Opciones del tomo</string>
 
-  <!-- Pantallas todavía vacías -->
-  <string name="search_title">Buscar</string>
-  <string name="search_empty">Aquí podrás buscar en tu biblioteca.</string>
+  <!-- Búsqueda en la biblioteca -->
+  <string name="search_hint">Título o archivo</string>
+  <string name="search_clear">Borrar lo escrito</string>
+  <string name="search_recent">Búsquedas recientes</string>
+  <string name="search_forget">Borrar «%1$s» de las búsquedas</string>
+  <string name="search_series">Series</string>
+  <string name="search_books">Libros</string>
+  <!-- %1$s es otro título de la serie. -->
+  <string name="search_match_title">Coincide con: %1$s</string>
+  <string name="search_match_file">Archivo: %1$s</string>
+  <plurals name="search_pending">
+    <item quantity="one">%d libro en revisión coincide</item>
+    <item quantity="other">%d libros en revisión coinciden</item>
+  </plurals>
+  <string name="search_nothing_title">No hay nada con «%1$s» en tu biblioteca</string>
+  <string name="search_nothing">Prueba con otro título: la búsqueda usa todos los nombres conocidos de cada serie.</string>
 
   <!-- Revisión -->
   <string name="review_title">Revisión</string>

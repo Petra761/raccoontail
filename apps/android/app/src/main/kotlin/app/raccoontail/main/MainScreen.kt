@@ -2,20 +2,16 @@ package app.raccoontail.main
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -32,9 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -60,10 +54,8 @@ import app.raccoontail.ui.components.AnimatedLogo
 import app.raccoontail.ui.components.CenteredMessage
 import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.LogoTitle
+import app.raccoontail.ui.components.NoticeCard
 import app.raccoontail.ui.theme.RaccoonTailTheme
-
-/** Alto mínimo de lo que se toca, como pide Material 3. */
-private val MinTouchHeight = 48.dp
 
 /** Las hojas que se abren sobre el estante. */
 private enum class OpenSheet {
@@ -284,7 +276,7 @@ private fun ReviewNoticeCard(notice: ReviewNotice, onClick: () -> Unit) {
             is ReviewNotice.NewBooks -> R.plurals.main_review_notice
             is ReviewNotice.Suggestions -> R.plurals.main_suggestion_notice
         }
-    Notice(
+    NoticeCard(
         // El primer count elige singular o plural; el segundo es el número que se
         // escribe en el texto.
         text = pluralStringResource(text, notice.count, notice.count),
@@ -297,36 +289,12 @@ private fun ReviewNoticeCard(notice: ReviewNotice, onClick: () -> Unit) {
 /** Aviso de que una carpeta ya no se puede leer. Tocarlo abre las carpetas. */
 @Composable
 private fun NoAccessNotice(folderName: String, onClick: () -> Unit) {
-    Notice(
+    NoticeCard(
         text = stringResource(R.string.main_no_access_notice, folderName),
         containerColor = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer,
         onClick = onClick
     )
-}
-
-@Composable
-private fun Notice(text: String, containerColor: Color, contentColor: Color, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenMargin, vertical = 8.dp),
-        colors =
-            CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor)
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .heightIn(min = MinTouchHeight)
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(text = text, modifier = Modifier.weight(1f))
-            Icon(
-                painter = painterResource(R.drawable.ic_chevron_right),
-                contentDescription = null
-            )
-        }
-    }
 }
 
 /** Un ejemplo de cada estado de la pantalla. */

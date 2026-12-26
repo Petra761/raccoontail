@@ -103,11 +103,12 @@ private fun String.toVolumeNumber(): Double = replace(',', '.').toDouble()
  */
 fun titleKey(title: String): String {
     val lowercase = title.lowercase()
-    val key =
-        Normalizer
-            .normalize(lowercase, Normalizer.Form.NFD)
-            .replace(ACCENTS, "")
-            .let { Normalizer.normalize(it, Normalizer.Form.NFC) }
-            .filter { it.isLetterOrDigit() }
+    val key = withoutAccents(lowercase).filter { it.isLetterOrDigit() }
     return key.ifEmpty { lowercase }
 }
+
+/** "rebelión" → "rebelion". */
+internal fun withoutAccents(text: String): String = Normalizer
+    .normalize(text, Normalizer.Form.NFD)
+    .replace(ACCENTS, "")
+    .let { Normalizer.normalize(it, Normalizer.Form.NFC) }

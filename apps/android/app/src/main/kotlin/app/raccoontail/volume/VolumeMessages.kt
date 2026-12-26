@@ -14,7 +14,7 @@ import app.raccoontail.shelf.statusName
 import app.raccoontail.ui.currentLocale
 import app.raccoontail.ui.volumeName
 
-/** Muestra en [snackbar] los cambios de estado, con "Deshacer". Va fuera de las pantallas. */
+/** Muestra en [snackbar] lo que cambió en un tomo, con "Deshacer". Va fuera de las pantallas. */
 @Composable
 fun VolumeMessages(viewModel: VolumeActionsViewModel, snackbar: SnackbarHostState) {
     val message by viewModel.message.collectAsStateWithLifecycle()
@@ -22,19 +22,24 @@ fun VolumeMessages(viewModel: VolumeActionsViewModel, snackbar: SnackbarHostStat
 
     val text =
         when (current) {
-            is StatusMessage.OneVolume ->
+            is VolumeMessage.OneVolume ->
                 stringResource(
                     R.string.status_changed,
                     volumeName(current.volume.number, withoutNumber = current.series.title),
                     statusName(current.status).lowercase(currentLocale())
                 )
 
-            is StatusMessage.SeveralFinished -> {
+            is VolumeMessage.SeveralFinished -> {
                 val count = current.change.count
                 pluralStringResource(R.plurals.status_finished_volumes, count, count)
             }
+
+            is VolumeMessage.CoverChanged -> stringResource(R.string.cover_changed)
+
+            VolumeMessage.ImageNotOpened -> stringResource(R.string.cover_image_not_opened)
         }
-    val undo = stringResource(R.string.review_undo)
+    val undo =
+        stringResource(R.string.review_undo).takeIf { current != VolumeMessage.ImageNotOpened }
 
     LaunchedEffect(current) {
         val result =

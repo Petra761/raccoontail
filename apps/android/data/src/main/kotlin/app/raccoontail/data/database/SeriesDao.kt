@@ -164,6 +164,15 @@ interface SeriesDao {
     )
     suspend fun fillCovers(entryId: Long, path: String)
 
+    /** Cambia la portada de un tomo. El color del lomo queda por calcular. */
+    @Query(
+        """
+        UPDATE volume SET cover_path = :path, cover_source = :source, spine_color = NULL
+        WHERE id = :volumeId
+        """
+    )
+    suspend fun updateCover(volumeId: Long, path: String?, source: CoverSource?)
+
     /** Avisa otra vez cada vez que entra un tomo o cambia una portada. */
     @Query("SELECT id, cover_path FROM volume WHERE spine_color IS NULL")
     fun observeWithoutSpineColor(): Flow<List<VolumeWithoutSpine>>

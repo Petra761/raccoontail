@@ -175,7 +175,7 @@ Propuesta:
 
 1. Se usa la portada que trae el archivo: en un EPUB la que tiene dentro, en un CBZ la primera imagen y en un PDF la primera página.
 2. Si no trae ninguna o se ve mal, se usa la del catálogo al identificar el libro.
-3. El usuario puede cambiarla a mano desde "Identificar libro".
+3. El usuario puede cambiarla a mano desde "Identificar libro". Ampliado el 24-12-2026: también con "Cambiar portada", en el menú del tomo, donde además puede elegir una imagen del celular. La elegida se conserva ([Diseño de la búsqueda y las portadas](./superpowers/specs/2026-12-24-busqueda-y-portadas-design.md)).
 
 ### Lomos
 

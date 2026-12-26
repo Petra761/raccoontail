@@ -185,7 +185,14 @@ fun RaccoonTailApp(
                             onReviewClick = { backStack.open(ReviewRoute) }
                         )
                     }
-                    entry<SearchRoute> { SearchScreen(onBack = { backStack.goBack() }) }
+                    entry<SearchRoute> {
+                        SearchScreen(
+                            actions = remember(volumeActions) { shelfActions(fromShelf = true) },
+                            onReviewClick = { backStack.open(ReviewRoute) },
+                            onBack = { backStack.goBack() },
+                            snackbar = snackbar
+                        )
+                    }
                     entry<SeriesRoute> { route ->
                         SeriesScreen(
                             seriesId = route.seriesId,

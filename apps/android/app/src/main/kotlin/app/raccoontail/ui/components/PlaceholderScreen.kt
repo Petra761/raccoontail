@@ -52,8 +52,8 @@ fun PlaceholderScreen(
 private fun PlaceholderScreenPreview() {
     RaccoonTailTheme {
         PlaceholderScreen(
-            title = stringResource(R.string.search_title),
-            message = stringResource(R.string.search_empty),
+            title = stringResource(R.string.settings_title),
+            message = stringResource(R.string.main_shelf_empty),
             onBack = {}
         )
     }

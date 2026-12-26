@@ -86,6 +86,15 @@ El diseño está en [Diseño del estante](../../docs/superpowers/specs/2026-12-2
 - El menú de un tomo y sus diálogos son uno para toda la app: están en `volume/`.
 - El mini reproductor (`player/`) maneja la voz con el mismo `VoiceControl` que el lector. Va en `RaccoonTailApp`, debajo de todas las pantallas menos el lector.
 
+## Búsqueda y portadas
+
+El diseño está en [Diseño de la búsqueda y las portadas](../../docs/superpowers/specs/2026-12-24-busqueda-y-portadas-design.md).
+
+- `LibrarySearch`, del módulo `core-domain`, decide qué coincide. Busca sobre el estante ya cargado en memoria, sin consultas a la base de datos.
+- `CoverRepository`, del módulo `data`, reúne las portadas posibles de un tomo, pone la elegida y la deshace. `CoverFiles` guarda las imágenes.
+- **Al cambiar la portada de un tomo:** usar `SeriesDao.updateCover`, que también borra el color del lomo para que se calcule otra vez.
+- El selector de fotos se registra en `VolumeDialogs`, para que la imagen llegue aunque Android cierre la app mientras se elige.
+
 ## Logo animado
 
 `AnimatedLogo` (en `ui/components/`) es el indicador para las esperas de pantalla completa. Lo usa la pantalla principal durante la primera revisión de carpetas.
@@ -130,5 +139,4 @@ La colección se guarda con Room en `collection.db`, dentro de la zona privada d
 ## Pendientes
 
 - `applicationId` es `app.raccoontail`. Cambiarlo más adelante obliga a reinstalar la app y se pierden sus datos, así que conviene confirmarlo antes de guardar datos reales.
-- La búsqueda todavía no está hecha: su pantalla está vacía.
 - La versión de producción se compila sin R8, que quita el código sin usar y lo optimiza. Hay que decidirlo antes de publicar.

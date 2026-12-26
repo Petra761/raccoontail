@@ -206,7 +206,8 @@ class IdentifyRepository @Inject constructor(
 
     /**
      * Deja las series como estaban. Lo que entró después en ellas se queda, igual que lo que se
-     * leyó o se marcó: el aviso con "Deshacer" puede seguir ahí tras un rato leyendo.
+     * leyó o se marcó y la portada que se eligió: el aviso con "Deshacer" puede seguir ahí tras
+     * un rato leyendo.
      */
     suspend fun undo(identification: Identification) = database.withTransaction {
         val volumesNow = identification.volumesAfter.mapNotNull { series.volume(it.id) }
@@ -222,7 +223,7 @@ class IdentifyRepository @Inject constructor(
             for ((fileId, volumeId) in copy.volumeByFile) files.updateVolume(fileId, volumeId)
         }
         identification.itemsBefore.forEach { review.update(it) }
-        keepReading(identification, volumesNow)
+        keepChanges(identification, volumesNow)
         if (favoriteNow != null && favoriteNow != identification.favoriteAfter) {
             series.updateFavorite(identification.seriesId, favoriteNow)
         }
@@ -231,7 +232,7 @@ class IdentifyRepository @Inject constructor(
     }
 
     /** Devuelve a los tomos ya restaurados lo que cambió en [volumesNow] desde la identificación. */
-    private suspend fun keepReading(
+    private suspend fun keepChanges(
         identification: Identification,
         volumesNow: List<VolumeEntity>
     ) {
@@ -249,6 +250,10 @@ class IdentifyRepository @Inject constructor(
             }
             if (lastRead != null && lastRead != after.lastReadFileId) {
                 series.updateLastReadFile(volumeId, lastRead)
+            }
+            // La del catálogo no se conserva: es de la obra que se está deshaciendo.
+            if (now.coverPath != after.coverPath && now.coverSource != CoverSource.CATALOG) {
+                series.updateCover(now.id, now.coverPath, now.coverSource)
             }
         }
     }
@@ -307,13 +312,15 @@ class IdentifyRepository @Inject constructor(
                 .keys
                 .forEach { files.updateVolume(it, same.id) }
             val status = same.readingStatus.advancedTo(volume.readingStatus)
+            // La imagen que eligió el usuario manda sobre la que puso la app.
+            val isChosen =
+                volume.coverSource == CoverSource.USER && same.coverSource != CoverSource.USER
+            val cover = if (same.coverPath == null || isChosen) volume else same
             series.update(
                 same.copy(
-                    coverPath = same.coverPath ?: volume.coverPath,
-                    coverSource =
-                        if (same.coverPath == null) volume.coverSource else same.coverSource,
-                    spineColor =
-                        if (same.coverPath == null) volume.spineColor else same.spineColor,
+                    coverPath = cover.coverPath,
+                    coverSource = cover.coverSource,
+                    spineColor = cover.spineColor,
                     readingStatus = status,
                     statusSetManually =
                         if (status == same.readingStatus) {

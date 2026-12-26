@@ -100,9 +100,22 @@
   </plurals>
   <string name="volume_options">Opciones del tomo</string>
 
-  <!-- Pantallas todavía vacías -->
-  <string name="search_title">Buscar</string>
-  <string name="search_empty">Aquí podrás buscar en tu biblioteca.</string>
+  <!-- Búsqueda en la biblioteca -->
+  <string name="search_hint">Título o archivo</string>
+  <string name="search_clear">Borrar lo escrito</string>
+  <string name="search_recent">Búsquedas recientes</string>
+  <string name="search_forget">Borrar «%1$s» de las búsquedas</string>
+  <string name="search_series">Series</string>
+  <string name="search_books">Libros</string>
+  <!-- %1$s es otro título de la serie. -->
+  <string name="search_match_title">Coincide con: %1$s</string>
+  <string name="search_match_file">Archivo: %1$s</string>
+  <plurals name="search_pending">
+    <item quantity="one">%d libro en revisión coincide</item>
+    <item quantity="other">%d libros en revisión coinciden</item>
+  </plurals>
+  <string name="search_nothing_title">No hay nada con «%1$s» en tu biblioteca</string>
+  <string name="search_nothing">Prueba con otro título: la búsqueda usa todos los nombres conocidos de cada serie.</string>
 
   <!-- Revisión -->
   <string name="review_title">Revisión</string>
@@ -275,6 +288,22 @@
     <item quantity="one">%d tomo marcado como terminado</item>
     <item quantity="other">%d tomos marcados como terminados</item>
   </plurals>
+
+  <!-- Portada de un tomo -->
+  <string name="cover_change">Cambiar portada</string>
+  <string name="cover_title">Portada del tomo %1$s</string>
+  <string name="cover_title_book">Portada</string>
+  <!-- %1$s es el idioma: "español". -->
+  <string name="cover_file_in">Archivo en %1$s</string>
+  <string name="cover_user">Tu imagen</string>
+  <string name="cover_current">La actual</string>
+  <string name="cover_pick">Elegir imagen</string>
+  <string name="cover_pick_other">Elegir otra</string>
+  <string name="cover_downloading">Trayendo la del catálogo…</string>
+  <string name="cover_catalog_note">La del catálogo es de toda la serie, no de este tomo.</string>
+  <string name="cover_catalog_failed">No se pudo traer la del catálogo. Prueba con conexión.</string>
+  <string name="cover_changed">Portada cambiada</string>
+  <string name="cover_image_not_opened">No se pudo abrir esa imagen. Prueba con otra.</string>
 
   <!-- Archivos ignorados -->
   <string name="ignored_title">Archivos ignorados</string>

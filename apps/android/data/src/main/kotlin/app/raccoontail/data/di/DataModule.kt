@@ -7,6 +7,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.reading.LegacyReadingStorage
+import app.raccoontail.data.series.RecentSearchesStorage
 import app.raccoontail.data.series.ShelfSettingsStorage
 import app.raccoontail.data.voice.VoiceSettingsStorage
 import dagger.Module
@@ -44,6 +45,11 @@ internal object DataModule {
         context.shelfDataStore
 
     @Provides
+    @RecentSearchesStorage
+    fun recentSearchesStorage(@ApplicationContext context: Context): DataStore<Preferences> =
+        context.searchesDataStore
+
+    @Provides
     fun clock(): Clock = Clock.System
 
     /** Cronómetro: no se altera si cambia la hora del celular. */
@@ -55,3 +61,4 @@ internal object DataModule {
 private val Context.legacyReadingDataStore by preferencesDataStore(name = "reading")
 private val Context.voiceDataStore by preferencesDataStore(name = "voice")
 private val Context.shelfDataStore by preferencesDataStore(name = "shelf")
+private val Context.searchesDataStore by preferencesDataStore(name = "searches")

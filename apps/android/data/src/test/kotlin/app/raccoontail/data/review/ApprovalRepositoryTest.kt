@@ -6,6 +6,7 @@ import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.toLocator
 import app.raccoontail.data.book.writeTestEpub
 import app.raccoontail.data.database.BookmarkEntity
+import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.ReadingProgressEntity
 import app.raccoontail.data.database.fileRow
@@ -156,6 +157,22 @@ class ApprovalRepositoryTest {
         assertEquals(ReadingStatus.PENDING, volume.readingStatus)
         assertNull(volume.lastReadFileId)
         assertEquals(spanish, shelf().single().volumes.single().files.single().fileId)
+    }
+
+    @Test
+    fun `deshacer un archivo agregado conserva la portada elegida mientras tanto`() = runBlocking {
+        test.import("a.epub", volume("Overlord", 1.0))
+        approveReady()
+        val volumeId = shelf().single().volumes.single().id
+        val english = test.import("b.epub", volume("Overlord", 1.0, language = "en"))
+        val approval = approvals.addToVolume(english, volumeId)
+
+        database.seriesDao().updateCover(volumeId, "/mia.jpg", CoverSource.USER)
+        approvals.undo(approval)
+
+        val volume = checkNotNull(database.seriesDao().volume(volumeId))
+        assertEquals("/mia.jpg", volume.coverPath)
+        assertEquals(CoverSource.USER, volume.coverSource)
     }
 
     @Test

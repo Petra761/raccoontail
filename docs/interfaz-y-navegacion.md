@@ -177,6 +177,8 @@ flowchart TD
     F -->|Tres puntos de un tomo| MT[Menú del tomo]
     F -->|Tres puntos de la serie| ID[Identificar libro]
     MT --> ID
+    MT -->|Cambiar portada| CP[Cambiar portada]
+    CP -->|Elegir imagen| SI[Selector de fotos de Android]
     MT -->|Ver la serie| F
     MT -->|Elegir archivo| SA[Selector de archivo]
     MT -->|Volver a enlazar| SF[Selector de archivos de Android]
@@ -246,6 +248,7 @@ flowchart TD
 | V30    | Quitar de la biblioteca   | Diálogo                        | Tres puntos de la ficha de serie                       |
 | V31    | Quitar carpeta            | Diálogo                        | Tres puntos de una carpeta                             |
 | V32    | Hoja de vista y orden     | Hoja inferior                  | Botón de vista del estante                             |
+| V33    | Cambiar portada           | Hoja inferior                  | Menú del tomo                                          |
 
 Partes de Android que no necesitan diseño propio: la pantalla de arranque (usa el icono; podrá usar el logo animado), el selector de carpetas y de archivos, y los ajustes de voz del sistema. Las notificaciones de reproducción no necesitan pedir el permiso de notificaciones.
 
@@ -290,7 +293,7 @@ Partes de Android que no necesitan diseño propio: la pantalla de arranque (usa 
 | 12  | Lomos en los leídos   | Encendido, lo leído se ve de lomo; apagado, solo hay portadas                                                                                                                                                                                                                                        | Pedido por el usuario: hay quien prefiere ver solo portadas                                                        |
 | 13  | Orden                 | Última actividad o alfabético                                                                                                                                                                                                                                                                        | Decisión 25                                                                                                        |
 
-La búsqueda todavía no está hecha (al 24-12-2026).
+La búsqueda se construyó el 24-12-2026. Qué coincide y qué se muestra está en [Diseño de la búsqueda y las portadas](./superpowers/specs/2026-12-24-busqueda-y-portadas-design.md).
 
 La búsqueda cubre solo la biblioteca, por cualquier título conocido de la serie (romanizado, japonés, inglés, español) y por el nombre del archivo, como ya decidió [Biblioteca y estantes](./biblioteca-y-estantes.md).
 
@@ -313,6 +316,7 @@ La búsqueda cubre solo la biblioteca, por cualquier título conocido de la seri
 | 11  | Selector de archivo (V09)    | Cada archivo con idioma, formato y su propio progreso; el español marcado por defecto. Solo la primera vez                                       | Decisión 11                                                          |
 | 12  | Archivo no encontrado (V10)  | Dice qué archivo falta y dónde estaba, que los datos siguen guardados, y ofrece "Volver a enlazar"                                               | Heurística 9                                                         |
 | 13  | Ver la serie                 | Abre la ficha. Solo desde el estante                                                                                                             | En la vista de portadas no hay ningún nombre que tocar               |
+| 14  | Cambiar portada              | Abre la hoja de portadas (V33)                                                                                                                   | Las acciones de un tomo están en su menú (decisión 9)                |
 
 **Construido el 24-12-2026** ([Diseño del estante](./superpowers/specs/2026-12-24-estante-design.md)):
 
@@ -320,6 +324,23 @@ La búsqueda cubre solo la biblioteca, por cualquier título conocido de la seri
 - Los cambios de estado se pueden deshacer desde el aviso inferior (heurística 3).
 - "Identificar libro" cambia solo ese tomo: pasa a la serie correcta con su estado, su progreso y sus marcadores, y también se puede deshacer.
 - "Quitar de la biblioteca" y "Volver a enlazar" todavía no están.
+
+**Cambiar portada (V33):** añadida el 24-12-2026 ([Diseño de la búsqueda y las portadas](./superpowers/specs/2026-12-24-busqueda-y-portadas-design.md)).
+
+![Cambiar portada: opciones, aviso, imagen propia, sin conexión e imagen que no se abre](./diagramas/wireframes/09-cambiar-portada.png)
+
+| #   | Elemento              | Qué hace                                                            | Por qué así                                                                            |
+| --- | --------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| 1   | Cambiar portada       | Fila del menú del tomo; abre la hoja                                | Las acciones de un tomo están en su menú (decisión 9)                                  |
+| 2   | Del archivo           | La que trae el EPUB. La actual lleva borde y su nombre en negrita   | Se ven las portadas, no una lista de nombres (heurística 6); no depende solo del color |
+| 3   | Del catálogo          | La de la obra identificada, con el aviso de que es de toda la serie | Evita creer que es la del tomo (heurística 5)                                          |
+| 4   | Elegir imagen         | Abre el selector de fotos de Android                                | No pide permiso para ver las fotos                                                     |
+| 5   | Portada cambiada      | Se pone al tocarla; el aviso ofrece "Deshacer"                      | Heurística 3                                                                           |
+| 6   | Tu imagen             | La última elegida; sigue ahí aunque se ponga otra                   | Volver atrás es otro toque, sin botón "Restaurar"                                      |
+| 7   | Sin la del catálogo   | Dice por qué falta y qué hacer                                      | Heurística 9                                                                           |
+| 8   | Imagen que no se abre | Lo dice y deja la portada como estaba                               | Heurística 9                                                                           |
+
+La última pantalla de la lámina, con "Guardar", es la alternativa descartada: suma un toque y una pantalla.
 
 **Quitar de la biblioteca (V30):** la confirmación dice que los archivos pasan a ignorados, que se borran el progreso, los marcadores y los estados, y que los archivos siguen en la carpeta. Botones "Cancelar" y "Quitar".
 

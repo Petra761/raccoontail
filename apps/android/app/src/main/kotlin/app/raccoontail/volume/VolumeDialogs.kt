@@ -1,6 +1,9 @@
 package app.raccoontail.volume
 
 import android.content.res.Configuration
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,12 +65,42 @@ fun VolumeDialogs(
     onIdentify: (volumeId: Long) -> Unit
 ) {
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
+
+    // Se recuerda aunque Android cierre la app mientras se elige la foto.
+    var volumeForImage by rememberSaveable { mutableStateOf<Long?>(null) }
+    val imagePicker =
+        rememberLauncherForActivityResult(PickVisualMedia()) { image ->
+            val volumeId = volumeForImage
+            volumeForImage = null
+            // Sin imagen se volvió atrás: la hoja sigue abierta.
+            if (image != null && volumeId != null) {
+                viewModel.chooseImage(volumeId, image.toString())
+            }
+        }
+
     when (val current = dialog) {
         null -> Unit
+
         is VolumeDialog.Menu -> VolumeMenu(current, viewModel, onSeries, onIdentify)
+
         is VolumeDialog.ChooseFile -> ChooseFileSheet(current, viewModel)
+
         is VolumeDialog.Missing -> MissingDialog(current.location, viewModel::closeDialog)
+
         is VolumeDialog.FileInfo -> FilesDialog(current.locations, viewModel::closeDialog)
+
+        is VolumeDialog.Cover ->
+            CoverSheet(
+                dialog = current,
+                onChoose = { path, source ->
+                    viewModel.chooseCover(current.volume.id, path, source)
+                },
+                onPickImage = {
+                    volumeForImage = current.volume.id
+                    imagePicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                },
+                onDismiss = viewModel::closeDialog
+            )
     }
 }
 
@@ -117,6 +151,9 @@ private fun VolumeMenu(
         MenuRow(R.drawable.ic_search, stringResource(R.string.identify_title)) {
             viewModel.closeDialog()
             onIdentify(volume.id)
+        }
+        MenuRow(R.drawable.ic_image, stringResource(R.string.cover_change)) {
+            viewModel.changeCover(series, volume)
         }
         MenuRow(R.drawable.ic_info, stringResource(R.string.volume_file)) {
             viewModel.showFiles(volume)

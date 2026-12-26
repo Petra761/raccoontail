@@ -289,6 +289,22 @@
     <item quantity="other">%d tomos marcados como terminados</item>
   </plurals>
 
+  <!-- Portada de un tomo -->
+  <string name="cover_change">Cambiar portada</string>
+  <string name="cover_title">Portada del tomo %1$s</string>
+  <string name="cover_title_book">Portada</string>
+  <!-- %1$s es el idioma: "español". -->
+  <string name="cover_file_in">Archivo en %1$s</string>
+  <string name="cover_user">Tu imagen</string>
+  <string name="cover_current">La actual</string>
+  <string name="cover_pick">Elegir imagen</string>
+  <string name="cover_pick_other">Elegir otra</string>
+  <string name="cover_downloading">Trayendo la del catálogo…</string>
+  <string name="cover_catalog_note">La del catálogo es de toda la serie, no de este tomo.</string>
+  <string name="cover_catalog_failed">No se pudo traer la del catálogo. Prueba con conexión.</string>
+  <string name="cover_changed">Portada cambiada</string>
+  <string name="cover_image_not_opened">No se pudo abrir esa imagen. Prueba con otra.</string>
+
   <!-- Archivos ignorados -->
   <string name="ignored_title">Archivos ignorados</string>
   <string name="ignored_empty_title">Nada ignorado</string>

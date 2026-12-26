@@ -1,17 +1,32 @@
 package app.raccoontail.volume
 
+import android.graphics.Bitmap
+import android.net.Uri
+import app.raccoontail.data.catalog.CatalogRepository
+import app.raccoontail.data.catalog.MAKEINE
 import app.raccoontail.data.database.BookFileEntity
+import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.database.SeriesEntity
 import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.reading.ReadingStatusRepository
+import app.raccoontail.data.review.CoverFiles
+import app.raccoontail.data.series.CoverRepository
 import app.raccoontail.data.series.FileLocation
 import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.BookFormat
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.ShelfSeries
+import app.raccoontail.importing.CoverDownloads
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
@@ -27,20 +42,38 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.GraphicsMode
 
 private val DAY_ONE = Instant.fromEpochSeconds(1)
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
 class VolumeActionsViewModelTest {
-    private val database = testDatabase(RuntimeEnvironment.getApplication())
+    private val context = RuntimeEnvironment.getApplication()
+    private val database = testDatabase(context)
     private val repository = SeriesRepository(database)
-    private val viewModel = VolumeActionsViewModel(repository, ReadingStatusRepository(database))
+    private val coverFiles = CoverFiles(context)
+    private val catalog = CatalogRepository(database, coverFiles, Clock.System)
+
+    /** Lo que contesta el servidor de portadas: una imagen, o `null` si no hay conexión. */
+    private var catalogCover: ByteArray? = null
+    private val server =
+        MockEngine { respond(catalogCover ?: throw IOException("Sin conexión")) }
+    private val viewModel =
+        VolumeActionsViewModel(
+            repository,
+            ReadingStatusRepository(database),
+            CoverRepository(database, coverFiles, Clock.System),
+            CoverDownloads(HttpClient(server), catalog)
+        )
 
     @Test
     fun `tocar un tomo con varios archivos pregunta cual la primera vez`() = actionsTest {
@@ -115,9 +148,98 @@ class VolumeActionsViewModelTest {
 
         viewModel.finishSeries(series.id)
 
-        val message = viewModel.message.filterNotNull().soon()
+        val message = viewModel.message.filterIsInstance<VolumeMessage.SeveralFinished>().soon()
         assertEquals(2, message.change.count)
     }
+
+    @Test
+    fun `cambiar la portada cierra la hoja y se puede deshacer`() = actionsTest {
+        val series = addSeries(listOf("es"))
+        val volume = series.volumes.first()
+        viewModel.changeCover(series, volume)
+        coverDialog { true }
+
+        viewModel.chooseCover(volume.id, "/b.jpg", CoverSource.FILE)
+
+        assertNull(viewModel.dialog.value)
+        val message = viewModel.message.filterIsInstance<VolumeMessage.CoverChanged>().soon()
+        assertEquals("/b.jpg", shelfSeries().volumes.first().coverPath)
+
+        viewModel.undo(message)
+
+        withTimeout(5.seconds) {
+            repository.shelf.first { it.single().volumes.first().coverPath == null }
+        }
+    }
+
+    @Test
+    fun `poner una imagen del celular avisa de si se pudo`() = actionsTest {
+        val series = addSeries(listOf("es"))
+        val volume = series.volumes.first()
+        val image = File.createTempFile("foto", ".jpg").apply { writeBytes(jpeg()) }
+
+        viewModel.chooseImage(volume.id, "content://no/existe")
+        val failed = viewModel.message.filterNotNull().soon()
+        assertEquals(VolumeMessage.ImageNotOpened, failed)
+        viewModel.onMessageShown(failed)
+
+        viewModel.chooseImage(volume.id, Uri.fromFile(image).toString())
+        viewModel.message.filterIsInstance<VolumeMessage.CoverChanged>().soon()
+        assertNotNull(shelfSeries().volumes.first().coverPath)
+    }
+
+    @Test
+    fun `la portada del catalogo que falta se descarga al abrir la hoja`() = actionsTest {
+        catalogCover = jpeg()
+        val series = addIdentifiedSeries()
+
+        viewModel.changeCover(series, series.volumes.first())
+
+        assertTrue(coverDialog { true }.isDownloading)
+        val dialog = coverDialog { !it.isDownloading }
+        assertNotNull(dialog.options.catalog?.coverPath)
+        // Al tomo le faltaba portada: la recibe, y así sale marcada.
+        assertEquals(dialog.options.catalog?.coverPath, dialog.options.current)
+    }
+
+    @Test
+    fun `sin conexion lo dice y deja elegir las demas`() = actionsTest {
+        val series = addIdentifiedSeries()
+
+        viewModel.changeCover(series, series.volumes.first())
+
+        val dialog = coverDialog { !it.isDownloading }
+        assertTrue(dialog.catalogFailed)
+        assertNull(dialog.options.catalog?.coverPath)
+    }
+
+    private suspend fun coverDialog(condition: (VolumeDialog.Cover) -> Boolean) =
+        withTimeout(5.seconds) {
+            viewModel.dialog.filterIsInstance<VolumeDialog.Cover>().first(condition)
+        }
+
+    /** Una serie de la que se sabe la obra, pero sin su portada. */
+    private suspend fun addIdentifiedSeries(): ShelfSeries {
+        val seriesId = addSeries(listOf("es")).id
+        val work = catalog.save(listOf(MAKEINE)).single()
+        database.seriesDao().update(
+            SeriesEntity(
+                id = seriesId,
+                kind = SeriesKind.LIGHT_NOVEL,
+                primaryTitle = "Serie",
+                catalogEntryId = work.id,
+                createdAt = DAY_ONE
+            )
+        )
+        return shelfSeries()
+    }
+
+    private fun jpeg(): ByteArray = ByteArrayOutputStream()
+        .also {
+            Bitmap
+                .createBitmap(60, 90, Bitmap.Config.ARGB_8888)
+                .compress(Bitmap.CompressFormat.JPEG, 90, it)
+        }.toByteArray()
 
     /** Pone en el estante una serie. Cada lista son los idiomas de los archivos de un tomo. */
     private suspend fun addSeries(vararg volumes: List<String>): ShelfSeries {

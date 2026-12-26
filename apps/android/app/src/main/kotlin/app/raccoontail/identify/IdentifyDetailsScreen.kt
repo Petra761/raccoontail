@@ -1,7 +1,6 @@
 package app.raccoontail.identify
 
 import android.content.res.Configuration
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -50,8 +48,8 @@ import app.raccoontail.data.catalog.CoverChoice
 import app.raccoontail.domain.CatalogWork
 import app.raccoontail.navigation.IdentifyRoute
 import app.raccoontail.ui.components.BackTopBar
-import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.FileName
+import app.raccoontail.ui.components.SelectableCover
 import app.raccoontail.ui.components.VolumeField
 import app.raccoontail.ui.currentLocale
 import app.raccoontail.ui.formatVolume
@@ -370,13 +368,7 @@ private fun CoverOption(path: String, name: String, isSelected: Boolean, onClick
             ),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Surface(
-            shape = MaterialTheme.shapes.small,
-            border =
-                if (isSelected) BorderStroke(3.dp, MaterialTheme.colorScheme.primary) else null
-        ) {
-            BookCover(path, Modifier.padding(6.dp).width(96.dp))
-        }
+        SelectableCover(path, isSelected, coverWidth = 96.dp)
         Row(verticalAlignment = Alignment.CenterVertically) {
             RadioButton(selected = isSelected, onClick = null, Modifier.padding(8.dp))
             Text(name)

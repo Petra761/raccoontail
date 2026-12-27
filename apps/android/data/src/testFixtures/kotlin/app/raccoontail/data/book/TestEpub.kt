@@ -67,6 +67,13 @@ private const val NOTES = """<?xml version="1.0"?>
   </body>
 </html>"""
 
+/** Un capítulo con [body] en lugar del texto de siempre. */
+fun testChapter(body: String): ByteArray = """<?xml version="1.0"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <head><title>Capítulo</title></head>
+  <body>$body</body>
+</html>""".toByteArray()
+
 private fun chapter(title: String) = """<?xml version="1.0"?>
 <html xmlns="http://www.w3.org/1999/xhtml">
   <head><title>$title</title></head>
@@ -79,8 +86,14 @@ private fun chapter(title: String) = """<?xml version="1.0"?>
  *
  * @param details los datos del libro, tal como van en su archivo `content.opf`.
  * @param cover imagen PNG de la portada, o `null` si no tiene.
+ * @param replacing archivos internos que se agregan, o que sustituyen al del mismo nombre.
  */
-fun writeTestEpub(file: File, details: String = DEFAULT_DETAILS, cover: ByteArray? = null) {
+fun writeTestEpub(
+    file: File,
+    details: String = DEFAULT_DETAILS,
+    cover: ByteArray? = null,
+    replacing: Map<String, ByteArray> = emptyMap()
+) {
     ZipOutputStream(file.outputStream()).use { zip ->
         // La norma pide que mimetype vaya primero y sin comprimir.
         val mimetype = "application/epub+zip".toByteArray()
@@ -101,10 +114,10 @@ fun writeTestEpub(file: File, details: String = DEFAULT_DETAILS, cover: ByteArra
                 "cap1.xhtml" to chapter("Capítulo 1"),
                 "cap2.xhtml" to chapter("Capítulo 2"),
                 "notas.xhtml" to NOTES
-            )
-        files.forEach { (name, content) ->
+            ).mapValues { (_, content) -> content.toByteArray() }
+        (files + replacing).forEach { (name, content) ->
             zip.putNextEntry(ZipEntry(name))
-            zip.write(content.toByteArray())
+            zip.write(content)
         }
         if (cover != null) {
             zip.putNextEntry(ZipEntry("cover.png"))

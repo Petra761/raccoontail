@@ -62,7 +62,9 @@ internal sealed interface ReaderUiState {
         /** Su tomo y su serie, o `null` si no está en el estante. */
         val inLibrary: BookInLibrary? = null,
         /** Cómo quiere ver el texto el usuario. */
-        val settings: ReaderSettings = ReaderSettings()
+        val settings: ReaderSettings = ReaderSettings(),
+        /** Las del libro, o `null` mientras se buscan. */
+        val illustrations: List<Illustration>? = null
     ) : ReaderUiState {
         /** Avance en todo el libro, de 0 a 1. */
         val progress: Float get() = locator?.locations?.totalProgression?.toFloat() ?: 0f
@@ -162,6 +164,10 @@ internal class ReaderViewModel @AssistedInject constructor(
                     library.collect { book -> updateReading { it.copy(inLibrary = book) } }
                 }
                 viewModelScope.launch { voice.state.collect(::onVoiceChanged) }
+                viewModelScope.launch {
+                    val illustrations = publication.illustrations()
+                    updateReading { it.copy(illustrations = illustrations) }
+                }
                 positions.saveBookDetails(bookUri, title)
             }
         }

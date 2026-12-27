@@ -1,7 +1,6 @@
 package app.raccoontail.data.series
 
 import android.graphics.BitmapFactory
-import androidx.palette.graphics.Palette
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.domain.CoverColor
 import app.raccoontail.domain.accentColor
@@ -9,9 +8,6 @@ import app.raccoontail.domain.spineColor
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-/** En cuántos colores se resume una portada. */
-private const val COLOR_COUNT = 16
 
 /** Las portadas se guardan grandes. Para saber sus colores basta una octava parte. */
 private const val SHRINK_BY = 8
@@ -40,14 +36,6 @@ class SpineColorRepository @Inject constructor(database: RaccoonTailDatabase) {
             val options = BitmapFactory.Options().apply { inSampleSize = SHRINK_BY }
             val cover =
                 BitmapFactory.decodeFile(path, options) ?: return@withContext emptyList()
-            Palette
-                .from(cover)
-                .maximumColorCount(COLOR_COUNT)
-                // Sus filtros quitan los tonos de piel, que aquí también cuentan.
-                .clearFilters()
-                .generate()
-                .swatches
-                // Sin la transparencia, que ocupa los 8 bits más altos.
-                .map { CoverColor(it.rgb and 0xFFFFFF, it.population) }
+            imageColors(cover)
         }
 }

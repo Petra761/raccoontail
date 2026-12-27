@@ -42,6 +42,7 @@ import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.indexOfFirstWithHref
+import org.readium.r2.shared.publication.services.content.Content
 import org.readium.r2.shared.util.AbsoluteUrl
 import org.readium.r2.shared.util.Url
 
@@ -149,6 +150,7 @@ internal fun EpubPages(
     onEndShown: (page: Locator?) -> Unit,
     onPageTurned: () -> Unit,
     onCenterTap: () -> Unit,
+    onImageTap: (Url) -> Boolean,
     onLinkTap: (link: Link, footnote: String?) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -160,6 +162,7 @@ internal fun EpubPages(
     val currentOnEndShown by rememberUpdatedState(onEndShown)
     val currentOnPageTurned by rememberUpdatedState(onPageTurned)
     val currentOnCenterTap by rememberUpdatedState(onCenterTap)
+    val currentOnImageTap by rememberUpdatedState(onImageTap)
     val currentOnLinkTap by rememberUpdatedState(onLinkTap)
 
     // Hueco en la pantalla donde se coloca el fragment.
@@ -196,8 +199,14 @@ internal fun EpubPages(
         }
         val fragment = fragmentManager.findFragmentByTag(FRAGMENT_TAG) as EpubNavigatorFragment
 
-        // Los toques se ofrecen en orden: primero los bordes, que pasan página o bajan la
-        // cascada. Los que no usan los bordes llegan al centro.
+        // Los toques se ofrecen en orden: primero las ilustraciones, también las del borde.
+        // Luego los bordes, que pasan página o bajan la cascada, y al final el centro.
+        fragment.addInputListener(
+            object : InputListener {
+                override fun onTap(event: TapEvent): Boolean =
+                    event.tappedImage()?.let { currentOnImageTap(it) } ?: false
+            }
+        )
         fragment.addInputListener(
             ScrollListener(fragment, publication, onScrolled = { currentOnPageTurned() })
         )
@@ -265,6 +274,20 @@ fun FragmentActivity.discardRestoredPages(createActivity: () -> Unit) {
         supportFragmentManager.commitNow { remove(restored) }
     }
 }
+
+/** La imagen que se tocó, como dirección dentro del libro. */
+@OptIn(ExperimentalReadiumApi::class)
+private fun TapEvent.tappedImage(): Url? = when (val content = targetElement?.content) {
+    is Content.ImageElement -> content.embeddedLink.url()
+
+    // Dentro de un dibujo svg, Readium da el dibujo entero.
+    is Content.SvgElement ->
+        content.svg
+            ?.let { Jsoup.parse(it).selectFirst("image")?.imageSource() }
+            ?.let { content.locator.href.resolve(it) }
+
+    else -> null
+}?.normalize()
 
 /**
  * Avisa cuando es el usuario quien pasa la página: tocando un borde, deslizando o con el

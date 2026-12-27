@@ -46,6 +46,7 @@ import app.raccoontail.domain.BookPalette
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
+import org.readium.r2.shared.util.Url
 
 /** Lector (V21). [bookUri] es la dirección del archivo que dio Android al elegirlo. */
 @Composable
@@ -93,6 +94,15 @@ private fun Book(
     var controlsVisible by rememberSaveable { mutableStateOf(false) }
     var tocVisible by rememberSaveable { mutableStateOf(false) }
     var appearanceVisible by rememberSaveable { mutableStateOf(false) }
+    // La ilustración abierta en el visor, por su lugar en el libro.
+    var openIllustration by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Se tocó antes de tener la lista: se abre en cuanto llegue.
+    var tappedImage by remember { mutableStateOf<Url?>(null) }
+    LaunchedEffect(tappedImage, state.illustrations) {
+        val illustrations = state.illustrations ?: return@LaunchedEffect
+        openIllustration = illustrations.positionOf(tappedImage) ?: openIllustration
+        tappedImage = null
+    }
     val preferences =
         remember(state.settings, palette) { state.settings.toEpubPreferences(palette) }
     val pagesController = remember { EpubPagesController() }
@@ -106,7 +116,10 @@ private fun Book(
 
     // MainActivity es una FragmentActivity: el lector de Readium la necesita.
     val activity = LocalActivity.current as FragmentActivity
-    SystemBars(activity = activity, visible = controlsVisible || tocVisible)
+    SystemBars(
+        activity = activity,
+        visible = (controlsVisible || tocVisible) && openIllustration == null
+    )
 
     fun listenFromHere() {
         // Los controles taparían el texto que se va a leer. Queda la barra de voz.
@@ -139,6 +152,14 @@ private fun Book(
                     onEndShown = viewModel::onEndShown,
                     onPageTurned = viewModel::onBrowsed,
                     onCenterTap = { controlsVisible = !controlsVisible },
+                    onImageTap = { image ->
+                        val illustrations = state.illustrations
+                        // Un adorno pequeño no es una ilustración: el toque es de la página.
+                        val isIllustration =
+                            illustrations == null || illustrations.positionOf(image) != null
+                        if (isIllustration) tappedImage = image
+                        isIllustration
+                    },
                     onLinkTap = { link, footnote ->
                         scope.launch {
                             // Las notas se leen sin moverse. Los demás enlaces sí saltan.
@@ -265,6 +286,19 @@ private fun Book(
                 onClose = { tocVisible = false }
             )
         }
+
+        val illustrations = state.illustrations
+        openIllustration?.takeIf { illustrations != null && it in illustrations.indices }?.let {
+            IllustrationViewer(
+                illustrations = illustrations.orEmpty(),
+                first = it,
+                load = { image -> state.publication.loadIllustration(image.href) },
+                loadBackground = { image ->
+                    viewerBackground(state.publication.illustrationColors(image.href))
+                },
+                onClose = { openIllustration = null }
+            )
+        }
     }
 }
 
@@ -278,6 +312,10 @@ private fun ReturnButton(returnTo: Locator, onClick: () -> Unit) {
         modifier = Modifier.padding(8.dp)
     )
 }
+
+/** Qué lugar ocupa entre las ilustraciones la de [image], o `null` si no es una de ellas. */
+private fun List<Illustration>.positionOf(image: Url?): Int? =
+    indexOfFirst { it.href == image }.takeIf { it >= 0 }
 
 @Composable
 private fun LoadingBook() {

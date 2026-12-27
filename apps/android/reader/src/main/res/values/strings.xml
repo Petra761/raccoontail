@@ -39,6 +39,14 @@
   <!-- Muestra de cómo se ve la letra. -->
   <string name="reader_sample" translatable="false">Aa</string>
 
+  <!-- Ilustraciones. "12 de 38": el número va aparte, más grande. -->
+  <string name="reader_illustration">Ilustración</string>
+  <string name="reader_illustration_count">de %1$d</string>
+  <string name="reader_illustration_position">Ilustración %1$d de %2$d</string>
+  <string name="reader_illustration_straighten">Enderezar</string>
+  <string name="reader_illustration_rotate">Girar</string>
+  <string name="reader_illustration_failed">Esta ilustración no se puede abrir. Desliza para ver las demás.</string>
+
   <!-- El libro no se pudo abrir -->
   <string name="reader_error_unreadable">No se pudo leer el archivo. Puede que se haya movido o borrado. Vuelve a elegirlo.</string>
   <string name="reader_error_unsupported">Este archivo no es un EPUB o está dañado.</string>

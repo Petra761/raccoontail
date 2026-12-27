@@ -8,7 +8,7 @@
   <application
     android:name=".RaccoonTailApplication"
     android:icon="@mipmap/ic_launcher"
-    android:label="@string/app_name"
+    android:label="${appLabel}"
     android:roundIcon="@mipmap/ic_launcher"
     android:supportsRtl="true"
     android:theme="@style/Theme.RaccoonTail">

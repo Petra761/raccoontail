@@ -118,7 +118,9 @@ La hoja de apariencia (V23) se abre sobre la página, que cambia en vivo. Vale p
 
 **Paginado:** se desliza o se toca un borde. La animación es la de Readium, corta.
 
-**Cascada:** el texto corre hacia abajo. Al llegar al final de una parte del libro, seguir deslizando lleva a la siguiente. Se prueba lo primero en el celular; si no va fino, al final de cada parte habrá un botón "Continuar". Tocar un borde avanza o retrocede casi una pantalla (decisión de Claude).
+**Cascada:** el texto corre hacia abajo. Al llegar al final de una parte del libro, deslizar una vez más lleva al inicio de la siguiente, y al revés, al final de la anterior. Tocar un borde avanza o retrocede casi una pantalla (decisión de Claude). Deslizar de lado no hace nada, para no cambiar de capítulo sin querer (decisión de Claude).
+
+Se comprobó en el celular del usuario el 27-12-2026. Readium no pasa de parte por su cuenta al deslizar hacia arriba, así que lo hace la app, y tampoco dice en cascada qué página se ve: el final se mide con el propio texto.
 
 **"Reducir movimiento":** sin animaciones de página, de cinta ni de hojas.
 
@@ -230,7 +232,6 @@ Se prueba con una copia de la app con otro nombre de paquete, para no tocar la b
 
 ## Pendiente de comprobar
 
-- Que Readium deje pasar de parte deslizando en cascada. Es la única pieza con alternativa prevista.
 - Que las porciones se distingan en un libro con muchas partes, como el primer tomo de Makeine.
 - El segundo color, con más portadas. De momento se probó con una real; el contraste se comprobó en el prototipo con unos 290 colores, en claro y en oscuro, y todos cumplen.
 - La fluidez y la memoria del visor con las ilustraciones más grandes, en el celular del usuario.

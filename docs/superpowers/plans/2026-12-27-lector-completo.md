@@ -53,15 +53,23 @@ Responde las preguntas que pueden cambiar el diseño. Su código es desechable, 
 
 **Archivos:** cambiar `app/build.gradle.kts` y `apps/android/README.md`; probar en `reader/EpubPages.kt` sin guardar el cambio.
 
-- [ ] Con `-PcopiaDePrueba`, el `applicationId` lleva el sufijo `.prueba` y la app se llama "RaccoonTail prueba". Sin la propiedad, nada cambia
-- [ ] Instalarla con `./gradlew :app:installDebug -PcopiaDePrueba` y comprobar que `app.raccoontail` sigue intacta, con `adb shell pm list packages`
-- [ ] Con `EpubPreferences(scroll = true)`, abrir el EPUB de `tmp/` y anotar:
+- [x] Con `-PcopiaDePrueba`, el `applicationId` lleva el sufijo `.prueba` y la app se llama "RaccoonTail prueba". Sin la propiedad, nada cambia
+- [x] Instalarla con `./gradlew :app:installDebug -PcopiaDePrueba` y comprobar que `app.raccoontail` sigue intacta, con `adb shell pm list packages`
+- [x] Con `EpubPreferences(scroll = true)`, abrir el EPUB de `tmp/` y anotar:
   - si al final de una parte se pasa a la siguiente deslizando hacia arriba, y si al volver atrás se llega a su final;
   - qué valores da `onPageChanged(pageIndex, totalPages, locator)` en cascada;
   - si `goForward` avanza una pantalla o una parte;
   - si `TapEvent.targetElement` llega al tocar una ilustración, también dentro de un `svg`.
-- [ ] Decidir: deslizar, o botón "Continuar". Anotarlo en el diseño y contárselo al usuario
-- [ ] Commit: `chore: permitir instalar una copia de prueba de la app`
+- [x] Decidir: deslizar, o botón "Continuar". Anotarlo en el diseño y contárselo al usuario
+- [x] Commit: `chore: permitir instalar una copia de prueba de la app`
+
+**Resultado (27-12-2026):** se pasa de parte deslizando, sin botón.
+
+- Readium no cambia de parte al deslizar hacia arriba. Lo hace la app: si al empezar el gesto ya se veía el final, salta con `go(locator)` a la siguiente, o a la anterior con `progression = 1.0`. `goForward` no sirve: cambia de parte, no de pantalla, y con `disablePageTurnsWhileScrolling = true` no hace nada.
+- En cascada `onPageChanged` siempre da la página 0 de 1. Lo que se ve se mide con `evaluateJavascript`: `scrollTop`, `innerHeight` y `scrollHeight`.
+- Los bordes no hacen nada por defecto. Se avanza con `window.scrollBy` y un 90 % del alto.
+- `targetElement` llega como `ImageElement` con su enlace, y dentro de un `svg`, como `SvgElement`: la dirección se saca del texto de `svg`.
+- `DragEvent.End` llega también con cada toque, sin desplazamiento.
 
 ## Tarea 2: colores de la obra
 

@@ -8,12 +8,24 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Con -PcopiaDePrueba se instala como otra app, junto a la real y con su propia biblioteca.
+val isTestCopy = providers.gradleProperty("copiaDePrueba").isPresent
+
 android {
     namespace = "app.raccoontail"
     defaultConfig {
         applicationId = "app.raccoontail"
         versionCode = 2
         versionName = "0.2.0"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
+    }
+    buildTypes {
+        debug {
+            if (isTestCopy) {
+                applicationIdSuffix = ".prueba"
+                manifestPlaceholders["appLabel"] = "RaccoonTail prueba"
+            }
+        }
     }
     // Lo exige Readium, el lector de libros del módulo reader.
     compileOptions {

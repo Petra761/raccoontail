@@ -7,6 +7,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.reading.LegacyReadingStorage
+import app.raccoontail.data.reading.ReaderSettingsStorage
 import app.raccoontail.data.series.RecentSearchesStorage
 import app.raccoontail.data.series.ShelfSettingsStorage
 import app.raccoontail.data.voice.VoiceSettingsStorage
@@ -40,6 +41,11 @@ internal object DataModule {
         context.voiceDataStore
 
     @Provides
+    @ReaderSettingsStorage
+    fun readerSettingsStorage(@ApplicationContext context: Context): DataStore<Preferences> =
+        context.readerDataStore
+
+    @Provides
     @ShelfSettingsStorage
     fun shelfSettingsStorage(@ApplicationContext context: Context): DataStore<Preferences> =
         context.shelfDataStore
@@ -60,5 +66,6 @@ internal object DataModule {
 // Fuera del módulo porque solo puede existir un DataStore por archivo.
 private val Context.legacyReadingDataStore by preferencesDataStore(name = "reading")
 private val Context.voiceDataStore by preferencesDataStore(name = "voice")
+private val Context.readerDataStore by preferencesDataStore(name = "reader")
 private val Context.shelfDataStore by preferencesDataStore(name = "shelf")
 private val Context.searchesDataStore by preferencesDataStore(name = "searches")

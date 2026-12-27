@@ -23,11 +23,15 @@ import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import org.jsoup.Jsoup
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.HyperlinkNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
+import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.input.DragEvent
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.KeyEvent
@@ -48,9 +52,26 @@ private const val VOICE_HIGHLIGHT = "voice"
 /** Amarillo de resaltador. Readium lo pinta semitransparente, detrás del texto. */
 private val VOICE_HIGHLIGHT_COLOR = Color.rgb(255, 193, 7)
 
+/** Lo que tarda la página en repartir el texto con otra letra. */
+private val REFLOW = 300.milliseconds
+
+/** Un punto del libro: la página exacta y el primer párrafo que se veía en ella. */
+@OptIn(ExperimentalReadiumApi::class)
+private class HeldPlace(
+    val preferences: EpubPreferences,
+    val page: Locator,
+    val paragraph: Locator?
+)
+
 /** Mando a distancia de las páginas: saltar a otro punto y resaltar la voz. */
+@OptIn(ExperimentalReadiumApi::class)
 internal class EpubPagesController {
     internal var fragment: EpubNavigatorFragment? by mutableStateOf(null)
+
+    private var appliedPreferences: EpubPreferences? = null
+
+    /** Dónde se leía al empezar a cambiar la apariencia. */
+    private var heldPlace: HeldPlace? = null
 
     fun goTo(link: Link) {
         fragment?.go(link, animated = false)
@@ -60,6 +81,39 @@ internal class EpubPagesController {
 
     fun goTo(locator: Locator) {
         fragment?.go(locator, animated = false)
+    }
+
+    /**
+     * Recuerda el párrafo que se está leyendo, para seguir en él mientras se cambia la
+     * apariencia. Readium solo conserva el porcentaje, y con otra letra eso es otra página.
+     */
+    suspend fun holdPlace() {
+        val fragment = fragment ?: return
+        heldPlace =
+            HeldPlace(
+                preferences = appliedPreferences ?: return,
+                page = fragment.currentLocator.value,
+                paragraph = fragment.firstVisibleElementLocator()
+            )
+    }
+
+    fun releasePlace() {
+        heldPlace = null
+    }
+
+    /** Cambia la apariencia sin volver a crear las páginas ni perder el sitio. */
+    suspend fun apply(preferences: EpubPreferences) {
+        val fragment = fragment ?: return
+        val previous = appliedPreferences
+        fragment.submitPreferences(preferences)
+        appliedPreferences = preferences
+
+        val place = heldPlace ?: return
+        if (previous?.hasSameLayoutAs(preferences) == true) return
+        delay(REFLOW)
+        // El párrafo puede empezar en la página anterior: al deshacer se vuelve a la exacta.
+        val isUndone = preferences.hasSameLayoutAs(place.preferences)
+        goTo(if (isUndone) place.page else place.paragraph ?: place.page)
     }
 
     /** Primer párrafo que se ve en la página. */
@@ -88,6 +142,7 @@ internal class EpubPagesController {
 internal fun EpubPages(
     publication: Publication,
     initialLocator: Locator?,
+    preferences: EpubPreferences,
     controller: EpubPagesController,
     activity: FragmentActivity,
     onPageChanged: (Locator) -> Unit,
@@ -118,17 +173,34 @@ internal fun EpubPages(
         fragmentManager.fragmentFactory =
             EpubNavigatorFactory(publication).createFragmentFactory(
                 initialLocator = initialLocator,
+                initialPreferences = preferences,
                 listener =
                     LinkListener(activity) { link, footnote -> currentOnLinkTap(link, footnote) },
-                paginationListener = EndListener(publication) { page -> currentOnEndShown(page) }
+                paginationListener = EndListener(
+                    publication = publication,
+                    isScrolling = {
+                        controller.fragment?.isScrolling ?: preferences.scroll ==
+                            true
+                    },
+                    onEndShown = { page -> currentOnEndShown(page) }
+                ),
+                configuration =
+                    EpubNavigatorFragment.Configuration {
+                        // En cascada, deslizar de lado no hace nada: se lee hacia abajo.
+                        disablePageTurnsWhileScrolling = true
+                        addBundledFonts()
+                    }
             )
         fragmentManager.commitNow(allowStateLoss = true) {
             replace(containerId, EpubNavigatorFragment::class.java, null, FRAGMENT_TAG)
         }
         val fragment = fragmentManager.findFragmentByTag(FRAGMENT_TAG) as EpubNavigatorFragment
 
-        // Los toques se ofrecen en orden: primero los bordes, que pasan página. Los
-        // que no usan los bordes llegan al centro.
+        // Los toques se ofrecen en orden: primero los bordes, que pasan página o bajan la
+        // cascada. Los que no usan los bordes llegan al centro.
+        fragment.addInputListener(
+            ScrollListener(fragment, publication, onScrolled = { currentOnPageTurned() })
+        )
         fragment.addInputListener(
             PageTurnListener(
                 pageTurner =
@@ -137,6 +209,7 @@ internal fun EpubPages(
                         // Falso con "Quitar animaciones" activado en el celular.
                         animatedTransition = ValueAnimator.areAnimatorsEnabled()
                     ),
+                isScrolling = { fragment.isScrolling },
                 onPageTurned = { currentOnPageTurned() }
             )
         )
@@ -162,9 +235,20 @@ internal fun EpubPages(
     val fragment = controller.fragment
     LaunchedEffect(fragment) {
         fragment?.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            fragment.currentLocator.collect { locator -> currentOnPageChanged(locator) }
+            fragment.currentLocator.collectLatest { locator ->
+                currentOnPageChanged(locator)
+                if (fragment.isScrolling) {
+                    val isEnd =
+                        publication.isLastPart(locator) &&
+                            fragment.scrollPosition()?.isAtEnd == true
+                    currentOnEndShown(if (isEnd) locator else null)
+                }
+            }
         }
     }
+
+    // Cambiar la apariencia no vuelve a crear las páginas: se queda en el mismo punto.
+    LaunchedEffect(fragment, preferences) { controller.apply(preferences) }
 }
 
 /**
@@ -184,40 +268,50 @@ fun FragmentActivity.discardRestoredPages(createActivity: () -> Unit) {
 
 /**
  * Avisa cuando es el usuario quien pasa la página: tocando un borde, deslizando o con el
- * teclado. Así no se confunde con las páginas que pasa la voz.
+ * teclado. Así no se confunde con las páginas que pasa la voz. En cascada no hay páginas: de
+ * eso se ocupa [ScrollListener].
  */
 @OptIn(ExperimentalReadiumApi::class)
 private class PageTurnListener(
     private val pageTurner: InputListener,
+    private val isScrolling: () -> Boolean,
     private val onPageTurned: () -> Unit
 ) : InputListener {
     override fun onTap(event: TapEvent): Boolean =
-        pageTurner.onTap(event).also { turned -> if (turned) onPageTurned() }
+        !isScrolling() && pageTurner.onTap(event).also { turned -> if (turned) onPageTurned() }
 
     override fun onKey(event: KeyEvent): Boolean =
-        pageTurner.onKey(event).also { turned -> if (turned) onPageTurned() }
+        !isScrolling() && pageTurner.onKey(event).also { turned -> if (turned) onPageTurned() }
 
     override fun onDrag(event: DragEvent): Boolean {
         val sideways = abs(event.offset.x) > abs(event.offset.y)
-        if (event.type == DragEvent.Type.End && sideways) onPageTurned()
+        if (event.type == DragEvent.Type.End && sideways && !isScrolling()) onPageTurned()
         // El propio lector de Readium mueve la página con el dedo.
         return false
     }
 }
 
-/** Avisa cuando se ve la última página del libro, y con `null` cuando se ve otra. */
+/**
+ * Avisa cuando se ve la última página del libro, y con `null` cuando se ve otra. No sirve en
+ * cascada: Readium cuenta cada parte entera como una sola página.
+ */
 @OptIn(ExperimentalReadiumApi::class)
 private class EndListener(
     private val publication: Publication,
+    private val isScrolling: () -> Boolean,
     private val onEndShown: (page: Locator?) -> Unit
 ) : EpubNavigatorFragment.PaginationListener {
     // Las páginas se cuentan dentro de cada archivo interno del libro, desde 0.
     override fun onPageChanged(pageIndex: Int, totalPages: Int, locator: Locator) {
-        val file = publication.readingOrder.indexOfFirstWithHref(locator.href)
-        val isEnd = file == publication.readingOrder.lastIndex && pageIndex >= totalPages - 1
+        if (isScrolling()) return
+        val isEnd = publication.isLastPart(locator) && pageIndex >= totalPages - 1
         onEndShown(if (isEnd) locator else null)
     }
 }
+
+/** [locator] está en el último de los archivos internos del libro. */
+private fun Publication.isLastPart(locator: Locator): Boolean =
+    readingOrder.indexOfFirstWithHref(locator.href) == readingOrder.lastIndex
 
 /** Decide qué pasa al tocar un enlace del libro. */
 @OptIn(ExperimentalReadiumApi::class)

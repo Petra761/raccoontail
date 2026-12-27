@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -119,7 +121,10 @@ internal fun TabSheetContent(
                         .navigationBarsPadding()
                         .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 18.dp)
             ) {
-                if (actionInside) action?.invoke()
+                if (actionInside && action != null) {
+                    action()
+                    Spacer(Modifier.height(12.dp))
+                }
                 content()
             }
         }

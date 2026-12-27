@@ -16,6 +16,29 @@
   <string name="reader_toc_current">%1$s · estás aquí</string>
   <string name="reader_toc_empty">Este libro no trae índice.</string>
 
+  <!-- Apariencia -->
+  <string name="reader_appearance">Apariencia</string>
+  <string name="reader_appearance_reset">Restablecer texto</string>
+  <string name="reader_font">Letra</string>
+  <string name="reader_font_original">Original</string>
+  <string name="reader_font_serif">Serif</string>
+  <string name="reader_font_sans">Sans</string>
+  <string name="reader_font_legible">Legible</string>
+  <string name="reader_font_size">Tamaño</string>
+  <string name="reader_line_height">Interlineado</string>
+  <string name="reader_line_height_original">Original</string>
+  <string name="reader_margins">Márgenes</string>
+  <string name="reader_background">Fondo</string>
+  <string name="reader_background_light">Claro</string>
+  <string name="reader_background_dark">Oscuro</string>
+  <string name="reader_background_tinta">Tinta</string>
+  <string name="reader_background_volume">Tomo</string>
+  <string name="reader_mode">Modo de lectura</string>
+  <string name="reader_mode_pages">Paginado</string>
+  <string name="reader_mode_scroll">Cascada</string>
+  <!-- Muestra de cómo se ve la letra. -->
+  <string name="reader_sample" translatable="false">Aa</string>
+
   <!-- El libro no se pudo abrir -->
   <string name="reader_error_unreadable">No se pudo leer el archivo. Puede que se haya movido o borrado. Vuelve a elegirlo.</string>
   <string name="reader_error_unsupported">Este archivo no es un EPUB o está dañado.</string>

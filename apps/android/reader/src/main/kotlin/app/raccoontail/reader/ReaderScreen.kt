@@ -42,6 +42,7 @@ import app.raccoontail.data.book.OpenBookError
 import app.raccoontail.design.BookTheme
 import app.raccoontail.design.ObiButton
 import app.raccoontail.design.rememberBookPalette
+import app.raccoontail.domain.BookPalette
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
@@ -58,7 +59,8 @@ fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
 
     // Mientras se lee, todo toma los colores de la portada del tomo.
     val volume = (uiState as? ReaderUiState.Reading)?.inLibrary?.volume
-    BookTheme(rememberBookPalette(volume?.spineColor, volume?.accentColor)) {
+    val palette = rememberBookPalette(volume?.spineColor, volume?.accentColor)
+    BookTheme(palette) {
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
@@ -69,7 +71,12 @@ fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
                 is ReaderUiState.Failed -> OpenBookFailed(state.error, onBack)
 
                 is ReaderUiState.Reading ->
-                    Book(state = state, viewModel = viewModel, onBack = onBack)
+                    Book(
+                        state = state,
+                        palette = palette,
+                        viewModel = viewModel,
+                        onBack = onBack
+                    )
             }
         }
     }
@@ -77,9 +84,17 @@ fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
 
 /** El libro abierto: páginas, controles que aparecen encima e índice. */
 @Composable
-private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBack: () -> Unit) {
+private fun Book(
+    state: ReaderUiState.Reading,
+    palette: BookPalette?,
+    viewModel: ReaderViewModel,
+    onBack: () -> Unit
+) {
     var controlsVisible by rememberSaveable { mutableStateOf(false) }
     var tocVisible by rememberSaveable { mutableStateOf(false) }
+    var appearanceVisible by rememberSaveable { mutableStateOf(false) }
+    val preferences =
+        remember(state.settings, palette) { state.settings.toEpubPreferences(palette) }
     val pagesController = remember { EpubPagesController() }
     val scope = rememberCoroutineScope()
 
@@ -99,6 +114,10 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
         scope.launch { viewModel.onListen(from = pagesController.firstVisibleParagraph()) }
     }
 
+    LaunchedEffect(appearanceVisible, pagesController.fragment) {
+        if (appearanceVisible) pagesController.holdPlace() else pagesController.releasePlace()
+    }
+
     // Las páginas siguen a la voz, salvo que se esté hojeando.
     val sentence = state.voice?.sentence
     val pagesReady = pagesController.fragment != null
@@ -113,6 +132,7 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                 EpubPages(
                     publication = state.publication,
                     initialLocator = state.locator,
+                    preferences = preferences,
                     controller = pagesController,
                     activity = activity,
                     onPageChanged = viewModel::onPageChanged,
@@ -178,6 +198,11 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                             chapter = state.chapter,
                             progress = state.progress,
                             onTocClick = { tocVisible = true },
+                            onAppearanceClick = {
+                                // Se ve el texto mientras se cambia.
+                                controlsVisible = false
+                                appearanceVisible = true
+                            },
                             // Con la voz encendida se maneja desde su barra.
                             onListenClick = if (state.voice == null) ::listenFromHere else null
                         )
@@ -214,6 +239,15 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                     pagesController.goTo(note.target)
                 },
                 onClose = viewModel::onNoteClosed
+            )
+        }
+
+        if (appearanceVisible) {
+            AppearanceSheet(
+                settings = state.settings,
+                palette = palette,
+                onChange = viewModel::onSettingsChanged,
+                onClose = { appearanceVisible = false }
             )
         }
 

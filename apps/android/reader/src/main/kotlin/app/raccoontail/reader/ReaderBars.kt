@@ -150,6 +150,7 @@ internal fun ReaderBottomBar(
     chapter: String?,
     progress: Float,
     onTocClick: () -> Unit,
+    onAppearanceClick: () -> Unit,
     onListenClick: (() -> Unit)?
 ) {
     val colors = LocalBookColors.current
@@ -190,6 +191,12 @@ internal fun ReaderBottomBar(
                     onClick = onTocClick,
                     modifier = Modifier.weight(1f),
                     markIcon = R.drawable.reader_ic_toc_dots
+                )
+                BarButton(
+                    icon = R.drawable.reader_ic_appearance,
+                    label = stringResource(R.string.reader_appearance),
+                    onClick = onAppearanceClick,
+                    modifier = Modifier.weight(1f)
                 )
                 if (onListenClick != null) {
                     BarButton(

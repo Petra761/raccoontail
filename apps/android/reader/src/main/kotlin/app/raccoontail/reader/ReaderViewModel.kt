@@ -10,6 +10,8 @@ import app.raccoontail.data.book.OpenBookResult
 import app.raccoontail.data.book.TocEntry
 import app.raccoontail.data.book.currentEntryIndex
 import app.raccoontail.data.book.tableOfContentsEntries
+import app.raccoontail.data.reading.ReaderSettings
+import app.raccoontail.data.reading.ReaderSettingsRepository
 import app.raccoontail.data.reading.ReadingPositionRepository
 import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.series.BookInLibrary
@@ -58,7 +60,9 @@ internal sealed interface ReaderUiState {
         /** Por qué se apagó la voz, hasta que se cierra el aviso. */
         val voiceFailure: VoiceFailure? = null,
         /** Su tomo y su serie, o `null` si no está en el estante. */
-        val inLibrary: BookInLibrary? = null
+        val inLibrary: BookInLibrary? = null,
+        /** Cómo quiere ver el texto el usuario. */
+        val settings: ReaderSettings = ReaderSettings()
     ) : ReaderUiState {
         /** Avance en todo el libro, de 0 a 1. */
         val progress: Float get() = locator?.locations?.totalProgression?.toFloat() ?: 0f
@@ -100,6 +104,7 @@ internal class ReaderViewModel @AssistedInject constructor(
     private val positions: ReadingPositionRepository,
     private val statuses: ReadingStatusRepository,
     private val series: SeriesRepository,
+    private val readerSettings: ReaderSettingsRepository,
     private val voice: VoiceControl,
     timeSource: TimeSource
 ) : ViewModel() {
@@ -132,9 +137,10 @@ internal class ReaderViewModel @AssistedInject constructor(
         // La posición se lee antes de mostrar nada: el libro aparece ya en su página.
         val savedLocator = positions.position(bookUri)
         val savedReturnTo = positions.returnPosition(bookUri)
-        // También el tomo: sus colores están desde el principio.
+        // También los colores del tomo y la apariencia: así no cambia nada a la vista.
         val library = series.observeBook(bookUri)
         val inLibrary = library.first()
+        val settings = readerSettings.settings.first()
 
         when (val result = bookOpener.open(readableUri.toUri())) {
             is OpenBookResult.Failed -> _uiState.value = ReaderUiState.Failed(result.error)
@@ -149,7 +155,8 @@ internal class ReaderViewModel @AssistedInject constructor(
                         toc = publication.tableOfContentsEntries(),
                         locator = savedLocator,
                         returnTo = savedReturnTo,
-                        inLibrary = inLibrary
+                        inLibrary = inLibrary,
+                        settings = settings
                     )
                 viewModelScope.launch {
                     library.collect { book -> updateReading { it.copy(inLibrary = book) } }
@@ -220,6 +227,13 @@ internal class ReaderViewModel @AssistedInject constructor(
     fun onNoteClosed() = setNote(null)
 
     private fun setNote(note: BookNote?) = updateReading { it.copy(note = note) }
+
+    /** Se cambió algo en la hoja de apariencia. */
+    fun onSettingsChanged(settings: ReaderSettings) {
+        // Se ve ya, sin esperar a que se guarde: al arrastrar una regla llegan muchos.
+        updateReading { it.copy(settings = settings) }
+        save { readerSettings.update { settings } }
+    }
 
     /** Lee en voz alta desde [from]: "Escuchar" y "Leer desde aquí". */
     fun onListen(from: Locator?) {

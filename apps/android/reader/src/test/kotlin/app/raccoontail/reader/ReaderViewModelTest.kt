@@ -1,6 +1,7 @@
 package app.raccoontail.reader
 
 import android.net.Uri
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.testBookFinder
@@ -9,6 +10,8 @@ import app.raccoontail.data.database.BookFileEntity
 import app.raccoontail.data.database.SeriesEntity
 import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.database.testDatabase
+import app.raccoontail.data.reading.ReaderSettings
+import app.raccoontail.data.reading.ReaderSettingsRepository
 import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.reading.testReadingPositions
 import app.raccoontail.data.series.SeriesRepository
@@ -72,6 +75,11 @@ class ReaderViewModelTest {
         testReadingPositions(RuntimeEnvironment.getApplication(), database = database)
 
     private val statuses = ReadingStatusRepository(database)
+    private val settings by lazy {
+        ReaderSettingsRepository(
+            PreferenceDataStoreFactory.create { File(folder.root, "reader.preferences_pb") }
+        )
+    }
     private val time = TestTimeSource()
 
     @Test
@@ -244,6 +252,20 @@ class ReaderViewModelTest {
     @Test
     fun `un archivo suelto se lee sin tomo`() = readerTest {
         assertNull(openBook().reading().inLibrary)
+    }
+
+    @Test
+    fun `cambiar la apariencia se ve sin volver a abrir el libro`() = readerTest {
+        val viewModel = openBook()
+        val publication = viewModel.reading().publication
+
+        viewModel.onSettingsChanged(ReaderSettings(fontSize = 130, scroll = true))
+
+        assertEquals(130, viewModel.reading().settings.fontSize)
+        assertSame(publication, viewModel.reading().publication)
+        // Se guarda para todos los libros.
+        withTimeout(5.seconds) { settings.settings.first { it.scroll } }
+        assertEquals(130, openBook().reading().settings.fontSize)
     }
 
     @Test
@@ -456,6 +478,7 @@ class ReaderViewModelTest {
                 positions,
                 statuses,
                 SeriesRepository(database),
+                settings,
                 voice,
                 time
             )

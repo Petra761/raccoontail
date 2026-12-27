@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fin del tomo y quitar</title>
+    <link rel="stylesheet" href="base.css" />
+    <style>
+      @page {
+        size: 1060px 1250px;
+        margin: 0;
+      }
+      .menu {
+        position: absolute;
+        top: 34px;
+        right: 8px;
+        background: var(--surface-2);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        padding: 4px 12px;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+      }
+      .menu div {
+        padding: 8px 0;
+      }
+      .grid + .grid {
+        margin-top: 26px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="sheet">
+      <h1>Fin del tomo y quitar de la biblioteca (V25 y V30)</h1>
+      <div class="grid" style="--cols: 4">
+        <div>
+          <p class="cap">V25 Con el siguiente</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i></div>
+            <div class="ctr" style="padding-bottom: 50px">
+              <div style="font-size: 14px; font-weight: 600; line-height: 1.4"><i class="n">1</i> Terminaste el tomo 2</div>
+              <div class="cv" style="width: 96px; height: 138px"></div>
+              <div style="line-height: 1.5">Sigue: tomo 3</div>
+              <div class="b bp big row" style="width: 84%; justify-content: center"><i class="n">2</i> Empezar tomo 3</div><div class="b big" style="width: 84%">Volver a la biblioteca</div>
+            </div>
+          </div>
+          <p class="sub">Sale al avanzar desde la última página, no al llegar a ella. La flecha vuelve a esa página.</p>
+        </div>
+
+        <div>
+          <p class="cap">V25 Sin el siguiente</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i></div>
+            <div class="ctr" style="padding-bottom: 50px">
+              <div style="font-size: 14px; font-weight: 600; line-height: 1.4">Terminaste el tomo 2</div>
+              
+              <div style="line-height: 1.5"><i class="n">3</i> Aún no tienes el tomo 3</div>
+              <div class="b bp big" style="width: 84%">Volver a la biblioteca</div>
+            </div>
+          </div>
+          <p class="sub">También si tienes el 4 pero falta el 3: no te salta uno sin avisar.</p>
+        </div>
+
+        <div>
+          <p class="cap">V25 Si solo lo ojeaste</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i></div>
+            <div class="ctr" style="padding-bottom: 50px">
+              <div style="font-size: 14px; font-weight: 600; line-height: 1.4">Fin del tomo 2</div>
+              <div class="cv" style="width: 96px; height: 138px"></div>
+              <div style="line-height: 1.5">Sigue: tomo 3</div>
+              <div class="b bp big" style="width: 84%">Empezar tomo 3</div><div class="b big" style="width: 84%">Volver a la biblioteca</div><div class="row" style="font-weight: 600; color: var(--accent); margin-top: 4px"><i class="n">4</i> Marcar como terminado</div>
+            </div>
+          </div>
+          <p class="sub">Llegaste al final saltando o sin leer dos minutos: el estado no cambia solo.</p>
+        </div>
+
+        <div>
+          <p class="cap">V25 Libro suelto</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i></div>
+            <div class="ctr" style="padding-bottom: 50px">
+              <div style="font-size: 14px; font-weight: 600; line-height: 1.4">Terminaste<br />El jardín de las palabras</div>
+              
+              <div style="line-height: 1.5"></div>
+              <div class="b bp big" style="width: 84%">Volver a la biblioteca</div>
+            </div>
+          </div>
+          <p class="sub">Sin serie no hay tomo que ofrecer.</p>
+        </div>
+
+      </div>
+      <div class="grid" style="--cols: 4">
+        <div>
+          <p class="cap">V21 Tres puntos</p>
+          <div class="ph">
+            <div class="tb"><i class="ti ti-arrow-left"></i><span class="row" style="flex: 1"><span>Tomo 2 · Capítulo 3</span></span><i class="ti ti-bookmark"></i><i class="ti ti-dots-vertical"></i></div>
+            <div class="tx"><div class="ln" style="width: 100%"></div><div class="ln" style="width: 96%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 62%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 98%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 94%"></div><div class="ln" style="width: 40%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 97%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 55%"></div></div>
+            <div class="menu"><div class="row"><i class="n">5</i> Cambiar archivo</div><div>Identificar libro</div></div>
+          </div>
+          <p class="sub">Cambiar archivo abre el selector que ya existe (V09). Solo si el tomo tiene varios.</p>
+        </div>
+
+        <div>
+          <p class="cap">Ficha: tres puntos</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i><span style="flex: 1"></span><i class="ti ti-heart"></i><i class="ti ti-dots-vertical"></i></div>
+            <div class="body"><div class="shelf" style="background: var(--accent-bg); padding-top: 8px"><div class="sp tall">1</div><div class="cv" style="width: 48px; height: 70px"><span class="band" style="bottom: 6px">60 %</span></div><div class="sp tall">3</div></div>
+              <div style="font-size: 12px; font-weight: 600">Make Heroine ga Oosugiru!</div>
+              <div class="mu">Tomos</div>
+              <div class="tl"><div class="cv sm"></div><div style="flex: 1">Tomo 1</div></div>
+              <div class="tl"><div class="cv sm"></div><div style="flex: 1">Tomo 2</div></div>
+              <div class="tl"><div class="cv sm"></div><div style="flex: 1">Tomo 3</div></div></div>
+            <div class="menu"><div>Identificar serie</div><div>Marcar toda la serie como terminada</div><div class="row" style="border-top: 1px solid var(--border); font-weight: 600"><i class="n">6</i> Quitar de la biblioteca</div></div>
+          </div>
+          <p class="sub">La última y separada, para no tocarla sin querer.</p>
+        </div>
+
+        <div>
+          <p class="cap">V30 Confirmación</p>
+          <div class="ph">
+            <div class="top"><i class="ti ti-arrow-left"></i><span style="flex: 1"></span><i class="ti ti-heart"></i><i class="ti ti-dots-vertical"></i></div>
+            <div class="body"><div class="shelf" style="background: var(--accent-bg); padding-top: 8px"><div class="sp tall">1</div><div class="cv" style="width: 48px; height: 70px"><span class="band" style="bottom: 6px">60 %</span></div><div class="sp tall">3</div></div>
+              <div style="font-size: 12px; font-weight: 600">Make Heroine ga Oosugiru!</div>
+              <div class="mu">Tomos</div>
+              <div class="tl"><div class="cv sm"></div><div style="flex: 1">Tomo 1</div></div>
+              <div class="tl"><div class="cv sm"></div><div style="flex: 1">Tomo 2</div></div>
+              <div class="tl"><div class="cv sm"></div><div style="flex: 1">Tomo 3</div></div></div>
+            <div class="dim"><div class="dlg">
+              <div class="t">¿Quitar Make Heroine ga Oosugiru! de la biblioteca?</div>
+              <div><i class="n">7</i> Se borrarán el progreso, los marcadores y los estados de sus 3 tomos. Esto no se puede deshacer.</div>
+              <div class="mu">Los archivos siguen en tu carpeta y pasan a Ajustes &gt; Archivos ignorados.</div>
+              <div class="acts"><span>Cancelar</span><span style="color: var(--danger-text)">Quitar</span></div>
+            </div></div>
+          </div>
+          <p class="sub">Es de lo poco que pide confirmación, porque borra datos.</p>
+        </div>
+
+        <div>
+          <p class="cap">Después de quitar</p>
+          <div class="ph">
+            <div class="top"><span style="flex: 1">RaccoonTail</span><i class="ti ti-search"></i><i class="ti ti-settings"></i></div>
+            <div class="body"><div style="font-weight: 600">Spice and Wolf</div><div class="shelf"><div class="sp">1</div><div class="cv"></div><div class="cv"></div></div>
+            <div style="font-weight: 600; margin-top: 8px">86</div><div class="shelf"><div class="cv"></div><div class="cv"></div><div class="cv"></div></div></div>
+            <div class="snack"><span><i class="n">8</i> Serie quitada de la biblioteca</span></div>
+          </div>
+          <p class="sub">Vuelve al estante. Si la voz leía esa serie, se detiene.</p>
+        </div>
+
+      </div>
+    </div>
+  </body>
+</html>

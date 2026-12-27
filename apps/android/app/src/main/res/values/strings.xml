@@ -266,6 +266,17 @@
   <string name="series_start_book">Empezar a leer</string>
   <string name="series_missing_file">Archivo no encontrado</string>
 
+  <!-- Fin del tomo -->
+  <string name="end_finished_volume">Terminaste\nel tomo %1$s</string>
+  <string name="end_finished_book">Terminaste\n%1$s</string>
+  <string name="end_volume">Fin\ndel tomo %1$s</string>
+  <string name="end_book">Fin de\n%1$s</string>
+  <string name="end_next">Sigue: tomo %1$s</string>
+  <string name="end_missing">Aún no tienes\nel tomo %1$s</string>
+  <string name="end_start">Empezar tomo %1$s</string>
+  <string name="end_library">Volver a la biblioteca</string>
+  <string name="end_mark_finished">Marcar como terminado</string>
+
   <!-- Menú de un tomo -->
   <string name="volume_options_of">Opciones de %1$s</string>
   <string name="volume_finish_up_to">Marcar terminados hasta aquí</string>
@@ -273,7 +284,10 @@
   <string name="volume_file">Ver archivo</string>
   <string name="volume_see_series">Ver la serie</string>
   <string name="volume_see_book">Ver la ficha</string>
-  <string name="choose_file_title">¿Cuál quieres leer?</string>
+  <string name="choose_file_title">¿Qué archivo quieres leer?</string>
+  <!-- "EPUB · 45 %" -->
+  <string name="choose_file_detail">%1$s · %2$s</string>
+  <string name="choose_file_not_started">sin empezar</string>
   <string name="choose_file_read">Leer</string>
   <string name="file_folder">En %1$s</string>
   <string name="file_no_folder">Fuera de tus carpetas</string>

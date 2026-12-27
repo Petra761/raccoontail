@@ -36,6 +36,7 @@ import org.readium.r2.navigator.input.DragEvent
 import org.readium.r2.navigator.input.InputListener
 import org.readium.r2.navigator.input.KeyEvent
 import org.readium.r2.navigator.input.TapEvent
+import org.readium.r2.navigator.preferences.ReadingProgression
 import org.readium.r2.navigator.util.DirectionalNavigationAdapter
 import org.readium.r2.shared.ExperimentalReadiumApi
 import org.readium.r2.shared.publication.Link
@@ -52,6 +53,9 @@ private const val VOICE_HIGHLIGHT = "voice"
 
 /** Amarillo de resaltador. Readium lo pinta semitransparente, detrás del texto. */
 private val VOICE_HIGHLIGHT_COLOR = Color.rgb(255, 193, 7)
+
+/** Cuánto hay que deslizar en la última página para pasar de ella, en dp. */
+private const val MINIMUM_END_DRAG = 48
 
 /** Lo que tarda la página en repartir el texto con otra letra. */
 private val REFLOW = 300.milliseconds
@@ -156,6 +160,7 @@ internal fun EpubPages(
     onPageMeasured: (VisiblePage?) -> Unit,
     onEndShown: (page: Locator?) -> Unit,
     onPageTurned: () -> Unit,
+    onPastEnd: () -> Unit,
     onCenterTap: () -> Unit,
     onImageTap: (Url) -> Boolean,
     onLinkTap: (link: Link, footnote: String?) -> Unit,
@@ -169,6 +174,7 @@ internal fun EpubPages(
     val currentOnPageMeasured by rememberUpdatedState(onPageMeasured)
     val currentOnEndShown by rememberUpdatedState(onEndShown)
     val currentOnPageTurned by rememberUpdatedState(onPageTurned)
+    val currentOnPastEnd by rememberUpdatedState(onPastEnd)
     val currentOnCenterTap by rememberUpdatedState(onCenterTap)
     val currentOnImageTap by rememberUpdatedState(onImageTap)
     val currentOnLinkTap by rememberUpdatedState(onLinkTap)
@@ -181,6 +187,14 @@ internal fun EpubPages(
 
     // Pone el fragment al entrar y lo quita al salir de la pantalla.
     DisposableEffect(publication) {
+        val endDetector =
+            EndDetector(
+                minimumDrag = MINIMUM_END_DRAG * activity.resources.displayMetrics.density,
+                isRightToLeft = {
+                    controller.fragment?.settings?.value?.readingProgression ==
+                        ReadingProgression.RTL
+                }
+            )
         fragmentManager.fragmentFactory =
             EpubNavigatorFactory(publication).createFragmentFactory(
                 initialLocator = initialLocator,
@@ -193,7 +207,10 @@ internal fun EpubPages(
                         controller.fragment?.isScrolling ?: preferences.scroll ==
                             true
                     },
-                    onEndShown = { page -> currentOnEndShown(page) }
+                    onEndShown = { page ->
+                        endDetector.isAtEnd = page != null
+                        currentOnEndShown(page)
+                    }
                 ),
                 configuration =
                     EpubNavigatorFragment.Configuration {
@@ -216,7 +233,16 @@ internal fun EpubPages(
             }
         )
         fragment.addInputListener(
-            ScrollListener(fragment, publication, onScrolled = { currentOnPageTurned() })
+            ScrollListener(
+                fragment = fragment,
+                publication = publication,
+                onScrolled = { currentOnPageTurned() },
+                onPastEnd = { currentOnPastEnd() }
+            )
+        )
+        // Antes que los bordes: tras la última página ya no hay otra que pasar.
+        fragment.addInputListener(
+            PastEndListener(fragment, endDetector, onPastEnd = { currentOnPastEnd() })
         )
         fragment.addInputListener(
             PageTurnListener(
@@ -325,6 +351,34 @@ private class PageTurnListener(
         val sideways = abs(event.offset.x) > abs(event.offset.y)
         if (event.type == DragEvent.Type.End && sideways && !isScrolling()) onPageTurned()
         // El propio lector de Readium mueve la página con el dedo.
+        return false
+    }
+}
+
+/** Avisa cuando se quiere pasar de la última página del libro. */
+@OptIn(ExperimentalReadiumApi::class)
+private class PastEndListener(
+    private val fragment: EpubNavigatorFragment,
+    private val detector: EndDetector,
+    private val onPastEnd: () -> Unit
+) : InputListener {
+    override fun onTap(event: TapEvent): Boolean {
+        val width = fragment.publicationView.width.toFloat()
+        val isPastEnd = !fragment.isScrolling && detector.onTap(event.point.x, width)
+        if (isPastEnd) onPastEnd()
+        return isPastEnd
+    }
+
+    override fun onDrag(event: DragEvent): Boolean {
+        if (fragment.isScrolling) return false
+        when (event.type) {
+            DragEvent.Type.Start -> detector.onDragStart()
+
+            DragEvent.Type.Move -> Unit
+
+            DragEvent.Type.End ->
+                if (detector.onDragEnd(event.offset.x, event.offset.y)) onPastEnd()
+        }
         return false
     }
 }

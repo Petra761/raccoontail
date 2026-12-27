@@ -30,7 +30,11 @@ sealed interface VolumeDialog {
         VolumeDialog
 
     /** El tomo tiene varios archivos: el usuario elige cuál leer. */
-    data class ChooseFile(val files: List<ShelfFile>, val suggested: ShelfFile) : VolumeDialog
+    data class ChooseFile(
+        val volume: ShelfVolume,
+        val files: List<ShelfFile>,
+        val suggested: ShelfFile
+    ) : VolumeDialog
 
     /** El archivo ya no está en [location]. */
     data class Missing(val location: FileLocation) : VolumeDialog
@@ -97,7 +101,7 @@ class VolumeActionsViewModel @Inject constructor(
             is VolumeToOpen.Open -> read(toOpen.file)
 
             is VolumeToOpen.Choose ->
-                _dialog.value = VolumeDialog.ChooseFile(toOpen.files, toOpen.suggested)
+                _dialog.value = VolumeDialog.ChooseFile(volume, toOpen.files, toOpen.suggested)
 
             is VolumeToOpen.Missing -> explainMissing(volume.currentFile ?: toOpen.files.first())
         }
@@ -120,7 +124,7 @@ class VolumeActionsViewModel @Inject constructor(
     fun chooseFile(volume: ShelfVolume) {
         val available = volume.availableFiles
         val current = available.find { it.fileId == volume.lastReadFileId } ?: available.first()
-        _dialog.value = VolumeDialog.ChooseFile(available, current)
+        _dialog.value = VolumeDialog.ChooseFile(volume, available, current)
     }
 
     fun showFiles(volume: ShelfVolume) {
@@ -221,6 +225,3 @@ class VolumeActionsViewModel @Inject constructor(
         }
     }
 }
-
-/** Los archivos que se pueden abrir. */
-val ShelfVolume.availableFiles: List<ShelfFile> get() = files.filter { !it.isMissing }

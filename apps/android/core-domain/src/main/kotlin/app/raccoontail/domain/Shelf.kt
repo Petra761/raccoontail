@@ -108,9 +108,12 @@ data class ShelfVolume(
 
     val lastReadAt: Instant? get() = currentFile?.lastReadAt
 
+    /** Los archivos que se pueden abrir. */
+    val availableFiles: List<ShelfFile> get() = files.filter { !it.isMissing }
+
     /** Qué hacer al tocarlo. */
     fun toOpen(): VolumeToOpen {
-        val available = files.filter { !it.isMissing }
+        val available = availableFiles
         val known = available.find { it.fileId == lastReadFileId } ?: available.singleOrNull()
         return when {
             known != null -> VolumeToOpen.Open(known)

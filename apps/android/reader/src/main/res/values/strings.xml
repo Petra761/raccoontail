@@ -3,6 +3,9 @@
   <string name="reader_back">Volver</string>
   <string name="reader_close">Cerrar</string>
   <!-- Lo que lee TalkBack en vez del número suelto. %1$s: "2" o "4,5". -->
+  <string name="reader_more">Más opciones</string>
+  <string name="reader_change_file">Cambiar archivo</string>
+  <string name="reader_identify">Identificar libro</string>
   <string name="reader_volume">Tomo %1$s</string>
 
   <!-- Notas y saltos -->

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -53,10 +52,13 @@ import app.raccoontail.data.series.BookInLibrary
 import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.Obi
+import app.raccoontail.design.PaperMenu
+import app.raccoontail.design.PaperMenuItem
 import app.raccoontail.design.Ribbon
 import app.raccoontail.design.RibbonMark
 import app.raccoontail.design.RibbonWidth
 import app.raccoontail.design.theme.DisplayFont
+import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.domain.formatVolume
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
@@ -78,7 +80,7 @@ private val VolumeNumberStyle =
 
 private val ChapterStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
 
-/** Lo que ocupa el botón de la cinta desde el borde derecho de la barra. */
+/** Lo que queda entre el botón de la cinta y el borde derecho: el de los tres puntos. */
 private val RibbonEnd = 52.dp
 
 /** Barra de arriba: volver, qué se está leyendo y la cinta. */
@@ -89,7 +91,9 @@ internal fun ReaderTopBar(
     inLibrary: BookInLibrary?,
     isPageMarked: Boolean,
     onBack: () -> Unit,
-    onRibbonClick: () -> Unit
+    onRibbonClick: () -> Unit,
+    onChooseFile: () -> Unit,
+    onIdentify: () -> Unit
 ) {
     val colors = LocalBookColors.current
     Surface(color = colors.paper, contentColor = colors.onPaper, shadowElevation = 4.dp) {
@@ -101,7 +105,10 @@ internal fun ReaderTopBar(
                 onIconClick = onBack,
                 actions = {
                     Ribbon(marked = isPageMarked, onToggle = onRibbonClick)
-                    Spacer(Modifier.width(RibbonEnd))
+                    // Sin él queda el hueco: así la cinta no cambia de sitio.
+                    Box(Modifier.width(RibbonEnd)) {
+                        inLibrary?.let { BookMenu(it.volume, onChooseFile, onIdentify) }
+                    }
                 }
             ) {
                 Text(
@@ -121,6 +128,31 @@ internal fun ReaderTopBar(
                 }
             }
             CoverEdge()
+        }
+    }
+}
+
+/** Los tres puntos: lo que se hace con el libro y no con la lectura. */
+@Composable
+private fun BookMenu(volume: ShelfVolume, onChooseFile: () -> Unit, onIdentify: () -> Unit) {
+    var isOpen by remember { mutableStateOf(false) }
+    IconButton(onClick = { isOpen = true }, modifier = Modifier.padding(top = 14.dp)) {
+        Icon(
+            painter = painterResource(R.drawable.reader_ic_more),
+            contentDescription = stringResource(R.string.reader_more)
+        )
+    }
+    if (!isOpen) return
+    PaperMenu(onDismiss = { isOpen = false }) {
+        if (volume.availableFiles.size > 1) {
+            PaperMenuItem(stringResource(R.string.reader_change_file)) {
+                isOpen = false
+                onChooseFile()
+            }
+        }
+        PaperMenuItem(stringResource(R.string.reader_identify)) {
+            isOpen = false
+            onIdentify()
         }
     }
 }

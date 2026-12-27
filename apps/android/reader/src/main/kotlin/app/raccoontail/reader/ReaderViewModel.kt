@@ -25,6 +25,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlin.time.Duration
 import kotlin.time.TimeSource
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -228,6 +229,17 @@ internal class ReaderViewModel @AssistedInject constructor(
         saveReadingTime()
     }
 
+    /**
+     * Se quiso pasar de la última página. Devuelve su tomo cuando ya consta si se terminó, o
+     * `null` si el libro no está en la biblioteca.
+     */
+    suspend fun finishedVolume(): Long? {
+        // La última página no se pasa: su tiempo se cuenta aquí.
+        timer.onPaused()
+        saveReadingTime().join()
+        return (_uiState.value as? ReaderUiState.Reading)?.inLibrary?.volume?.id
+    }
+
     /** Se llama justo antes de saltar a otra parte del libro. */
     fun onJump() {
         val state = _uiState.value as? ReaderUiState.Reading ?: return
@@ -300,10 +312,13 @@ internal class ReaderViewModel @AssistedInject constructor(
         }
     }
 
-    fun onBookmarkDeleted(bookmark: Bookmark) = save { bookmarks.remove(listOf(bookmark)) }
+    fun onBookmarkDeleted(bookmark: Bookmark) {
+        save { bookmarks.remove(listOf(bookmark)) }
+    }
 
-    fun onBookmarkRestored(bookmark: Bookmark) =
+    fun onBookmarkRestored(bookmark: Bookmark) {
         save { bookmarks.restore(bookUri, listOf(bookmark)) }
+    }
 
     /** Lee en voz alta desde [from]: "Escuchar" y "Leer desde aquí". */
     fun onListen(from: Locator?) {
@@ -369,10 +384,10 @@ internal class ReaderViewModel @AssistedInject constructor(
         saveReadingTime()
     }
 
-    private fun saveReadingTime() {
+    private fun saveReadingTime(): Job {
         val time = timer.take()
         val isAtTheEnd = isAtTheEnd()
-        save {
+        return save {
             if (time > Duration.ZERO) statuses.addActiveReading(bookUri, time)
             // También aquí: los dos minutos pueden cumplirse ya en la última página.
             if (isAtTheEnd) statuses.finishReading(bookUri)
@@ -404,9 +419,8 @@ internal class ReaderViewModel @AssistedInject constructor(
      * Guarda de una en una y en el orden en que se piden: el tiempo leído necesita que ya esté
      * la posición. NonCancellable: termina aunque se salga del lector enseguida.
      */
-    private fun save(block: suspend () -> Unit) {
+    private fun save(block: suspend () -> Unit): Job =
         viewModelScope.launch { withContext(NonCancellable) { saving.withLock { block() } } }
-    }
 
     /** Android la llama al salir del lector: se cierra el archivo. La voz sigue. */
     override fun onCleared() {

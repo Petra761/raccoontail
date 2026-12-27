@@ -53,6 +53,10 @@ data class IdentifyDetailsRoute(val target: IdentifyRoute, val entryId: Long) : 
 @Serializable
 data class ReaderRoute(val bookUri: String) : NavKey
 
+/** Fin del tomo (V25). Se abre encima del lector al pasar de la última página. */
+@Serializable
+data class EndOfVolumeRoute(val volumeId: Long) : NavKey
+
 /** Ajustes (V17). */
 @Serializable
 data object SettingsRoute : NavKey

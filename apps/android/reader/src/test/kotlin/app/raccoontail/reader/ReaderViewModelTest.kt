@@ -21,6 +21,7 @@ import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
 import java.io.File
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TestTimeSource
@@ -447,6 +448,29 @@ class ReaderViewModelTest {
             viewModel.onEndShown(page("cap2.xhtml", 1.0))
             waitForStatus(volumeId, ReadingStatus.FINISHED)
         }
+
+    @Test
+    fun `al pasar de la ultima pagina el tomo ya consta como terminado`() = readerTest {
+        val volumeId = addToShelf(ReadingStatus.PENDING)
+        val viewModel = openBook()
+        viewModel.turnTo(page("cap2.xhtml", 0.5))
+        time += 1.minutes
+        // El segundo minuto, con el que cuenta como empezado, se cumple en la última página.
+        viewModel.turnTo(page("cap2.xhtml", 1.0))
+        viewModel.onEndShown(page("cap2.xhtml", 1.0))
+        time += 1.minutes
+
+        assertEquals(volumeId, viewModel.finishedVolume())
+
+        assertEquals(ReadingStatus.FINISHED, database.seriesDao().volume(volumeId)?.readingStatus)
+    }
+
+    @Test
+    fun `un archivo suelto no tiene tomo que terminar`() = readerTest {
+        val viewModel = openBook()
+
+        assertNull(viewModel.finishedVolume())
+    }
 
     @Test
     fun `ajustar la pagina al abrir no cuenta como pasarla`() = readerTest {

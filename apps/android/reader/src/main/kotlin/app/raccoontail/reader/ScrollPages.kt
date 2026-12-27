@@ -76,7 +76,8 @@ internal suspend fun EpubNavigatorFragment.scrollPosition(): ScrollPosition? =
 internal class ScrollListener(
     private val fragment: EpubNavigatorFragment,
     private val publication: Publication,
-    private val onScrolled: () -> Unit
+    private val onScrolled: () -> Unit,
+    private val onPastEnd: () -> Unit
 ) : InputListener {
     /** Dónde estaba la parte al apoyar el dedo. */
     private var atDragStart: Deferred<ScrollPosition?>? = null
@@ -141,10 +142,14 @@ internal class ScrollListener(
         }
     }
 
-    /** Pasa al principio de la parte siguiente o, hacia atrás, al final de la anterior. */
+    /**
+     * Pasa al principio de la parte siguiente o, hacia atrás, al final de la anterior. Tras la
+     * última se acaba el libro.
+     */
     private fun goToPart(direction: Int) {
         val current = fragment.currentLocator.value.href
         val index = publication.readingOrder.indexOfFirstWithHref(current) ?: return
+        if (index + direction > publication.readingOrder.lastIndex) return onPastEnd()
         val link = publication.readingOrder.getOrNull(index + direction) ?: return
         val start = publication.locatorFromLink(link) ?: return
         val progression = if (direction > 0) 0.0 else 1.0

@@ -43,14 +43,22 @@ import app.raccoontail.design.BookTheme
 import app.raccoontail.design.ObiButton
 import app.raccoontail.design.rememberBookPalette
 import app.raccoontail.domain.BookPalette
+import app.raccoontail.domain.ShelfVolume
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.util.Url
 
+/** Lo que se puede hacer desde el lector con el tomo que se lee, en otras pantallas. */
+class VolumeLinks(
+    val onEnd: (volumeId: Long) -> Unit,
+    val onChooseFile: (volume: ShelfVolume) -> Unit,
+    val onIdentify: (volumeId: Long) -> Unit
+)
+
 /** Lector (V21). [bookUri] es la dirección del archivo que dio Android al elegirlo. */
 @Composable
-fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
+fun ReaderScreen(bookUri: String, onBack: () -> Unit, links: VolumeLinks) {
     val viewModel =
         hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(bookUri) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -76,7 +84,8 @@ fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
                         state = state,
                         palette = palette,
                         viewModel = viewModel,
-                        onBack = onBack
+                        onBack = onBack,
+                        links = links
                     )
             }
         }
@@ -89,7 +98,8 @@ private fun Book(
     state: ReaderUiState.Reading,
     palette: BookPalette?,
     viewModel: ReaderViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    links: VolumeLinks
 ) {
     var controlsVisible by rememberSaveable { mutableStateOf(false) }
     var tocVisible by rememberSaveable { mutableStateOf(false) }
@@ -152,6 +162,9 @@ private fun Book(
                     onPageMeasured = viewModel::onPageMeasured,
                     onEndShown = viewModel::onEndShown,
                     onPageTurned = viewModel::onBrowsed,
+                    onPastEnd = {
+                        scope.launch { viewModel.finishedVolume()?.let(links.onEnd) }
+                    },
                     onCenterTap = { controlsVisible = !controlsVisible },
                     onImageTap = { image ->
                         val illustrations = state.illustrations
@@ -189,7 +202,9 @@ private fun Book(
                             scope.launch {
                                 pagesController.visiblePage()?.let(viewModel::onRibbonTapped)
                             }
-                        }
+                        },
+                        onChooseFile = { state.inLibrary?.volume?.let(links.onChooseFile) },
+                        onIdentify = { state.inLibrary?.volume?.id?.let(links.onIdentify) }
                     )
                 }
                 PageRibbon(

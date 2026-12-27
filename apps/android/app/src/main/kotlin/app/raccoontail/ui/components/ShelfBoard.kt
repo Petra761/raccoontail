@@ -10,17 +10,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import app.raccoontail.design.theme.LocalBoardColors
 
-private val TopHeight = 7.dp
-private val EdgeHeight = 4.dp
-
-/** La tabla sobre la que están los libros. */
+/** La tabla sobre la que están los libros. Con [isThick], para los que se ven grandes. */
 @Composable
-fun ShelfBoard(modifier: Modifier = Modifier) {
+fun ShelfBoard(modifier: Modifier = Modifier, isThick: Boolean = false) {
+    val topHeight = if (isThick) 12.dp else 7.dp
+    val edgeHeight = if (isThick) 5.dp else 4.dp
     val colors = LocalBoardColors.current
     Spacer(
-        modifier.fillMaxWidth().height(TopHeight + EdgeHeight).drawBehind {
+        modifier.fillMaxWidth().height(topHeight + edgeHeight).drawBehind {
             drawRect(colors.edge)
-            drawRect(colors.top, size = Size(size.width, TopHeight.toPx()))
+            drawRect(colors.top, size = Size(size.width, topHeight.toPx()))
         }
     )
 }

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
 import app.raccoontail.data.series.FileLocation
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.shelf.SheetChoice
 import app.raccoontail.shelf.SheetMargin
@@ -51,7 +52,6 @@ import app.raccoontail.shelf.statusName
 import app.raccoontail.ui.components.FileName
 import app.raccoontail.ui.formatPercent
 import app.raccoontail.ui.languageTitle
-import app.raccoontail.ui.theme.RaccoonTailTheme
 import app.raccoontail.ui.volumeName
 
 /** Con la letra más grande que esto, los tres estados no caben en una fila. */

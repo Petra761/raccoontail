@@ -30,10 +30,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.raccoontail.ui.theme.Paper
-import app.raccoontail.ui.theme.RaccoonTailTheme
-import app.raccoontail.ui.theme.TintaInk
-import app.raccoontail.ui.theme.TitleFont
+import app.raccoontail.design.theme.Paper
+import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.design.theme.TintaInk
+import app.raccoontail.design.theme.TitleFont
 import coil3.compose.AsyncImage
 import java.io.File
 

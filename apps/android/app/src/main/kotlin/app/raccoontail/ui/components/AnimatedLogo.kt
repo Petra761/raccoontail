@@ -31,15 +31,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import app.raccoontail.R
-import app.raccoontail.ui.theme.PageBack
-import app.raccoontail.ui.theme.Paper
-import app.raccoontail.ui.theme.RaccoonTailTheme
-import app.raccoontail.ui.theme.TintaCover
-import app.raccoontail.ui.theme.TintaDarkCover
-import app.raccoontail.ui.theme.TintaDarkInk
-import app.raccoontail.ui.theme.TintaDarkSpine
-import app.raccoontail.ui.theme.TintaInk
-import app.raccoontail.ui.theme.TintaSpine
+import app.raccoontail.design.systemAnimationsEnabled
+import app.raccoontail.design.theme.PageBack
+import app.raccoontail.design.theme.Paper
+import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.design.theme.TintaCover
+import app.raccoontail.design.theme.TintaDarkCover
+import app.raccoontail.design.theme.TintaDarkInk
+import app.raccoontail.design.theme.TintaDarkSpine
+import app.raccoontail.design.theme.TintaInk
+import app.raccoontail.design.theme.TintaSpine
 import kotlin.math.abs
 
 // El logo animado del kit de marca (docs/brand/), dibujado por la app.

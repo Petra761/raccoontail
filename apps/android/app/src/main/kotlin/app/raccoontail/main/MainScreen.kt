@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.data.series.ShelfSettings
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.ShelfFilters
 import app.raccoontail.shelf.ScreenMargin
 import app.raccoontail.shelf.ShelfActions
@@ -55,7 +56,6 @@ import app.raccoontail.ui.components.CenteredMessage
 import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.LogoTitle
 import app.raccoontail.ui.components.NoticeCard
-import app.raccoontail.ui.theme.RaccoonTailTheme
 
 /** Las hojas que se abren sobre el estante. */
 private enum class OpenSheet {

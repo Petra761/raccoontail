@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.ui.components.BackTopBar
-import app.raccoontail.ui.theme.RaccoonTailTheme
 
 /** Ajustes (V17). Cada opción llega con la función que la usa. */
 @Composable

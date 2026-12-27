@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.LibrarySearch
 import app.raccoontail.domain.SearchResults
 import app.raccoontail.shelf.ScreenMargin
@@ -64,7 +65,6 @@ import app.raccoontail.shelf.ShelfActions
 import app.raccoontail.shelf.previewShelf
 import app.raccoontail.ui.components.CenteredMessage
 import app.raccoontail.ui.components.NoticeCard
-import app.raccoontail.ui.theme.RaccoonTailTheme
 
 /** Lo que se puede hacer en la búsqueda, además de abrir un resultado. */
 class SearchEvents(

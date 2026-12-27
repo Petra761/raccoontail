@@ -8,7 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
-import app.raccoontail.ui.theme.LocalBoardColors
+import app.raccoontail.design.theme.LocalBoardColors
 
 private val TopHeight = 7.dp
 private val EdgeHeight = 4.dp

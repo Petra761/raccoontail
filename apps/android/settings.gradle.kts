@@ -45,6 +45,7 @@ include(":core-catalog")
 
 // Módulos de Android.
 include(":data")
+include(":design")
 include(":folders")
 include(":importing")
 include(":reader")

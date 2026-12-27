@@ -20,6 +20,7 @@ android {
 
 dependencies {
     implementation(project(":data"))
+    implementation(project(":design"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

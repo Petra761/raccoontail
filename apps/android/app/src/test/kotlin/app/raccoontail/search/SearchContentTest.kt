@@ -13,12 +13,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.LibrarySearch
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.shelf.ShelfActions
 import app.raccoontail.shelf.previewShelf
-import app.raccoontail.ui.theme.RaccoonTailTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

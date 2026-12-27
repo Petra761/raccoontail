@@ -31,11 +31,12 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.raccoontail.design.theme.DisplayFont
+import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.design.theme.TitleFont
+import app.raccoontail.design.theme.rgb
 import app.raccoontail.domain.PAPER_SPINE
 import app.raccoontail.domain.spineTextColor
-import app.raccoontail.ui.theme.DisplayFont
-import app.raccoontail.ui.theme.RaccoonTailTheme
-import app.raccoontail.ui.theme.TitleFont
 
 private val EdgeWidth = 2.dp
 
@@ -92,9 +93,6 @@ fun Spine(color: Int?, number: String?, modifier: Modifier = Modifier, title: St
         }
     }
 }
-
-/** Un color 0xRRGGBB, sin transparencia. */
-fun rgb(color: Int): Color = Color(0xFF000000 or color.toLong())
 
 /** Un tamaño de letra que no crece con el del sistema: el lomo no crece con él. */
 @Composable

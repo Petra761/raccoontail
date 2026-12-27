@@ -46,6 +46,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
 import app.raccoontail.data.catalog.SavedWork
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.CatalogSource
 import app.raccoontail.domain.CatalogTitle
 import app.raccoontail.domain.CatalogWork
@@ -58,7 +59,6 @@ import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.CatalogCover
 import app.raccoontail.ui.components.FileName
 import app.raccoontail.ui.kindName
-import app.raccoontail.ui.theme.RaccoonTailTheme
 
 /**
  * Buscar en el catálogo (V14). Empieza con lo que la app encontró o buscando el título que

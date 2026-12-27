@@ -23,10 +23,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.raccoontail.ui.theme.DisplayFont
-import app.raccoontail.ui.theme.Paper
-import app.raccoontail.ui.theme.RaccoonTailTheme
-import app.raccoontail.ui.theme.TintaInk
+import app.raccoontail.design.theme.DisplayFont
+import app.raccoontail.design.theme.Paper
+import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.design.theme.TintaInk
 
 /** Hasta dónde crece la faja con la letra del sistema. Más taparía la portada. */
 private const val LARGEST_FONT_SCALE = 1.3f

@@ -34,10 +34,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.raccoontail.R
+import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.ui.components.ShelfBoard
 import app.raccoontail.ui.components.Spine
-import app.raccoontail.ui.theme.WorkTitleStyle
 
 /** Margen a los lados de la pantalla. */
 internal val ScreenMargin = 16.dp

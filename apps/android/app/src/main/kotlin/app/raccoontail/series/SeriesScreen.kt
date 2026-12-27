@@ -45,6 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
+import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.design.theme.SectionStyle
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
@@ -59,8 +61,6 @@ import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.SmallCoverWidth
 import app.raccoontail.ui.formatPercent
 import app.raccoontail.ui.languageTitle
-import app.raccoontail.ui.theme.RaccoonTailTheme
-import app.raccoontail.ui.theme.SectionStyle
 import app.raccoontail.ui.volumeName
 
 /** Ficha de una serie o de un libro suelto (V07). */

@@ -30,12 +30,12 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.ProgressBand
-import app.raccoontail.ui.theme.DisplayFont
 
 /** Lo que falta se ve a medias. */
 private const val MISSING_ALPHA = 0.5f

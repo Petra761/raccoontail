@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.palette.graphics.Palette
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.domain.CoverColor
+import app.raccoontail.domain.accentColor
 import app.raccoontail.domain.spineColor
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -16,7 +17,7 @@ private const val COLOR_COUNT = 16
 private const val SHRINK_BY = 8
 
 /**
- * Calcula el color del lomo de cada tomo a partir de su portada. Se hace una sola vez y se
+ * Calcula el color del lomo de cada tomo, y el segundo, a partir de su portada. Se hace una sola vez y se
  * guarda: así el estante no tiene que leer las portadas de los tomos que muestra de lomo.
  */
 class SpineColorRepository @Inject constructor(database: RaccoonTailDatabase) {
@@ -26,8 +27,9 @@ class SpineColorRepository @Inject constructor(database: RaccoonTailDatabase) {
     suspend fun fillMissing() {
         dao.observeWithoutSpineColor().collect { volumes ->
             for (volume in volumes) {
-                val color = spineColor(volume.coverPath?.let { colorsOf(it) }.orEmpty())
-                dao.saveSpineColor(volume.id, volume.coverPath, color)
+                val colors = volume.coverPath?.let { colorsOf(it) }.orEmpty()
+                val spine = spineColor(colors)
+                dao.saveSpineColor(volume.id, volume.coverPath, spine, accentColor(colors, spine))
             }
         }
     }

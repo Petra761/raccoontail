@@ -83,7 +83,8 @@ internal fun ShelfSeriesRow.toShelfSeries() = ShelfSeries(
                     status = row.volume.readingStatus,
                     lastReadFileId = row.volume.lastReadFileId,
                     addedAt = row.volume.createdAt,
-                    spineColor = row.volume.spineColor
+                    spineColor = row.volume.spineColor,
+                    accentColor = row.volume.accentColor
                 )
             }
 )

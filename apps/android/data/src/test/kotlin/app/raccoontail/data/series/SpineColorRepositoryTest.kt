@@ -52,6 +52,21 @@ class SpineColorRepositoryTest {
     }
 
     @Test
+    fun `guarda a la vez el color del lomo y el segundo color`() = runBlocking {
+        val seriesId = dao.insert(seriesRow())
+        val twoColors = cover("a", 0xFF1D3A65, second = 0xFFD07030)
+        val both = dao.insert(volumeRow(seriesId, 1.0).copy(coverPath = twoColors))
+        val one = dao.insert(volumeRow(seriesId, 2.0).copy(coverPath = cover("b", 0xFF1D3A65)))
+        val job = launch { spines.fillMissing() }
+
+        assertColor(0x1D3A65, waitForColor(both))
+        assertColor(0xD07030, checkNotNull(dao.volume(both)?.accentColor))
+        waitForColor(one)
+        assertEquals(null, dao.volume(one)?.accentColor)
+        job.cancel()
+    }
+
+    @Test
     fun `cambiar la portada lo calcula otra vez`() = runBlocking {
         val seriesId = dao.insert(seriesRow())
         val id = dao.insert(volumeRow(seriesId, 1.0).copy(coverPath = cover("a", 0xFF1D3A65)))
@@ -85,7 +100,7 @@ class SpineColorRepositoryTest {
         runBlocking {
             val id = dao.insert(volumeRow(dao.insert(seriesRow()), 1.0).copy(coverPath = "/b.jpg"))
 
-            dao.saveSpineColor(id, "/a.jpg", 0x1D3A65)
+            dao.saveSpineColor(id, "/a.jpg", 0x1D3A65, accent = null)
 
             assertEquals(null, dao.volume(id)?.spineColor)
         }
@@ -103,11 +118,12 @@ class SpineColorRepositoryTest {
         }
     }
 
-    /** Una portada blanca con una franja de [color]. */
-    private fun cover(name: String, color: Long): String {
+    /** Una portada blanca con una franja de [color] y, debajo, otra menor de [second]. */
+    private fun cover(name: String, color: Long, second: Long = 0xFFFFFFFF): String {
         val bitmap = Bitmap.createBitmap(200, 300, Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(Color.WHITE)
         for (x in 0 until 200) for (y in 0 until 120) bitmap.setPixel(x, y, color.toInt())
+        for (x in 0 until 200) for (y in 120 until 160) bitmap.setPixel(x, y, second.toInt())
         val file = File(folder.root, "$name.png")
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         return file.path

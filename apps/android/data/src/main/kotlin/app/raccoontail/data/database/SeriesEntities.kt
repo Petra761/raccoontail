@@ -84,8 +84,8 @@ data class SeriesAuthorEntity(
 /**
  * Un tomo de una serie. Puede tener varios archivos: idiomas o formatos distintos.
  *
- * [spineColor] sale de la portada: quien cambie [coverPath] tiene que dejarlo en `null`, que
- * significa "sin calcular".
+ * [spineColor] y [accentColor] salen de la portada y se calculan juntos: quien cambie
+ * [coverPath] tiene que dejar [spineColor] en `null`, que significa "sin calcular".
  */
 @Entity(
     tableName = "volume",
@@ -113,6 +113,7 @@ data class VolumeEntity(
     @ColumnInfo(name = "cover_path") val coverPath: String? = null,
     @ColumnInfo(name = "cover_source") val coverSource: CoverSource? = null,
     @ColumnInfo(name = "spine_color") val spineColor: Int? = null,
+    @ColumnInfo(name = "accent_color") val accentColor: Int? = null,
     @ColumnInfo(name = "reading_status", defaultValue = "PENDING")
     val readingStatus: ReadingStatus = ReadingStatus.PENDING,
     @ColumnInfo(name = "status_set_manually", defaultValue = "0")

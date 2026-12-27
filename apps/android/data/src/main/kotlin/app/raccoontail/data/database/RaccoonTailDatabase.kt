@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * adapta los datos que el usuario ya tiene. Sin ella, la app no abriría.
  */
 @Database(
-    version = 5,
+    version = 6,
     entities = [
         WatchedFolderEntity::class,
         BookFileEntity::class,
@@ -40,7 +40,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         // Las tablas no cambian: solo pone en la cola lo que faltaba consultar.
         AutoMigration(from = 3, to = 4, spec = QueueOldProposals::class),
         // Añade series.is_favorite y volume.spine_color.
-        AutoMigration(from = 4, to = 5)
+        AutoMigration(from = 4, to = 5),
+        // Añade volume.accent_color.
+        AutoMigration(from = 5, to = 6, spec = RecalculateCoverColors::class)
     ]
 )
 @TypeConverters(Converters::class)
@@ -66,5 +68,12 @@ abstract class RaccoonTailDatabase : RoomDatabase() {
 internal class QueueOldProposals : AutoMigrationSpec {
     override fun onPostMigrate(db: SupportSQLiteDatabase) {
         db.execSQL("UPDATE review_item SET status = 'PENDING_LOOKUP' WHERE status = 'READY'")
+    }
+}
+
+/** Los tomos que ya tenían el color del lomo también reciben el segundo color. */
+internal class RecalculateCoverColors : AutoMigrationSpec {
+    override fun onPostMigrate(db: SupportSQLiteDatabase) {
+        db.execSQL("UPDATE volume SET spine_color = NULL")
     }
 }

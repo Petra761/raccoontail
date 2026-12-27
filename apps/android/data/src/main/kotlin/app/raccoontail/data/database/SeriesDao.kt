@@ -180,11 +180,11 @@ interface SeriesDao {
     /** Solo si su portada sigue siendo [coverPath]: pudo cambiar mientras se calculaba. */
     @Query(
         """
-        UPDATE volume SET spine_color = :color
+        UPDATE volume SET spine_color = :color, accent_color = :accent
         WHERE id = :volumeId AND cover_path IS :coverPath
         """
     )
-    suspend fun saveSpineColor(volumeId: Long, coverPath: String?, color: Int)
+    suspend fun saveSpineColor(volumeId: Long, coverPath: String?, color: Int, accent: Int?)
 
     /** Borra los tomos de la lista que se quedaron sin archivos. */
     @Query(

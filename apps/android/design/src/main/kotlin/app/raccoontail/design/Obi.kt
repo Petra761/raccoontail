@@ -1,0 +1,164 @@
+package app.raccoontail.design
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.raccoontail.design.theme.TitleFont
+
+// La faja (obi) es la banda de papel que abraza los libros japoneses. Aquí envuelve lo más
+// importante: el número del tomo, la opción elegida y el botón principal.
+
+/** Esquinas casi rectas, como las de una hoja. */
+val PaperShape = RoundedCornerShape(3.dp)
+
+/** Título de una pieza: opciones, capítulos y botones. */
+val LabelStyle =
+    TextStyle(
+        fontFamily = TitleFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp
+    )
+
+private val ButtonStyle = LabelStyle.copy(fontSize = 16.sp, lineHeight = 22.sp)
+
+private val ButtonHeight = 52.dp
+
+/** Rojo de lo que no se puede deshacer. */
+private val Danger = Color(0xFFA3262A)
+
+/** Color de una banda con un filete fino cerca de cada borde. */
+fun Modifier.obi(color: Color, line: Color, lineWidth: Dp = 2.dp): Modifier = drawBehind {
+    drawRect(color)
+    val stripe = Size(size.width, lineWidth.toPx())
+    val margin = 3.dp.toPx()
+    drawRect(line, topLeft = Offset(0f, margin), size = stripe)
+    drawRect(line, topLeft = Offset(0f, size.height - margin - stripe.height), size = stripe)
+}
+
+/** Faja con los colores de la obra. El texto de dentro toma el color que se lee en ella. */
+@Composable
+fun Obi(
+    modifier: Modifier = Modifier,
+    contentAlignment: Alignment = Alignment.Center,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val colors = LocalBookColors.current
+    Box(
+        modifier = modifier.obi(colors.main, colors.accent),
+        contentAlignment = contentAlignment
+    ) {
+        CompositionLocalProvider(LocalContentColor provides colors.onMain) { content() }
+    }
+}
+
+/** Botón principal. Con [isDangerous] va en rojo: lo que hace no se puede deshacer. */
+@Composable
+fun ObiButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isDangerous: Boolean = false
+) {
+    val colors = LocalBookColors.current
+    val band =
+        if (isDangerous) {
+            Modifier.obi(Danger, Color.White.copy(alpha = 0.55f), lineWidth = 1.dp)
+        } else {
+            Modifier.obi(colors.main, colors.accent)
+        }
+    BookButton(
+        text = text,
+        color = if (isDangerous) Color.White else colors.onMain,
+        onClick = onClick,
+        modifier = modifier.clip(PaperShape).then(band)
+    )
+}
+
+/** Botón secundario: papel con el borde del color del texto. */
+@Composable
+fun PaperButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val color = LocalBookColors.current.onPaper
+    BookButton(
+        text = text,
+        color = color,
+        onClick = onClick,
+        modifier =
+            modifier
+                .clip(PaperShape)
+                .background(LocalBookColors.current.paper)
+                .border(2.dp, color, PaperShape)
+    )
+}
+
+/** Acción menor: un texto subrayado, sin caja. */
+@Composable
+fun LinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    BookButton(
+        text = text,
+        color = LocalContentColor.current,
+        onClick = onClick,
+        modifier = modifier.clip(PaperShape),
+        decoration = TextDecoration.Underline
+    )
+}
+
+@Composable
+private fun BookButton(
+    text: String,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    decoration: TextDecoration? = null
+) {
+    Box(
+        modifier =
+            modifier
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = ButtonHeight)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = text,
+            color = color,
+            style = ButtonStyle,
+            textAlign = TextAlign.Center,
+            textDecoration = decoration
+        )
+    }
+}
+
+@PiecePreviews
+@Composable
+private fun ObiButtonPreview() = PiecePreview {
+    ObiButton("Empezar tomo 3", onClick = {}, modifier = Modifier.fillMaxWidth())
+    PaperButton("Volver a la biblioteca", onClick = {}, modifier = Modifier.fillMaxWidth())
+    ObiButton("Quitar", onClick = {}, isDangerous = true)
+    LinkButton("Marcar como terminado", onClick = {})
+}

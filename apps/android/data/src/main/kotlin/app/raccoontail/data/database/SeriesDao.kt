@@ -84,6 +84,27 @@ interface SeriesDao {
     @Query("SELECT * FROM series")
     suspend fun shelf(): List<ShelfSeriesRow>
 
+    /**
+     * La serie del archivo que está en [documentUri] o, si ya no hay ninguno, del que estuvo
+     * ahí antes. Avisa otra vez con cada cambio, como [observeShelf].
+     */
+    @Transaction
+    @Query(
+        """
+        SELECT series.* FROM series
+        JOIN volume ON volume.series_id = series.id
+        JOIN book_file ON book_file.volume_id = volume.id
+        WHERE book_file.id = (
+            SELECT id FROM book_file
+            WHERE document_uri = :documentUri
+                OR id = (SELECT file_id FROM previous_address WHERE document_uri = :documentUri)
+            ORDER BY document_uri = :documentUri DESC
+            LIMIT 1
+        )
+        """
+    )
+    fun observeSeriesOfFile(documentUri: String): Flow<ShelfSeriesRow?>
+
     @Insert
     suspend fun insertTitles(titles: List<SeriesTitleEntity>): List<Long>
 

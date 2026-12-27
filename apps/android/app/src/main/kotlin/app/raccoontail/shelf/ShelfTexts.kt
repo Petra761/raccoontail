@@ -7,9 +7,9 @@ import app.raccoontail.R
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
+import app.raccoontail.domain.formatVolume
 import app.raccoontail.ui.currentLocale
 import app.raccoontail.ui.formatPercent
-import app.raccoontail.ui.formatVolume
 import app.raccoontail.ui.volumeName
 
 // Textos del estante que se repiten en sus vistas y en la ficha.

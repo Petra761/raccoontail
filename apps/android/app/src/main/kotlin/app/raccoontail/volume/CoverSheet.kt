@@ -41,13 +41,13 @@ import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.series.CoverOptions
 import app.raccoontail.data.series.FileCover
 import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.domain.formatVolume
 import app.raccoontail.shelf.SheetMargin
 import app.raccoontail.shelf.ShelfSheet
 import app.raccoontail.shelf.previewShelf
 import app.raccoontail.ui.components.SelectableCover
 import app.raccoontail.ui.components.SelectableCoverPadding
 import app.raccoontail.ui.currentLocale
-import app.raccoontail.ui.formatVolume
 import app.raccoontail.ui.languageName
 
 /** Con este ancho caben tres en un celular corriente. */

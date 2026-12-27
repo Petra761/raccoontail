@@ -1,12 +1,13 @@
-<!-- Material Symbols de Google (licencia Apache 2.0). -->
+<!-- Dibujado para RaccoonTail. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-  android:width="24dp"
-  android:height="24dp"
-  android:viewportWidth="960"
-  android:viewportHeight="960">
-  <group android:translateY="960">
-    <path
-      android:fillColor="#FF000000"
-      android:pathData="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z" />
-  </group>
+  android:width="28dp"
+  android:height="28dp"
+  android:viewportWidth="28"
+  android:viewportHeight="28">
+  <path
+    android:pathData="M7.5,7.5l13,13M20.5,7.5l-13,13"
+    android:strokeWidth="2.6"
+    android:strokeColor="#FF000000"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
 </vector>

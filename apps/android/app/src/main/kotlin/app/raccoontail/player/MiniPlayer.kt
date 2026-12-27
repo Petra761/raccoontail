@@ -28,8 +28,8 @@ import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.data.series.BookLabel
 import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.domain.formatVolume
 import app.raccoontail.ui.currentLocale
-import app.raccoontail.ui.formatVolume
 
 /**
  * Mini reproductor (V28): pausa o detiene la voz sin volver al libro. Tocar el nombre lo abre.

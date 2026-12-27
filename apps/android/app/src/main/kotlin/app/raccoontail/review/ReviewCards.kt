@@ -30,11 +30,11 @@ import app.raccoontail.R
 import app.raccoontail.domain.LookupState
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.UnreadableReason
+import app.raccoontail.domain.formatVolume
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.FileName
 import app.raccoontail.ui.components.SmallCoverWidth
 import app.raccoontail.ui.currentLocale
-import app.raccoontail.ui.formatVolume
 import app.raccoontail.ui.kindName
 import app.raccoontail.ui.languageName
 import app.raccoontail.ui.languageTitle

@@ -11,6 +11,7 @@ import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.reading.testReadingPositions
+import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.BookFormat
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
@@ -38,6 +39,7 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -222,6 +224,26 @@ class ReaderViewModelTest {
         withTimeout(5.seconds) {
             while (viewModel.reading().voice == null) delay(10)
         }
+    }
+
+    @Test
+    fun `los colores del tomo llegan sin volver a abrir el libro`() = readerTest {
+        val volumeId = addToShelf()
+        val viewModel = openBook()
+        val publication = viewModel.reading().publication
+        assertNull(viewModel.reading().inLibrary?.volume?.spineColor)
+
+        database.seriesDao().saveSpineColor(volumeId, coverPath = null, color = 0xB8436A, null)
+
+        withTimeout(5.seconds) {
+            while (viewModel.reading().inLibrary?.volume?.spineColor != 0xB8436A) delay(10)
+        }
+        assertSame(publication, viewModel.reading().publication)
+    }
+
+    @Test
+    fun `un archivo suelto se lee sin tomo`() = readerTest {
+        assertNull(openBook().reading().inLibrary)
     }
 
     @Test
@@ -427,7 +449,16 @@ class ReaderViewModelTest {
         val finder = testBookFinder(RuntimeEnvironment.getApplication(), database)
         val opener = BookOpener(RuntimeEnvironment.getApplication())
         val viewModel =
-            ReaderViewModel(uri, finder, opener, positions, statuses, voice, time)
+            ReaderViewModel(
+                uri,
+                finder,
+                opener,
+                positions,
+                statuses,
+                SeriesRepository(database),
+                voice,
+                time
+            )
         openedReaders += viewModel
         viewModel.reading()
         return viewModel

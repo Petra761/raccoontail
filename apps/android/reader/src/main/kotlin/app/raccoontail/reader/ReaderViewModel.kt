@@ -12,6 +12,8 @@ import app.raccoontail.data.book.currentEntryIndex
 import app.raccoontail.data.book.tableOfContentsEntries
 import app.raccoontail.data.reading.ReadingPositionRepository
 import app.raccoontail.data.reading.ReadingStatusRepository
+import app.raccoontail.data.series.BookInLibrary
+import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.ActiveReadingTimer
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -23,6 +25,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -53,13 +56,18 @@ internal sealed interface ReaderUiState {
         /** Las páginas van detrás de la voz. Es `false` mientras se hojea. */
         val followingVoice: Boolean = true,
         /** Por qué se apagó la voz, hasta que se cierra el aviso. */
-        val voiceFailure: VoiceFailure? = null
+        val voiceFailure: VoiceFailure? = null,
+        /** Su tomo y su serie, o `null` si no está en el estante. */
+        val inLibrary: BookInLibrary? = null
     ) : ReaderUiState {
         /** Avance en todo el libro, de 0 a 1. */
         val progress: Float get() = locator?.locations?.totalProgression?.toFloat() ?: 0f
 
         /** Capítulo actual, como posición dentro de [toc]. */
         val currentTocIndex: Int? get() = locator?.let(::tocIndexAt)
+
+        /** Nombre del capítulo que se está viendo. */
+        val chapter: String? get() = currentTocIndex?.let { index -> toc[index].title }
 
         /** Nombre del capítulo que lee la voz. */
         val voiceChapter: String?
@@ -91,6 +99,7 @@ internal class ReaderViewModel @AssistedInject constructor(
     private val bookOpener: BookOpener,
     private val positions: ReadingPositionRepository,
     private val statuses: ReadingStatusRepository,
+    private val series: SeriesRepository,
     private val voice: VoiceControl,
     timeSource: TimeSource
 ) : ViewModel() {
@@ -123,6 +132,9 @@ internal class ReaderViewModel @AssistedInject constructor(
         // La posición se lee antes de mostrar nada: el libro aparece ya en su página.
         val savedLocator = positions.position(bookUri)
         val savedReturnTo = positions.returnPosition(bookUri)
+        // También el tomo: sus colores están desde el principio.
+        val library = series.observeBook(bookUri)
+        val inLibrary = library.first()
 
         when (val result = bookOpener.open(readableUri.toUri())) {
             is OpenBookResult.Failed -> _uiState.value = ReaderUiState.Failed(result.error)
@@ -136,8 +148,12 @@ internal class ReaderViewModel @AssistedInject constructor(
                         title = title,
                         toc = publication.tableOfContentsEntries(),
                         locator = savedLocator,
-                        returnTo = savedReturnTo
+                        returnTo = savedReturnTo,
+                        inLibrary = inLibrary
                     )
+                viewModelScope.launch {
+                    library.collect { book -> updateReading { it.copy(inLibrary = book) } }
+                }
                 viewModelScope.launch { voice.state.collect(::onVoiceChanged) }
                 positions.saveBookDetails(bookUri, title)
             }

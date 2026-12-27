@@ -4,14 +4,18 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.speech.tts.TextToSpeech
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.raccoontail.data.voice.VoiceError
+import app.raccoontail.design.ObiButton
+import app.raccoontail.design.PaperButton
+import app.raccoontail.design.PaperDialog
 import java.util.Locale
 
 /** Ajustes de voz de Android. No tiene nombre público, pero existe desde Android 4. */
@@ -64,22 +68,22 @@ private fun FailureDialog(
     action: String? = null,
     onAction: () -> Unit = {}
 ) {
-    val closeButton: @Composable () -> Unit = {
-        TextButton(onClick = onClose) { Text(stringResource(R.string.reader_voice_close)) }
-    }
-    AlertDialog(
-        onDismissRequest = onClose,
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = {
-            if (action == null) {
-                closeButton()
-            } else {
-                TextButton(onClick = onAction) { Text(action) }
+    PaperDialog(
+        title = title,
+        onDismiss = onClose,
+        buttons = {
+            if (action != null) {
+                ObiButton(action, onClick = onAction, modifier = Modifier.fillMaxWidth())
             }
-        },
-        dismissButton = if (action == null) null else closeButton
-    )
+            PaperButton(
+                text = stringResource(R.string.reader_close),
+                onClick = onClose,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    ) {
+        Text(text = text, style = MaterialTheme.typography.bodyLarge)
+    }
 }
 
 /** Abre la descarga de voces del motor o, si no la tiene, los ajustes de voz. */

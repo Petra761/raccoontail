@@ -14,10 +14,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.domain.ReviewEntry
+import app.raccoontail.domain.formatVolume
 import app.raccoontail.ui.components.FileName
 import app.raccoontail.ui.currentLocale
 import app.raccoontail.ui.formatPercent
-import app.raccoontail.ui.formatVolume
 
 /** Confirmar reemplazo (V13): dice qué cambia y qué no antes de hacerlo. */
 @Composable

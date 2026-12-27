@@ -2,8 +2,8 @@ package app.raccoontail.identify
 
 import app.raccoontail.data.catalog.CoverChoice
 import app.raccoontail.domain.CatalogWork
+import app.raccoontail.domain.formatVolume
 import app.raccoontail.domain.titleKey
-import app.raccoontail.ui.formatVolume
 import app.raccoontail.ui.isValidVolume
 import app.raccoontail.ui.parseVolume
 import java.util.Locale

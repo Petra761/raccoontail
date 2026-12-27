@@ -9,23 +9,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,10 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -51,6 +39,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.data.book.OpenBookError
+import app.raccoontail.design.BookTheme
+import app.raccoontail.design.ObiButton
+import app.raccoontail.design.rememberBookPalette
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
@@ -65,14 +56,21 @@ fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
     // Al salir, cambiar de app o apagar la pantalla deja de contar el tiempo de lectura.
     LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onHidden() } }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        when (val state = uiState) {
-            ReaderUiState.Loading -> LoadingBook()
+    // Mientras se lee, todo toma los colores de la portada del tomo.
+    val volume = (uiState as? ReaderUiState.Reading)?.inLibrary?.volume
+    BookTheme(rememberBookPalette(volume?.spineColor, volume?.accentColor)) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            when (val state = uiState) {
+                ReaderUiState.Loading -> LoadingBook()
 
-            is ReaderUiState.Failed -> OpenBookFailed(state.error, onBack)
+                is ReaderUiState.Failed -> OpenBookFailed(state.error, onBack)
 
-            is ReaderUiState.Reading ->
-                Book(state = state, viewModel = viewModel, onBack = onBack)
+                is ReaderUiState.Reading ->
+                    Book(state = state, viewModel = viewModel, onBack = onBack)
+            }
         }
     }
 }
@@ -139,7 +137,12 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                     enter = fadeIn(),
                     exit = fadeOut()
                 ) {
-                    TopControls(title = state.title, onBack = onBack)
+                    ReaderTopBar(
+                        title = state.title,
+                        chapter = state.chapter,
+                        inLibrary = state.inLibrary,
+                        onBack = onBack
+                    )
                 }
                 Column(
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
@@ -171,7 +174,8 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                         enter = fadeIn(),
                         exit = fadeOut()
                     ) {
-                        BottomControls(
+                        ReaderBottomBar(
+                            chapter = state.chapter,
                             progress = state.progress,
                             onTocClick = { tocVisible = true },
                             // Con la voz encendida se maneja desde su barra.
@@ -230,69 +234,15 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TopControls(title: String, onBack: () -> Unit) {
-    TopAppBar(
-        title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painter = painterResource(R.drawable.reader_ic_arrow_back),
-                    contentDescription = stringResource(R.string.reader_back)
-                )
-            }
-        },
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
-            )
-    )
-}
-
-@Composable
-private fun BottomControls(progress: Float, onTocClick: () -> Unit, onListenClick: (() -> Unit)?) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    // Encima de la barra de voz no hace falta: ella ya deja el sitio.
-                    .then(
-                        if (onListenClick != null) Modifier.navigationBarsPadding() else Modifier
-                    )
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth(),
-                // Gris: con el color por defecto, azul, la barra parece siempre llena.
-                trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = onTocClick) { Text(stringResource(R.string.reader_toc)) }
-                if (onListenClick != null) {
-                    TextButton(onClick = onListenClick) {
-                        Text(stringResource(R.string.reader_voice_listen))
-                    }
-                }
-                Text(text = formatPercent(progress), style = MaterialTheme.typography.bodyMedium)
-            }
-        }
-    }
-}
-
 /** Deshace un salto: lleva de nuevo a la página que se estaba leyendo. */
 @Composable
 private fun ReturnButton(returnTo: Locator, onClick: () -> Unit) {
     val progress = returnTo.locations.totalProgression?.toFloat() ?: 0f
-    Button(onClick = onClick, modifier = Modifier.padding(8.dp)) {
-        Text(stringResource(R.string.reader_return, formatPercent(progress)))
-    }
+    ObiButton(
+        text = stringResource(R.string.reader_return, formatPercent(progress)),
+        onClick = onClick,
+        modifier = Modifier.padding(8.dp)
+    )
 }
 
 @Composable
@@ -320,7 +270,7 @@ private fun OpenBookFailed(error: OpenBookError, onBack: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center
         )
-        Button(onClick = onBack) { Text(stringResource(R.string.reader_back)) }
+        ObiButton(stringResource(R.string.reader_back), onClick = onBack)
     }
 }
 

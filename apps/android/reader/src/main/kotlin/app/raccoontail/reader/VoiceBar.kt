@@ -1,33 +1,43 @@
 package app.raccoontail.reader
 
 import android.icu.text.NumberFormat
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ElevatedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.raccoontail.design.LabelStyle
+import app.raccoontail.design.LocalBookColors
+import app.raccoontail.design.ObiButton
+import app.raccoontail.design.PaperButton
+import app.raccoontail.design.PaperShape
 
 /** Barra de voz (V26): se queda a la vista mientras la voz está encendida. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -39,15 +49,20 @@ internal fun VoiceBar(
     onNextSpeed: () -> Unit,
     onStop: () -> Unit
 ) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    val colors = LocalBookColors.current
+    Surface(color = colors.paper, contentColor = colors.onPaper) {
         Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    // El canto de la tapa, como en la barra de arriba.
+                    .drawBehind {
+                        drawRect(colors.main, size = Size(size.width, 4.dp.toPx()))
+                    }
                     // Deja siempre el mismo sitio a los botones de Android, se vean o no:
                     // si la barra cambiara de alto, el texto se volvería a repartir.
                     .windowInsetsPadding(WindowInsets.navigationBarsIgnoringVisibility)
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -94,14 +109,14 @@ internal fun VoiceBar(
                             else -> stringResource(R.string.reader_voice_chapter, chapter)
                         },
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = LabelStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 voice.sentence?.locations?.totalProgression?.let { progress ->
                     Text(
                         text = formatPercent(progress.toFloat()),
-                        style = MaterialTheme.typography.bodyMedium
+                        style = NumberStyle
                     )
                 }
             }
@@ -115,11 +130,21 @@ private fun SpeedButton(speed: Float, onClick: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val speedText = NumberFormat.getInstance(locale).format(speed.toDouble())
     val description = stringResource(R.string.reader_voice_speed, speedText)
-    OutlinedButton(
-        onClick = onClick,
-        modifier = Modifier.semantics { contentDescription = description }
+    Box(
+        modifier =
+            Modifier
+                .clip(PaperShape)
+                .clickable(role = Role.Button, onClick = onClick)
+                .border(2.dp, LocalContentColor.current, PaperShape)
+                .defaultMinSize(minWidth = 80.dp, minHeight = 48.dp)
+                .clearAndSetSemantics { contentDescription = description },
+        contentAlignment = Alignment.Center
     ) {
-        Text("$speedText×")
+        Text(
+            text = "$speedText×",
+            style = NumberStyle,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
     }
 }
 
@@ -130,12 +155,12 @@ internal fun BrowsingButtons(
     onGoToVoice: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.padding(16.dp), horizontalAlignment = Alignment.End) {
-        Button(onClick = onListenFromHere) {
-            Text(stringResource(R.string.reader_voice_from_here))
-        }
-        ElevatedButton(onClick = onGoToVoice) {
-            Text(stringResource(R.string.reader_voice_go))
-        }
+    Column(
+        modifier = modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalAlignment = Alignment.End
+    ) {
+        ObiButton(stringResource(R.string.reader_voice_from_here), onClick = onListenFromHere)
+        PaperButton(stringResource(R.string.reader_voice_go), onClick = onGoToVoice)
     }
 }

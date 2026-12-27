@@ -10,6 +10,8 @@ import app.raccoontail.data.book.OpenBookResult
 import app.raccoontail.data.book.TocEntry
 import app.raccoontail.data.book.currentEntryIndex
 import app.raccoontail.data.book.tableOfContentsEntries
+import app.raccoontail.data.reading.Bookmark
+import app.raccoontail.data.reading.BookmarkRepository
 import app.raccoontail.data.reading.ReaderSettings
 import app.raccoontail.data.reading.ReaderSettingsRepository
 import app.raccoontail.data.reading.ReadingPositionRepository
@@ -64,7 +66,11 @@ internal sealed interface ReaderUiState {
         /** Cómo quiere ver el texto el usuario. */
         val settings: ReaderSettings = ReaderSettings(),
         /** Las del libro, o `null` mientras se buscan. */
-        val illustrations: List<Illustration>? = null
+        val illustrations: List<Illustration>? = null,
+        /** En el orden del libro. */
+        val bookmarks: List<Bookmark> = emptyList(),
+        /** Qué parte del texto se ve, o `null` mientras se mide. */
+        val visiblePage: VisiblePage? = null
     ) : ReaderUiState {
         /** Avance en todo el libro, de 0 a 1. */
         val progress: Float get() = locator?.locations?.totalProgression?.toFloat() ?: 0f
@@ -73,11 +79,19 @@ internal sealed interface ReaderUiState {
         val currentTocIndex: Int? get() = locator?.let(::tocIndexAt)
 
         /** Nombre del capítulo que se está viendo. */
-        val chapter: String? get() = currentTocIndex?.let { index -> toc[index].title }
+        val chapter: String? get() = locator?.let(::chapterAt)
+
+        val isPageMarked: Boolean get() = visiblePage?.let { bookmarksIn(it).isNotEmpty() } ?: false
+
+        fun chapterAt(locator: Locator): String? =
+            tocIndexAt(locator)?.let { index -> toc[index].title }
+
+        fun bookmarksIn(page: VisiblePage): List<Bookmark> =
+            bookmarks.filter { page.contains(it.locator) }
 
         /** Nombre del capítulo que lee la voz. */
         val voiceChapter: String?
-            get() = voice?.sentence?.let(::tocIndexAt)?.let { index -> toc[index].title }
+            get() = voice?.sentence?.let(::chapterAt)
 
         private fun tocIndexAt(locator: Locator): Int? =
             currentEntryIndex(toc, publication.readingOrder.indexOfFirstWithHref(locator.href))
@@ -106,6 +120,7 @@ internal class ReaderViewModel @AssistedInject constructor(
     private val positions: ReadingPositionRepository,
     private val statuses: ReadingStatusRepository,
     private val series: SeriesRepository,
+    private val bookmarks: BookmarkRepository,
     private val readerSettings: ReaderSettingsRepository,
     private val voice: VoiceControl,
     timeSource: TimeSource
@@ -162,6 +177,11 @@ internal class ReaderViewModel @AssistedInject constructor(
                     )
                 viewModelScope.launch {
                     library.collect { book -> updateReading { it.copy(inLibrary = book) } }
+                }
+                viewModelScope.launch {
+                    bookmarks.observe(bookUri).collect { marks ->
+                        updateReading { it.copy(bookmarks = marks) }
+                    }
                 }
                 viewModelScope.launch { voice.state.collect(::onVoiceChanged) }
                 viewModelScope.launch {
@@ -240,6 +260,32 @@ internal class ReaderViewModel @AssistedInject constructor(
         updateReading { it.copy(settings = settings) }
         save { readerSettings.update { settings } }
     }
+
+    /** Ya se sabe qué parte del texto se ve. */
+    fun onPageMeasured(page: VisiblePage?) = updateReading { it.copy(visiblePage = page) }
+
+    /**
+     * Se tocó la cinta estando en [page]. Si ya estaba marcada quita todas las marcas que caen en
+     * ella: con la letra más pequeña puede haber varias.
+     */
+    fun onRibbonTapped(page: VisiblePage) {
+        val state = _uiState.value as? ReaderUiState.Reading ?: return
+        val locator = state.locator?.takeIf { it.href.isEquivalent(page.href) } ?: return
+        updateReading { it.copy(visiblePage = page) }
+        val marks = state.bookmarksIn(page)
+        save {
+            if (marks.isEmpty()) {
+                bookmarks.add(bookUri, page.toBookmark(locator), page.label)
+            } else {
+                bookmarks.remove(marks)
+            }
+        }
+    }
+
+    fun onBookmarkDeleted(bookmark: Bookmark) = save { bookmarks.remove(listOf(bookmark)) }
+
+    fun onBookmarkRestored(bookmark: Bookmark) =
+        save { bookmarks.restore(bookUri, listOf(bookmark)) }
 
     /** Lee en voz alta desde [from]: "Escuchar" y "Leer desde aquí". */
     fun onListen(from: Locator?) {

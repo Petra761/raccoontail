@@ -149,6 +149,7 @@ private fun Book(
                     controller = pagesController,
                     activity = activity,
                     onPageChanged = viewModel::onPageChanged,
+                    onPageMeasured = viewModel::onPageMeasured,
                     onEndShown = viewModel::onEndShown,
                     onPageTurned = viewModel::onBrowsed,
                     onCenterTap = { controlsVisible = !controlsVisible },
@@ -182,9 +183,20 @@ private fun Book(
                         title = state.title,
                         chapter = state.chapter,
                         inLibrary = state.inLibrary,
-                        onBack = onBack
+                        isPageMarked = state.isPageMarked,
+                        onBack = onBack,
+                        onRibbonClick = {
+                            scope.launch {
+                                pagesController.visiblePage()?.let(viewModel::onRibbonTapped)
+                            }
+                        }
                     )
                 }
+                PageRibbon(
+                    isMarked = state.isPageMarked,
+                    controlsVisible = controlsVisible,
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
                 Column(
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -274,15 +286,26 @@ private fun Book(
 
         if (tocVisible) {
             BackHandler { tocVisible = false }
-            TableOfContentsScreen(
+            BookIndex(
                 title = state.title,
+                inLibrary = state.inLibrary,
                 entries = state.toc,
                 currentIndex = state.currentTocIndex,
+                bookmarks = state.bookmarks,
+                chapterOf = state::chapterAt,
                 onEntryClick = { entry ->
                     jumpTo(entry.link)
                     tocVisible = false
                     controlsVisible = false
                 },
+                onBookmarkClick = { bookmark ->
+                    viewModel.onJump()
+                    pagesController.goTo(bookmark.locator)
+                    tocVisible = false
+                    controlsVisible = false
+                },
+                onBookmarkDelete = viewModel::onBookmarkDeleted,
+                onBookmarkRestore = viewModel::onBookmarkRestored,
                 onClose = { tocVisible = false }
             )
         }

@@ -13,8 +13,18 @@
   <!-- Índice -->
   <string name="reader_toc">Índice</string>
   <string name="reader_toc_close">Cerrar el índice</string>
-  <string name="reader_toc_current">%1$s · estás aquí</string>
   <string name="reader_toc_empty">Este libro no trae índice.</string>
+  <string name="reader_index_chapters">Capítulos</string>
+  <string name="reader_index_here">Estás aquí</string>
+
+  <!-- Marcadores -->
+  <string name="reader_index_bookmarks">Marcadores (%1$d)</string>
+  <string name="reader_bookmarks_empty_title">Aún no hay marcadores</string>
+  <string name="reader_bookmarks_empty_text">Mientras lees, toca el centro de la página y baja la cinta de arriba.</string>
+  <!-- Lo lee TalkBack. %1$s: el inicio de la frase marcada. -->
+  <string name="reader_bookmark_delete">Borrar marcador: %1$s</string>
+  <string name="reader_bookmark_deleted">Marcador borrado</string>
+  <string name="reader_undo">Deshacer</string>
 
   <!-- Apariencia -->
   <string name="reader_appearance">Apariencia</string>

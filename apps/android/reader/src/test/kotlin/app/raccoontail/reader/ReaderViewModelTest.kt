@@ -13,6 +13,7 @@ import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.reading.ReaderSettings
 import app.raccoontail.data.reading.ReaderSettingsRepository
 import app.raccoontail.data.reading.ReadingStatusRepository
+import app.raccoontail.data.reading.testBookmarks
 import app.raccoontail.data.reading.testReadingPositions
 import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.BookFormat
@@ -75,6 +76,7 @@ class ReaderViewModelTest {
         testReadingPositions(RuntimeEnvironment.getApplication(), database = database)
 
     private val statuses = ReadingStatusRepository(database)
+    private val bookmarks = testBookmarks(RuntimeEnvironment.getApplication(), database)
     private val settings by lazy {
         ReaderSettingsRepository(
             PreferenceDataStoreFactory.create { File(folder.root, "reader.preferences_pb") }
@@ -266,6 +268,61 @@ class ReaderViewModelTest {
         // Se guarda para todos los libros.
         withTimeout(5.seconds) { settings.settings.first { it.scroll } }
         assertEquals(130, openBook().reading().settings.fontSize)
+    }
+
+    @Test
+    fun `la cinta marca la pagina y otro toque la desmarca`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        val shown = visible("cap1.xhtml", 100, 199)
+        viewModel.onPageMeasured(shown)
+        assertEquals(false, viewModel.reading().isPageMarked)
+
+        viewModel.onRibbonTapped(shown)
+        val marked = viewModel.waitUntil { it.isPageMarked }
+        assertEquals("Había una vez", marked.bookmarks.single().label)
+
+        viewModel.onRibbonTapped(shown)
+        assertEquals(0, viewModel.waitUntil { !it.isPageMarked }.bookmarks.size)
+    }
+
+    @Test
+    fun `desmarcar quita todos los que caen en la pagina`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        // Con la letra grande eran tres páginas.
+        for (first in listOf(100, 200, 300)) {
+            viewModel.onRibbonTapped(visible("cap1.xhtml", first, first + 99))
+            viewModel.waitUntil { it.bookmarks.size == first / 100 }
+        }
+
+        viewModel.onRibbonTapped(visible("cap1.xhtml", 0, 299))
+
+        assertEquals(1, viewModel.waitUntil { it.bookmarks.size < 3 }.bookmarks.size)
+    }
+
+    @Test
+    fun `un marcador borrado se recupera`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        viewModel.onRibbonTapped(visible("cap1.xhtml", 100, 199))
+        val bookmark = viewModel.waitUntil { it.bookmarks.isNotEmpty() }.bookmarks.single()
+
+        viewModel.onBookmarkDeleted(bookmark)
+        viewModel.waitUntil { it.bookmarks.isEmpty() }
+        viewModel.onBookmarkRestored(bookmark)
+
+        assertEquals(listOf(bookmark), viewModel.waitUntil { it.bookmarks.isNotEmpty() }.bookmarks)
+    }
+
+    @Test
+    fun `los marcadores siguen ahi al reabrir el libro`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        viewModel.onRibbonTapped(visible("cap1.xhtml", 100, 199))
+        viewModel.waitUntil { it.bookmarks.isNotEmpty() }
+
+        assertEquals(1, openBook().waitUntil { it.bookmarks.isNotEmpty() }.bookmarks.size)
     }
 
     @Test
@@ -478,6 +535,7 @@ class ReaderViewModelTest {
                 positions,
                 statuses,
                 SeriesRepository(database),
+                bookmarks,
                 settings,
                 voice,
                 time
@@ -490,6 +548,16 @@ class ReaderViewModelTest {
     /** Espera a que el libro esté abierto y devuelve lo que muestra la pantalla. */
     private suspend fun ReaderViewModel.reading(): ReaderUiState.Reading =
         uiState.filterIsInstance<ReaderUiState.Reading>().first()
+
+    /** Espera a que el lector muestre lo que dice [condition]. */
+    private suspend fun ReaderViewModel.waitUntil(
+        condition: (ReaderUiState.Reading) -> Boolean
+    ): ReaderUiState.Reading = withTimeout(5.seconds) {
+        uiState.filterIsInstance<ReaderUiState.Reading>().first(condition)
+    }
+
+    private fun visible(file: String, first: Int, last: Int) =
+        VisiblePage(Url(file)!!, first, last, first, "Había una vez", before = "")
 
     private fun page(file: String, progression: Double) = Locator(
         href = Url(file)!!,

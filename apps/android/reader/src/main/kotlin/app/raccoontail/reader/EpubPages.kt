@@ -56,6 +56,9 @@ private val VOICE_HIGHLIGHT_COLOR = Color.rgb(255, 193, 7)
 /** Lo que tarda la página en repartir el texto con otra letra. */
 private val REFLOW = 300.milliseconds
 
+/** Lo que tarda en asentarse una página recién pasada. */
+private val SETTLE = 100.milliseconds
+
 /** Un punto del libro: la página exacta y el primer párrafo que se veía en ella. */
 @OptIn(ExperimentalReadiumApi::class)
 private class HeldPlace(
@@ -117,6 +120,9 @@ internal class EpubPagesController {
         goTo(if (isUndone) place.page else place.paragraph ?: place.page)
     }
 
+    /** Qué parte del texto se ve. */
+    suspend fun visiblePage(): VisiblePage? = fragment?.visiblePage()
+
     /** Primer párrafo que se ve en la página. */
     suspend fun firstVisibleParagraph(): Locator? = fragment?.firstVisibleElementLocator()
 
@@ -147,6 +153,7 @@ internal fun EpubPages(
     controller: EpubPagesController,
     activity: FragmentActivity,
     onPageChanged: (Locator) -> Unit,
+    onPageMeasured: (VisiblePage?) -> Unit,
     onEndShown: (page: Locator?) -> Unit,
     onPageTurned: () -> Unit,
     onCenterTap: () -> Unit,
@@ -159,6 +166,7 @@ internal fun EpubPages(
     val fragmentManager = activity.supportFragmentManager
     val containerId = remember { View.generateViewId() }
     val currentOnPageChanged by rememberUpdatedState(onPageChanged)
+    val currentOnPageMeasured by rememberUpdatedState(onPageMeasured)
     val currentOnEndShown by rememberUpdatedState(onEndShown)
     val currentOnPageTurned by rememberUpdatedState(onPageTurned)
     val currentOnCenterTap by rememberUpdatedState(onCenterTap)
@@ -252,12 +260,19 @@ internal fun EpubPages(
                             fragment.scrollPosition()?.isAtEnd == true
                     currentOnEndShown(if (isEnd) locator else null)
                 }
+                delay(SETTLE)
+                currentOnPageMeasured(controller.visiblePage())
             }
         }
     }
 
     // Cambiar la apariencia no vuelve a crear las páginas: se queda en el mismo punto.
-    LaunchedEffect(fragment, preferences) { controller.apply(preferences) }
+    LaunchedEffect(fragment, preferences) {
+        controller.apply(preferences)
+        // El texto se repartió de otra forma, aunque el punto del libro sea el mismo.
+        delay(REFLOW)
+        currentOnPageMeasured(controller.visiblePage())
+    }
 }
 
 /**

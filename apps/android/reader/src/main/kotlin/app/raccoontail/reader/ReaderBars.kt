@@ -1,6 +1,8 @@
 package app.raccoontail.reader
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,6 +30,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,10 +50,16 @@ import app.raccoontail.data.series.BookInLibrary
 import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.Obi
+import app.raccoontail.design.Ribbon
+import app.raccoontail.design.RibbonMark
+import app.raccoontail.design.RibbonWidth
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.domain.formatVolume
 
 private val TopBarHeight = 76.dp
+
+/** Lo que tarda en caer la cinta, en milisegundos. */
+private const val RIBBON_FALL = 220
 
 /** Avance y otros números cortos. */
 internal val NumberStyle =
@@ -59,56 +70,121 @@ private val VolumeNumberStyle =
 
 private val ChapterStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
 
-/** Barra de arriba: volver, y qué se está leyendo. El número del tomo va en la faja. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Lo que ocupa el botón de la cinta desde el borde derecho de la barra. */
+private val RibbonEnd = 52.dp
+
+/** Barra de arriba: volver, qué se está leyendo y la cinta. */
 @Composable
 internal fun ReaderTopBar(
     title: String,
     chapter: String?,
     inLibrary: BookInLibrary?,
-    onBack: () -> Unit
+    isPageMarked: Boolean,
+    onBack: () -> Unit,
+    onRibbonClick: () -> Unit
 ) {
     val colors = LocalBookColors.current
-    // Sitio de la hora. Se deja aunque se esté ocultando, para que la barra no salte.
-    val top = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     Surface(color = colors.paper, contentColor = colors.onPaper, shadowElevation = 4.dp) {
         Column {
-            Row(
-                modifier = Modifier.heightIn(min = top + TopBarHeight).height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onBack, modifier = Modifier.padding(top = top)) {
-                    Icon(
-                        painter = painterResource(R.drawable.reader_ic_back),
-                        contentDescription = stringResource(R.string.reader_back)
-                    )
+            BookHeader(
+                inLibrary = inLibrary,
+                icon = R.drawable.reader_ic_back,
+                iconDescription = stringResource(R.string.reader_back),
+                onIconClick = onBack,
+                actions = {
+                    Ribbon(marked = isPageMarked, onToggle = onRibbonClick)
+                    Spacer(Modifier.width(RibbonEnd))
                 }
-                inLibrary?.volume?.number?.let { number -> VolumeBand(number, topPadding = top) }
-                Column(
-                    modifier =
-                        Modifier
-                            .weight(1f)
-                            .padding(start = 12.dp, top = top + 8.dp, end = 12.dp, bottom = 8.dp)
-                ) {
+            ) {
+                Text(
+                    text = inLibrary?.series?.title ?: title,
+                    style = LabelStyle.copy(fontSize = 16.sp, lineHeight = 24.sp),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (chapter != null) {
                     Text(
-                        text = inLibrary?.series?.title ?: title,
-                        style = LabelStyle.copy(fontSize = 16.sp, lineHeight = 24.sp),
+                        text = chapter,
+                        color = colors.onPaperSoft,
+                        style = ChapterStyle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (chapter != null) {
-                        Text(
-                            text = chapter,
-                            color = colors.onPaperSoft,
-                            style = ChapterStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
             }
             CoverEdge()
         }
+    }
+}
+
+/** Cabecera de un libro: un botón, el número del tomo en su faja y [content] al lado. */
+@Composable
+internal fun BookHeader(
+    inLibrary: BookInLibrary?,
+    @DrawableRes icon: Int,
+    iconDescription: String,
+    onIconClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit = {},
+    content: @Composable () -> Unit
+) {
+    val top = statusBarHeight()
+    Row(
+        modifier = modifier.heightIn(min = top + TopBarHeight).height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onIconClick, modifier = Modifier.padding(top = top)) {
+            Icon(painter = painterResource(icon), contentDescription = iconDescription)
+        }
+        inLibrary?.volume?.number?.let { number -> VolumeBand(number, topPadding = top) }
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp, top = top + 8.dp, end = 12.dp, bottom = 8.dp)
+        ) { content() }
+        Row(modifier = Modifier.align(Alignment.Top).padding(top = top)) { actions() }
+    }
+}
+
+/** Sitio de la hora. Es el mismo aunque se esté ocultando, para que la barra no salte. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun statusBarHeight(): Dp =
+    WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
+
+/**
+ * La cinta de una página marcada. Cuelga por fuera de la barra y sin ella se queda corta. Es solo
+ * un dibujo: ahí los toques siguen siendo de la página.
+ */
+@Composable
+internal fun PageRibbon(
+    isMarked: Boolean,
+    controlsVisible: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val top by animateDpAsState(
+        targetValue = if (controlsVisible) statusBarHeight() else 0.dp,
+        animationSpec = tween(RIBBON_FALL),
+        label = "inicio de la cinta"
+    )
+    val length by animateDpAsState(
+        targetValue = if (!isMarked) {
+            0.dp
+        } else if (controlsVisible) {
+            112.dp
+        } else {
+            42.dp
+        },
+        animationSpec = tween(RIBBON_FALL),
+        label = "largo de la cinta"
+    )
+    if (length > 0.dp) {
+        RibbonMark(
+            height = length,
+            // Centrada en su botón, que mide 48.
+            modifier = modifier.padding(top = top, end = RibbonEnd + (48.dp - RibbonWidth) / 2)
+        )
     }
 }
 

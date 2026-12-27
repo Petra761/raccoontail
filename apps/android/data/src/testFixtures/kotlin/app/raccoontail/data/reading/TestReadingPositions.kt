@@ -33,3 +33,14 @@ fun testReadingPositions(
         clock = clock
     )
 }
+
+/** Repositorio de marcadores para pruebas. */
+fun testBookmarks(
+    context: Context,
+    database: RaccoonTailDatabase,
+    clock: Clock = Clock.System
+): BookmarkRepository = BookmarkRepository(
+    database,
+    LooseFiles(context, database, FileFingerprinter(context), clock),
+    clock
+)

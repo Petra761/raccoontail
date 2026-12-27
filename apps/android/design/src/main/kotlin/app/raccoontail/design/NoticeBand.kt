@@ -4,11 +4,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,7 +27,8 @@ fun NoticeBand(data: SnackbarData) = NoticeBand(
 
 @Composable
 internal fun NoticeBand(text: String, action: String?, onAction: () -> Unit) {
-    CompositionLocalProvider(LocalContentColor provides Color.White) {
+    // Surface: un toque en el aviso no llega a lo que hay detrás. El color lo pone la faja.
+    Surface(color = Color.Transparent, contentColor = Color.White) {
         Row(
             modifier =
                 Modifier

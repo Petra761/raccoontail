@@ -450,6 +450,40 @@ class ReaderViewModelTest {
         }
 
     @Test
+    fun `mirar el final con la voz encendida no termina el tomo al apagarla`() = readerTest {
+        val volumeId = addToShelf(ReadingStatus.READING)
+        val viewModel = openBook()
+        viewModel.turnTo(page("cap1.xhtml", 0.2))
+        viewModel.voiceReads(page("cap1.xhtml", 0.3))
+
+        viewModel.onJump()
+        viewModel.onPageChanged(page("cap2.xhtml", 1.0))
+        viewModel.onEndShown(page("cap2.xhtml", 1.0))
+        voice.state.value = VoiceState()
+
+        // Se puede volver a donde iba la voz.
+        val reading = viewModel.waitUntil { it.voice == null && it.returnTo != null }
+        assertEquals(page("cap1.xhtml", 0.3), reading.returnTo)
+        while (positions.position(bookUri) != page("cap2.xhtml", 1.0)) delay(10)
+        delay(100)
+        assertEquals(ReadingStatus.READING, database.seriesDao().volume(volumeId)?.readingStatus)
+    }
+
+    @Test
+    fun `tras volver a la voz apagarla no ofrece volver`() = readerTest {
+        val viewModel = openBook()
+        viewModel.voiceReads(page("cap1.xhtml", 0.3))
+        viewModel.onJump()
+        viewModel.onPageChanged(page("cap2.xhtml", 0.5))
+
+        viewModel.onGoToVoice()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.3))
+        voice.state.value = VoiceState()
+
+        assertNull(viewModel.waitUntil { it.voice == null }.returnTo)
+    }
+
+    @Test
     fun `al pasar de la ultima pagina el tomo ya consta como terminado`() = readerTest {
         val volumeId = addToShelf(ReadingStatus.PENDING)
         val viewModel = openBook()

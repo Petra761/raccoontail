@@ -82,6 +82,24 @@ class EndOfVolumeTest {
     }
 
     @Test
+    fun `si falta uno en medio lo dice y no ofrece el de despues`() {
+        val end = endOf(2.0, 1.0, 2.0, 4.0)
+        assertEquals(3.0, end.missingNumber)
+
+        show(end)
+
+        compose.onNodeWithText("Aún no tienes\nel tomo 3").assertIsDisplayed()
+        compose.onNodeWithText("Empezar", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun `los de en medio, como el 2 y medio, tambien siguen`() {
+        assertEquals(2.5, endOf(2.0, 2.0, 2.5, 3.0).next?.number)
+        assertEquals(3.0, endOf(2.5, 2.5, 3.0).next?.number)
+        assertNull(endOf(2.5, 2.5, 4.0).next)
+    }
+
+    @Test
     fun `al lado del terminado esta el anterior`() {
         assertEquals(1.5, endOf(2.0, 1.0, 1.5, 2.0, 3.0).previous?.number)
         assertNull(endOf(1.0, 1.0, 2.0).previous)

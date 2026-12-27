@@ -365,10 +365,6 @@ private fun returnText(state: ReaderUiState.Reading, returnTo: Locator): String 
     return stringResource(R.string.reader_return_percent, formatPercent(progress))
 }
 
-/** Qué lugar ocupa entre las ilustraciones la de [image], o `null` si no es una de ellas. */
-private fun List<Illustration>.positionOf(image: Url?): Int? =
-    indexOfFirst { it.href == image }.takeIf { it >= 0 }
-
 @Composable
 private fun LoadingBook() {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

@@ -147,6 +147,9 @@ internal class ReaderViewModel @AssistedInject constructor(
     /** Se pasó alguna página desde que se abrió el libro. */
     private var hasTurnedPages = false
 
+    /** Por dónde iba la voz al saltar a otra parte. Es `null` si las páginas la siguen. */
+    private var voicePlace: Locator? = null
+
     /** La última página del libro, mientras es la que se ve. */
     private var endPage: Locator? = null
 
@@ -245,6 +248,7 @@ internal class ReaderViewModel @AssistedInject constructor(
         val state = _uiState.value as? ReaderUiState.Reading ?: return
         if (state.voice != null) {
             // Para volver está "Ir a la voz".
+            voicePlace = state.voice.sentence ?: state.locator
             onBrowsed()
             return
         }
@@ -322,6 +326,7 @@ internal class ReaderViewModel @AssistedInject constructor(
 
     /** Lee en voz alta desde [from]: "Escuchar" y "Leer desde aquí". */
     fun onListen(from: Locator?) {
+        voicePlace = null
         updateReading { it.copy(followingVoice = true, voiceFailure = null) }
         voice.open(bookUri, from)
     }
@@ -358,7 +363,10 @@ internal class ReaderViewModel @AssistedInject constructor(
     }
 
     /** "Ir a la voz": las páginas vuelven a seguirla. */
-    fun onGoToVoice() = updateReading { it.copy(followingVoice = true) }
+    fun onGoToVoice() {
+        voicePlace = null
+        updateReading { it.copy(followingVoice = true) }
+    }
 
     fun onVoiceFailureClosed() = updateReading { it.copy(voiceFailure = null) }
 
@@ -376,7 +384,15 @@ internal class ReaderViewModel @AssistedInject constructor(
         // Desde aquí cuenta el tiempo la voz.
         if (voice != null && state.voice == null) onHidden()
         // Al apagarse, la posición del libro vuelve a ser la de la página.
-        if (voice == null && state.voice != null) state.locator?.let(::savePage)
+        if (voice == null && state.voice != null) {
+            // Ya no está "Ir a la voz". Quien saltó a mirar otra parte sigue de paso y puede volver.
+            voicePlace?.let {
+                pagesSinceJump = 0
+                setReturnTo(state.voice.sentence ?: it)
+            }
+            voicePlace = null
+            state.locator?.let(::savePage)
+        }
     }
 
     private fun savePage(locator: Locator) {

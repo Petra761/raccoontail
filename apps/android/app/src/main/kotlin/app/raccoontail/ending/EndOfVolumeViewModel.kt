@@ -23,8 +23,12 @@ data class EndOfVolumeState(val series: ShelfSeries, val volume: ShelfVolume) {
     /** En `false`, solo se ojeó. */
     val isFinished: Boolean get() = volume.status == ReadingStatus.FINISHED
 
-    /** El tomo que sigue, si está en la biblioteca. */
-    val next: ShelfVolume? get() = series.volumeAfter(volume)
+    /** El tomo que sigue, si está en la biblioteca. Con el 2 y el 4 no hay: falta el 3. */
+    val next: ShelfVolume?
+        get() {
+            val number = volume.number ?: return null
+            return series.volumeAfter(volume)?.takeIf { (it.number ?: 0.0) <= wholeAfter(number) }
+        }
 
     /** El que está antes en la repisa. */
     val previous: ShelfVolume?
@@ -35,8 +39,10 @@ data class EndOfVolumeState(val series: ShelfSeries, val volume: ShelfVolume) {
 
     /** El tomo que aún no se tiene. Siempre es entero: tras el 1,5 falta el 2. */
     val missingNumber: Double?
-        get() = volume.number?.takeIf { next == null }?.let { floor(it) + 1 }
+        get() = volume.number?.takeIf { next == null }?.let(::wholeAfter)
 }
+
+private fun wholeAfter(number: Double) = floor(number) + 1
 
 @HiltViewModel(assistedFactory = EndOfVolumeViewModel.Factory::class)
 class EndOfVolumeViewModel @AssistedInject constructor(

@@ -59,6 +59,10 @@ internal suspend fun Publication.illustrations(): List<Illustration> = withConte
         }
 }
 
+/** Qué lugar ocupa entre las ilustraciones la de [image], o `null` si no es una de ellas. */
+internal fun List<Illustration>.positionOf(image: Url?): Int? =
+    image?.let { indexOfFirst { it.href.isEquivalent(image) } }?.takeIf { it >= 0 }
+
 /** Dirección y descripción de cada imagen de [file], un archivo interno del libro. */
 private suspend fun Publication.imagesIn(file: Url): List<Pair<Url, String?>> {
     val bytes = get(file)?.use { it.read().getOrElse { null } } ?: return emptyList()
@@ -71,7 +75,8 @@ private suspend fun Publication.imagesIn(file: Url): List<Pair<Url, String?>> {
 /** La dirección de una etiqueta `img`, o de una `image` de las que van dentro de un `svg`. */
 internal fun Element.imageSource(): Url? = listOf("src", "xlink:href", "href")
     .firstNotNullOfOrNull { name -> attr(name).ifBlank { null } }
-    ?.let { Url(it) }
+    // Hay libros con espacios, tildes o japonés tal cual en la dirección.
+    ?.let { Url(it) ?: Url.fromDecodedPath(it) }
 
 /** Ancho y alto, leyendo solo el principio del archivo. `null` si no es una imagen. */
 private suspend fun Publication.imageSize(href: Url): Pair<Int, Int>? {

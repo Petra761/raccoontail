@@ -30,6 +30,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -106,8 +107,9 @@ internal fun BookIndex(
         }
     }
 
-    CompositionLocalProvider(LocalContentColor provides colors.onPaper) {
-        Box(Modifier.fillMaxSize().background(colors.paper)) {
+    // Surface y no Box: los toques en los huecos no llegan a la página de debajo.
+    Surface(Modifier.fillMaxSize(), color = colors.paper, contentColor = colors.onPaper) {
+        Box {
             Column {
                 IndexHeader(title, inLibrary, onClose)
                 Row(

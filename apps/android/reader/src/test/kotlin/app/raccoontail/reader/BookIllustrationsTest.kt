@@ -102,6 +102,28 @@ class BookIllustrationsTest {
     }
 
     @Test
+    fun `cuentan las que tienen espacios y tildes en el nombre`() {
+        val book =
+            book(
+                "cap1.xhtml" to
+                    testChapter(
+                        """<img src="img/ilustración 1.png"/><img src="img/挿絵.png"/>
+                        <img src="img/otra%202.png"/>"""
+                    ),
+                "img/ilustración 1.png" to image(300, 400),
+                "img/挿絵.png" to image(300, 400),
+                "img/otra 2.png" to image(300, 400)
+            )
+
+        val found = runBlocking { book.illustrations() }
+
+        assertEquals(3, found.size)
+        // En la página se toca con la dirección ya escrita de la otra forma.
+        assertEquals(0, found.positionOf(Url("img/ilustraci%c3%b3n%201.png")))
+        assertNull(found.positionOf(Url("img/no-existe.png")))
+    }
+
+    @Test
     fun `un libro sin ilustraciones da una lista vacia`() {
         assertEquals(emptyList<Illustration>(), runBlocking { book().illustrations() })
     }

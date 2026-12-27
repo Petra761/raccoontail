@@ -106,7 +106,8 @@ internal fun IllustrationViewer(
     // Las que el usuario enderezó. Las demás anchas se ven giradas.
     var upright by rememberSaveable { mutableStateOf(emptyList<Int>()) }
 
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+    // Con pointerInput, los toques en los huecos no llegan a la página de debajo.
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).pointerInput(Unit) {}) {
         val isPortrait = maxHeight > maxWidth
 
         // Con el celular acostado, las anchas ya caben: no hay nada que girar.

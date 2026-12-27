@@ -1,14 +1,22 @@
 package app.raccoontail.reader
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import app.raccoontail.data.book.TocEntry
 import app.raccoontail.data.reading.Bookmark
 import app.raccoontail.design.theme.RaccoonTailTheme
@@ -93,10 +101,25 @@ class BookIndexTest {
         compose.onNodeWithText("Frase 1").assertIsDisplayed()
     }
 
+    @Test
+    fun `tocar un hueco del indice no llega a la pagina de debajo`() {
+        bookmarks = emptyList()
+        var pageTaps = 0
+        show(onPageTap = { pageTaps++ })
+        compose.onNodeWithText("Marcadores (0)").performClick()
+
+        compose.onRoot().performTouchInput { click(Offset(20f, height * 0.9f)) }
+        compose.onNodeWithText("La estación de Minami").performTouchInput { click() }
+
+        assertEquals(0, pageTaps)
+    }
+
     private fun show(
-        entries: List<TocEntry> = listOf(entry("Prólogo", 0), entry("Capítulo 1", 1))
+        entries: List<TocEntry> = listOf(entry("Prólogo", 0), entry("Capítulo 1", 1)),
+        onPageTap: () -> Unit = {}
     ) = compose.setContent {
         RaccoonTailTheme {
+            Box(Modifier.fillMaxSize().clickable(onClick = onPageTap))
             BookIndex(
                 title = "La estación de Minami",
                 inLibrary = null,

@@ -19,6 +19,9 @@ interface BookmarkDao {
     @Query("DELETE FROM bookmark WHERE id IN (:ids)")
     suspend fun delete(ids: List<Long>)
 
+    @Query("DELETE FROM bookmark WHERE file_id IN (:fileIds)")
+    suspend fun deleteOfFiles(fileIds: List<Long>)
+
     /** Los de un archivo, buscado también por su dirección anterior. */
     @Query(
         """

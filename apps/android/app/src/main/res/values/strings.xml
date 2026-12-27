@@ -250,6 +250,22 @@
   <string name="series_options">Opciones de «%1$s»</string>
   <string name="series_identify">Identificar serie</string>
   <string name="series_finish">Marcar toda la serie como terminada</string>
+  <string name="series_remove">Quitar de la biblioteca</string>
+  <string name="remove_title">¿Quitar %1$s de la biblioteca?</string>
+  <plurals name="remove_text">
+    <item quantity="one">Se borrarán su progreso, sus marcadores y su estado. Esto no se puede deshacer.</item>
+    <item quantity="many">Se borrarán el progreso, los marcadores y los estados de sus %1$d tomos. Esto no se puede deshacer.</item>
+    <item quantity="other">Se borrarán el progreso, los marcadores y los estados de sus %1$d tomos. Esto no se puede deshacer.</item>
+  </plurals>
+  <plurals name="remove_files">
+    <item quantity="one">El archivo sigue en tu carpeta y pasa a Ajustes, en Archivos ignorados.</item>
+    <item quantity="many">Los archivos siguen en tu carpeta y pasan a Ajustes, en Archivos ignorados.</item>
+    <item quantity="other">Los archivos siguen en tu carpeta y pasan a Ajustes, en Archivos ignorados.</item>
+  </plurals>
+  <string name="remove_cancel">Cancelar</string>
+  <string name="remove_confirm">Quitar</string>
+  <string name="series_removed">Serie quitada de la biblioteca</string>
+  <string name="series_not_removed">No se pudo quitar la serie. No se borró nada.</string>
   <string name="series_favorite">Favorito</string>
   <string name="series_add_favorite">Marcar como favorito</string>
   <string name="series_remove_favorite">Quitar de favoritos</string>

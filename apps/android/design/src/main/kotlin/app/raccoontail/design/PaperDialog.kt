@@ -28,13 +28,17 @@ fun PaperDialog(
     title: String,
     onDismiss: () -> Unit,
     buttons: @Composable ColumnScope.() -> Unit,
+    picture: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
-) = Dialog(onDismissRequest = onDismiss) { PaperDialogContent(title, buttons, content) }
+) = Dialog(onDismissRequest = onDismiss) {
+    PaperDialogContent(title, buttons, picture, content)
+}
 
 @Composable
 internal fun PaperDialogContent(
     title: String,
     buttons: @Composable ColumnScope.() -> Unit,
+    picture: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalBookColors.current
@@ -44,21 +48,24 @@ internal fun PaperDialogContent(
         contentColor = colors.onPaper,
         modifier = Modifier.widthIn(max = 342.dp)
     ) {
-        Column(
-            modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = title,
-                style = LabelStyle.copy(fontSize = 20.sp, lineHeight = 28.sp),
-                modifier = Modifier.semantics { heading() }
-            )
-            content()
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            picture?.invoke()
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                content = buttons
-            )
+                modifier = Modifier.padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = LabelStyle.copy(fontSize = 20.sp, lineHeight = 28.sp),
+                    modifier = Modifier.semantics { heading() }
+                )
+                content()
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    content = buttons
+                )
+            }
         }
     }
 }

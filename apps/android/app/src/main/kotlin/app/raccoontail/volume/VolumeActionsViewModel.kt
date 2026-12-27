@@ -1,5 +1,6 @@
 package app.raccoontail.volume
 
+import android.database.SQLException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.database.CoverSource
@@ -9,6 +10,7 @@ import app.raccoontail.data.series.CoverChange
 import app.raccoontail.data.series.CoverOptions
 import app.raccoontail.data.series.CoverRepository
 import app.raccoontail.data.series.FileLocation
+import app.raccoontail.data.series.RemoveSeriesRepository
 import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfFile
@@ -16,12 +18,19 @@ import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.domain.VolumeToOpen
 import app.raccoontail.importing.CoverDownloads
+import app.raccoontail.reader.VoiceControl
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** Lo que se espera como mucho a que la voz se detenga. */
+private val VOICE_STOPS = 2.seconds
 
 /** Lo que se abre encima de la pantalla al tocar un tomo. */
 sealed interface VolumeDialog {
@@ -59,6 +68,9 @@ sealed interface VolumeDialog {
 
 /** Lo que hay que contar después de hacer algo con un tomo. */
 sealed interface VolumeMessage {
+    val canUndo: Boolean
+        get() = this is OneVolume || this is SeveralFinished || this is CoverChanged
+
     data class OneVolume(
         val series: ShelfSeries,
         val volume: ShelfVolume,
@@ -72,6 +84,11 @@ sealed interface VolumeMessage {
 
     /** La imagen elegida no se pudo abrir. No hay nada que deshacer. */
     data object ImageNotOpened : VolumeMessage
+
+    /** Una serie quitada de la biblioteca. Ya se avisó antes de que no se puede deshacer. */
+    data object SeriesRemoved : VolumeMessage
+
+    data object SeriesNotRemoved : VolumeMessage
 }
 
 /** Lo que se puede hacer con un tomo. Uno para toda la app: lo usan el estante y la ficha. */
@@ -80,7 +97,9 @@ class VolumeActionsViewModel @Inject constructor(
     private val repository: SeriesRepository,
     private val statuses: ReadingStatusRepository,
     private val covers: CoverRepository,
-    private val downloads: CoverDownloads
+    private val downloads: CoverDownloads,
+    private val removals: RemoveSeriesRepository,
+    private val voice: VoiceControl
 ) : ViewModel() {
     private val _dialog = MutableStateFlow<VolumeDialog?>(null)
     val dialog: StateFlow<VolumeDialog?> = _dialog.asStateFlow()
@@ -189,13 +208,45 @@ class VolumeActionsViewModel @Inject constructor(
         }
     }
 
+    /** Quita [series] de la biblioteca y llama a [onRemoved], salvo que algo falle. */
+    fun removeSeries(series: ShelfSeries, onRemoved: () -> Unit) {
+        viewModelScope.launch {
+            stopVoiceIn(series)
+            val isRemoved =
+                try {
+                    removals.remove(series.id)
+                } catch (_: SQLException) {
+                    // El celular sin espacio, por ejemplo. No se borró nada.
+                    false
+                }
+            if (isRemoved) onRemoved()
+            _message.value =
+                if (isRemoved) VolumeMessage.SeriesRemoved else VolumeMessage.SeriesNotRemoved
+        }
+    }
+
+    /** Si la voz lee [series], la detiene y espera a que guarde lo suyo. */
+    private suspend fun stopVoiceIn(series: ShelfSeries) {
+        val bookUri = voice.state.value.bookUri ?: return
+        if (repository.observeBook(bookUri).first()?.series?.id != series.id) return
+        voice.stop()
+        withTimeoutOrNull(VOICE_STOPS) { voice.state.first { it.bookUri == null } }
+    }
+
+    override fun onCleared() = voice.disconnect()
+
     fun undo(message: VolumeMessage) {
         viewModelScope.launch {
             when (message) {
                 is VolumeMessage.OneVolume -> statuses.undo(message.change)
+
                 is VolumeMessage.SeveralFinished -> statuses.undo(message.change)
+
                 is VolumeMessage.CoverChanged -> covers.undo(message.change)
-                VolumeMessage.ImageNotOpened -> Unit
+
+                VolumeMessage.ImageNotOpened,
+                VolumeMessage.SeriesRemoved,
+                VolumeMessage.SeriesNotRemoved -> Unit
             }
         }
     }

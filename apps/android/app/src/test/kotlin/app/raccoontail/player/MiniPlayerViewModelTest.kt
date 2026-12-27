@@ -5,8 +5,6 @@ import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.series.BookLabel
 import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.BookFormat
-import app.raccoontail.reader.VoiceControl
-import app.raccoontail.reader.VoiceFailure
 import app.raccoontail.reader.VoiceState
 import kotlin.coroutines.ContinuationInterceptor
 import kotlin.time.Duration.Companion.seconds
@@ -16,8 +14,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelChildren
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.runBlocking
@@ -28,7 +24,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.readium.r2.shared.publication.Locator
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 
@@ -109,19 +104,4 @@ class MiniPlayerViewModelTest {
             database.close()
         }
     }
-}
-
-private class FakeVoiceControl : VoiceControl {
-    override val state = MutableStateFlow(VoiceState())
-    override val failures = MutableSharedFlow<VoiceFailure>()
-
-    override fun open(bookUri: String, from: Locator?) = Unit
-
-    override fun playPause() = Unit
-
-    override fun nextSpeed() = Unit
-
-    override fun stop() = Unit
-
-    override fun disconnect() = Unit
 }

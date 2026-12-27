@@ -26,7 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,6 +64,7 @@ import app.raccoontail.shelf.ShelfActions
 import app.raccoontail.shelf.previewShelf
 import app.raccoontail.ui.components.CenteredMessage
 import app.raccoontail.ui.components.NoticeCard
+import app.raccoontail.ui.components.NoticeHost
 
 /** Lo que se puede hacer en la búsqueda, además de abrir un resultado. */
 class SearchEvents(
@@ -118,7 +118,7 @@ internal fun SearchContent(
         // El teclado no tapa ni los resultados ni el aviso con "Deshacer".
         modifier = Modifier.imePadding(),
         topBar = { SearchField(field, events) },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { NoticeHost(snackbar) }
     ) { innerPadding ->
         LazyColumn(Modifier.padding(innerPadding).fillMaxSize()) {
             when {

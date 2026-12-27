@@ -18,7 +18,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -56,6 +55,7 @@ import app.raccoontail.ui.components.CenteredMessage
 import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.LogoTitle
 import app.raccoontail.ui.components.NoticeCard
+import app.raccoontail.ui.components.NoticeHost
 
 /** Las hojas que se abren sobre el estante. */
 private enum class OpenSheet {
@@ -109,7 +109,7 @@ fun MainScreen(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { NoticeHost(snackbar) }
     ) { innerPadding ->
         val parts = remember(shelf) { shelf?.let(::ShelfParts) }
         val list = rememberLazyListState()

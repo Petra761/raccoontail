@@ -206,6 +206,11 @@ fun RaccoonTailApp(
                                 backStack.open(IdentifyRoute(seriesId = route.seriesId))
                             },
                             onFinishSeries = { volumeActions.finishSeries(route.seriesId) },
+                            onRemove = { series ->
+                                volumeActions.removeSeries(series) {
+                                    backStack.openOrReturnTo(MainRoute)
+                                }
+                            },
                             snackbar = snackbar
                         )
                     }

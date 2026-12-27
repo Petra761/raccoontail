@@ -81,9 +81,13 @@ internal fun PaperMenuContent(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** Una opción de [PaperMenu], con la línea que la separa de la siguiente. */
+/**
+ * Una opción de [PaperMenu], con la línea que la separa de la siguiente.
+ *
+ * @param isApart una línea doble la separa de las demás: lo que hace no es del día a día.
+ */
 @Composable
-fun PaperMenuItem(text: String, onClick: () -> Unit) {
+fun PaperMenuItem(text: String, isApart: Boolean = false, onClick: () -> Unit) {
     val line = LocalBookColors.current.paperStrong
     Text(
         text = text,
@@ -95,8 +99,14 @@ fun PaperMenuItem(text: String, onClick: () -> Unit) {
                 .drawWithContent {
                     drawContent()
                     val height = 1.dp.toPx()
-                    drawRect(line, Offset(0f, size.height - height), Size(size.width, height))
-                }.heightIn(min = 52.dp)
+                    val stripe = Size(size.width, height)
+                    if (isApart) {
+                        drawRect(line, Offset(0f, 5.dp.toPx()), stripe)
+                    } else {
+                        drawRect(line, Offset(0f, size.height - height), stripe)
+                    }
+                }.padding(top = if (isApart) 6.dp else 0.dp)
+                .heightIn(min = 52.dp)
                 .wrapContentHeight()
                 .padding(horizontal = 18.dp, vertical = 8.dp)
     )

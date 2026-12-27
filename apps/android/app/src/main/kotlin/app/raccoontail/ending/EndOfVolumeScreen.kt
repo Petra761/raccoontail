@@ -25,11 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,6 +64,7 @@ import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.COVER_RATIO
 import app.raccoontail.ui.components.ShelfBoard
 import app.raccoontail.ui.components.Spine
+import app.raccoontail.ui.components.emptySpot
 import app.raccoontail.ui.currentLocale
 
 private val SideMargin = 24.dp
@@ -258,20 +255,8 @@ private fun Gap(number: String, modifier: Modifier) {
         modifier =
             modifier
                 .aspectRatio(COVER_RATIO)
-                .drawBehind {
-                    val width = 3.dp.toPx()
-                    val side = width / 2
-                    val outline =
-                        Path().apply {
-                            moveTo(side, size.height)
-                            lineTo(side, side)
-                            lineTo(size.width - side, side)
-                            lineTo(size.width - side, size.height)
-                        }
-                    val dashes =
-                        PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 5.dp.toPx()))
-                    drawPath(outline, line, style = Stroke(width, pathEffect = dashes))
-                }.padding(horizontal = 16.dp),
+                .emptySpot(line)
+                .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

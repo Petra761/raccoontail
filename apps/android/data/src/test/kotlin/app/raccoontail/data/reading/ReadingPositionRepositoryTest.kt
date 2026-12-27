@@ -8,6 +8,7 @@ import android.net.Uri
 import android.provider.DocumentsContract.Document
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.fileRow
 import app.raccoontail.data.database.progressRow
 import app.raccoontail.data.database.seriesRow
@@ -62,6 +63,29 @@ class ReadingPositionRepositoryTest {
 
         assertEquals(page(0.3), repository.position(BOOK_1))
         assertEquals(page(0.2), repository.position(BOOK_2))
+    }
+
+    @Test
+    fun `lo que la voz guarda tarde no revive un libro quitado`() = runBlocking {
+        val fileId =
+            database.bookFileDao().insert(
+                fileRow(BOOK_1).copy(ignoredReason = IgnoreReason.REMOVED_FROM_LIBRARY)
+            )
+
+        repository.saveVoicePosition(BOOK_1, page(0.3))
+        assertNull(database.readingProgressDao().byFile(fileId))
+
+        // Abierto otra vez en el lector sí recuerda su página, y desde ahí también con la voz.
+        repository.savePosition(BOOK_1, page(0.1))
+        repository.saveVoicePosition(BOOK_1, page(0.4))
+        assertEquals(page(0.4), repository.position(BOOK_1))
+    }
+
+    @Test
+    fun `la voz guarda por donde va un libro que nunca se abrio`() = runBlocking {
+        repository.saveVoicePosition(BOOK_1, page(0.3))
+
+        assertEquals(page(0.3), repository.position(BOOK_1))
     }
 
     @Test

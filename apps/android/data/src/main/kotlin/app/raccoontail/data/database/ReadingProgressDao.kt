@@ -15,6 +15,9 @@ interface ReadingProgressDao {
     @Query("SELECT * FROM reading_progress WHERE file_id = :fileId")
     suspend fun byFile(fileId: Long): ReadingProgressEntity?
 
+    @Query("DELETE FROM reading_progress WHERE file_id IN (:fileIds)")
+    suspend fun delete(fileIds: List<Long>)
+
     @Query(
         """
         SELECT reading_progress.* FROM reading_progress

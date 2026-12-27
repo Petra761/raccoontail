@@ -1,14 +1,17 @@
 package app.raccoontail.voice
 
+import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.reading.testReadingPositions
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.readium.r2.shared.publication.Locator
@@ -44,6 +47,20 @@ class VoiceProgressSaverTest {
         saver.save("content://escuchado", sentence(0.3))
 
         assertEquals(sentence(0.3), positions.position("content://escuchado"))
+    }
+
+    @Test
+    fun `no guarda nada de un libro quitado de la biblioteca`() = runBlocking {
+        positions.savePosition("content://quitado", sentence(0.1))
+        val fileId = checkNotNull(database.bookFileDao().byUri("content://quitado")).id
+        database.readingProgressDao().delete(listOf(fileId))
+        database
+            .bookFileDao()
+            .updateIgnored(fileId, IgnoreReason.REMOVED_FROM_LIBRARY, Clock.System.now())
+
+        saver.save("content://quitado", sentence(0.2))
+
+        assertNull(positions.position("content://quitado"))
     }
 
     @Test

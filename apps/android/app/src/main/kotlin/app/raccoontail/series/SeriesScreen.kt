@@ -16,15 +16,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +29,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
+import app.raccoontail.design.BookTheme
+import app.raccoontail.design.PaperMenu
+import app.raccoontail.design.PaperMenuItem
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.design.theme.SectionStyle
 import app.raccoontail.domain.ReadingStatus
@@ -58,6 +59,7 @@ import app.raccoontail.shelf.shortNumber
 import app.raccoontail.shelf.statusName
 import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.BookCover
+import app.raccoontail.ui.components.NoticeHost
 import app.raccoontail.ui.components.SmallCoverWidth
 import app.raccoontail.ui.formatPercent
 import app.raccoontail.ui.languageTitle
@@ -71,6 +73,7 @@ fun SeriesScreen(
     actions: ShelfActions,
     onIdentify: () -> Unit,
     onFinishSeries: () -> Unit,
+    onRemove: (ShelfSeries) -> Unit,
     snackbar: SnackbarHostState,
     viewModel: SeriesViewModel =
         hiltViewModel<SeriesViewModel, SeriesViewModel.Factory> { it.create(seriesId) }
@@ -83,6 +86,7 @@ fun SeriesScreen(
         onFavorite = viewModel::setFavorite,
         onIdentify = onIdentify,
         onFinishSeries = onFinishSeries,
+        onRemove = onRemove,
         snackbar = snackbar
     )
 }
@@ -95,6 +99,7 @@ private fun SeriesContent(
     onFavorite: (Boolean) -> Unit,
     onIdentify: () -> Unit,
     onFinishSeries: () -> Unit,
+    onRemove: (ShelfSeries) -> Unit,
     snackbar: SnackbarHostState
 ) {
     val series = uiState?.series
@@ -106,11 +111,11 @@ private fun SeriesContent(
             BackTopBar(if (headerIsGone) series?.title.orEmpty() else "", onBack) {
                 if (series != null) {
                     FavoriteButton(series.isFavorite, onFavorite)
-                    SeriesMenu(series, onIdentify, onFinishSeries)
+                    SeriesMenu(series, onIdentify, onFinishSeries, onRemove)
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { NoticeHost(snackbar) }
     ) { innerPadding ->
         if (uiState == null || series == null) return@Scaffold
         LazyColumn(
@@ -163,32 +168,51 @@ private fun FavoriteButton(isFavorite: Boolean, onFavorite: (Boolean) -> Unit) {
 }
 
 @Composable
-private fun SeriesMenu(series: ShelfSeries, onIdentify: () -> Unit, onFinishSeries: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(
-                painter = painterResource(R.drawable.ic_more_vert),
-                contentDescription = stringResource(R.string.series_options, series.title)
-            )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.series_identify)) },
-                onClick = {
-                    expanded = false
-                    onIdentify()
-                }
-            )
-            if (series.status != ReadingStatus.FINISHED) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.series_finish)) },
-                    onClick = {
-                        expanded = false
-                        onFinishSeries()
-                    }
+private fun SeriesMenu(
+    series: ShelfSeries,
+    onIdentify: () -> Unit,
+    onFinishSeries: () -> Unit,
+    onRemove: (ShelfSeries) -> Unit
+) {
+    var isOpen by remember { mutableStateOf(false) }
+    var isRemoving by rememberSaveable { mutableStateOf(false) }
+    // Con los tonos de la app: la ficha todavía no toma los de la obra.
+    BookTheme(palette = null) {
+        Box {
+            IconButton(onClick = { isOpen = true }) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_more_vert),
+                    contentDescription = stringResource(R.string.series_options, series.title)
                 )
             }
+            if (isOpen) {
+                PaperMenu(onDismiss = { isOpen = false }) {
+                    PaperMenuItem(stringResource(R.string.series_identify)) {
+                        isOpen = false
+                        onIdentify()
+                    }
+                    if (series.status != ReadingStatus.FINISHED) {
+                        PaperMenuItem(stringResource(R.string.series_finish)) {
+                            isOpen = false
+                            onFinishSeries()
+                        }
+                    }
+                    PaperMenuItem(stringResource(R.string.series_remove), isApart = true) {
+                        isOpen = false
+                        isRemoving = true
+                    }
+                }
+            }
+        }
+        if (isRemoving) {
+            RemoveSeriesDialog(
+                series = series,
+                onRemove = {
+                    isRemoving = false
+                    onRemove(series)
+                },
+                onDismiss = { isRemoving = false }
+            )
         }
     }
 }
@@ -327,6 +351,7 @@ private fun SeriesPreview() {
             onFavorite = {},
             onIdentify = {},
             onFinishSeries = {},
+            onRemove = {},
             snackbar = remember { SnackbarHostState() }
         )
     }

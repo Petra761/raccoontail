@@ -213,12 +213,17 @@ private fun Book(
                         }
                     } else {
                         state.returnTo?.let { returnTo ->
-                            ReturnButton(
-                                returnTo = returnTo,
-                                onClick = {
+                            ReturnMark(
+                                text = returnText(state, returnTo),
+                                onReturn = {
                                     pagesController.goTo(returnTo)
                                     viewModel.onReturned()
-                                }
+                                },
+                                onDismiss = viewModel::onReturnDismissed,
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.Start)
+                                        .padding(bottom = if (controlsVisible) 12.dp else 28.dp)
                             )
                         }
                     }
@@ -230,6 +235,14 @@ private fun Book(
                         ReaderBottomBar(
                             chapter = state.chapter,
                             progress = state.progress,
+                            sections = state.sections,
+                            onSeek = { point ->
+                                scope.launch {
+                                    val place = viewModel.locatorAt(point) ?: return@launch
+                                    viewModel.onJump()
+                                    pagesController.goTo(place)
+                                }
+                            },
                             onTocClick = { tocVisible = true },
                             onAppearanceClick = {
                                 // Se ve el texto mientras se cambia.
@@ -291,6 +304,7 @@ private fun Book(
                 inLibrary = state.inLibrary,
                 entries = state.toc,
                 currentIndex = state.currentTocIndex,
+                startOf = { entry -> state.fileStarts.getOrNull(entry.readingOrderIndex ?: -1) },
                 bookmarks = state.bookmarks,
                 chapterOf = state::chapterAt,
                 onEntryClick = { entry ->
@@ -325,15 +339,15 @@ private fun Book(
     }
 }
 
-/** Deshace un salto: lleva de nuevo a la página que se estaba leyendo. */
+/** "Volver a Capítulo 3" o, si no se salió del capítulo, "Volver al 12 %". */
 @Composable
-private fun ReturnButton(returnTo: Locator, onClick: () -> Unit) {
+private fun returnText(state: ReaderUiState.Reading, returnTo: Locator): String {
+    val chapter = state.chapterAt(returnTo)
+    if (chapter != null && chapter != state.chapter) {
+        return stringResource(R.string.reader_return_chapter, chapter)
+    }
     val progress = returnTo.locations.totalProgression?.toFloat() ?: 0f
-    ObiButton(
-        text = stringResource(R.string.reader_return, formatPercent(progress)),
-        onClick = onClick,
-        modifier = Modifier.padding(8.dp)
-    )
+    return stringResource(R.string.reader_return_percent, formatPercent(progress))
 }
 
 /** Qué lugar ocupa entre las ilustraciones la de [image], o `null` si no es una de ellas. */

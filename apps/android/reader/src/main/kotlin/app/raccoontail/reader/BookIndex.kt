@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,6 +80,7 @@ internal fun BookIndex(
     inLibrary: BookInLibrary?,
     entries: List<TocEntry>,
     currentIndex: Int?,
+    startOf: (TocEntry) -> Float?,
     bookmarks: List<Bookmark>,
     chapterOf: (Locator) -> String?,
     onEntryClick: (TocEntry) -> Unit,
@@ -138,7 +145,7 @@ internal fun BookIndex(
                             modifier = Modifier.fillMaxWidth().padding(32.dp)
                         )
 
-                    else -> ChapterList(entries, currentIndex, onEntryClick)
+                    else -> ChapterList(entries, currentIndex, startOf, onEntryClick)
                 }
             }
             SnackbarHost(
@@ -196,6 +203,7 @@ private fun IndexTab(text: String, isSelected: Boolean, onClick: () -> Unit) {
 private fun ChapterList(
     entries: List<TocEntry>,
     currentIndex: Int?,
+    startOf: (TocEntry) -> Float?,
     onEntryClick: (TocEntry) -> Unit
 ) {
     // Se abre con el capítulo actual ya a la vista, y el anterior encima.
@@ -209,36 +217,68 @@ private fun ChapterList(
         contentPadding = listPadding(top = 12.dp)
     ) {
         itemsIndexed(entries) { index, entry ->
-            // Cada nivel entra un poco más, para distinguir los subcapítulos.
-            val indent = 20.dp + 16.dp * entry.level
             val row = Modifier.fillMaxWidth().clickable { onEntryClick(entry) }
             if (index == currentIndex) {
-                Obi(modifier = row, contentAlignment = Alignment.CenterStart) {
-                    ChapterRow(indent, minHeight = 64.dp) {
-                        Text(entry.title, style = EntryStyle)
-                        Text(
-                            text = stringResource(R.string.reader_index_here),
-                            style = LabelStyle.copy(fontSize = 13.sp, lineHeight = 18.sp)
-                        )
-                    }
+                Obi(modifier = row) {
+                    ChapterRow(entry, startOf(entry), isCurrent = true)
                 }
             } else {
-                Box(row, contentAlignment = Alignment.CenterStart) {
-                    ChapterRow(indent, minHeight = 56.dp) { Text(entry.title, style = EntryStyle) }
-                }
+                Box(row) { ChapterRow(entry, startOf(entry), isCurrent = false) }
             }
         }
     }
 }
 
+/** Una línea, como en los índices de papel: el nombre, los puntos y dónde empieza. */
 @Composable
-private fun ChapterRow(indent: Dp, minHeight: Dp, content: @Composable () -> Unit) = Column(
+private fun ChapterRow(entry: TocEntry, start: Float?, isCurrent: Boolean) = Row(
     modifier =
         Modifier
-            .heightIn(min = minHeight)
-            .padding(start = indent, top = 8.dp, end = 20.dp, bottom = 8.dp),
-    verticalArrangement = Arrangement.Center
-) { content() }
+            .fillMaxWidth()
+            .heightIn(min = if (isCurrent) 64.dp else 56.dp)
+            // Cada nivel entra un poco más, para distinguir los subcapítulos.
+            .padding(start = 20.dp + 16.dp * entry.level, end = 20.dp)
+            .padding(vertical = 8.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+    verticalAlignment = Alignment.CenterVertically
+) {
+    val dots = LocalBookColors.current.line
+    BoxWithConstraints(Modifier.weight(1f)) {
+        val lineEnd = constraints.maxWidth.toFloat()
+        Column(
+            // Siempre queda sitio para unos pocos puntos.
+            Modifier.padding(end = 24.dp).drawBehind {
+                if (start != null && !isCurrent) drawDots(size.width + 10.dp.toPx(), lineEnd, dots)
+            }
+        ) {
+            Text(entry.title, style = EntryStyle)
+            if (isCurrent) {
+                Text(
+                    text = stringResource(R.string.reader_index_here),
+                    style = LabelStyle.copy(fontSize = 13.sp, lineHeight = 18.sp)
+                )
+            }
+        }
+    }
+    if (start != null) {
+        Text(
+            text = formatPercent(start),
+            style = NumberStyle.copy(fontSize = 14.sp, lineHeight = 22.sp)
+        )
+    }
+}
+
+/** Los puntos que llevan del nombre al número. */
+private fun DrawScope.drawDots(start: Float, end: Float, color: Color) {
+    val dot = 2.dp.toPx()
+    drawLine(
+        color = color,
+        start = Offset(start, center.y),
+        end = Offset(end, center.y),
+        strokeWidth = dot,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dot, dot * 1.5f))
+    )
+}
 
 @Composable
 private fun BookmarkList(

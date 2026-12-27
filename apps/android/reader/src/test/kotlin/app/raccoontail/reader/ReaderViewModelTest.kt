@@ -113,14 +113,54 @@ class ReaderViewModelTest {
         val viewModel = openBook()
         viewModel.onPageChanged(page("cap1.xhtml", 0.5))
         viewModel.onJump()
+        viewModel.onPageChanged(page("cap2.xhtml", 0.0))
 
         repeat(PAGES_BEFORE_FORGETTING - 1) {
-            viewModel.onPageChanged(page("cap2.xhtml", it / 10.0))
+            viewModel.turnTo(page("cap2.xhtml", (it + 1) / 10.0))
         }
         assertNotNull(viewModel.reading().returnTo)
 
-        viewModel.onPageChanged(page("cap2.xhtml", 0.9))
+        viewModel.turnTo(page("cap2.xhtml", 0.9))
         assertNull(viewModel.reading().returnTo)
+    }
+
+    @Test
+    fun `en cascada un solo gesto avisa muchas veces y cuenta como uno`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        viewModel.onJump()
+
+        viewModel.onBrowsed()
+        repeat(20) { viewModel.onPageChanged(page("cap2.xhtml", it / 100.0)) }
+
+        assertNotNull(viewModel.reading().returnTo)
+    }
+
+    @Test
+    fun `quitar el separador lo olvida tambien al reabrir`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        viewModel.onJump()
+        while (positions.returnPosition(bookUri) == null) delay(10)
+
+        viewModel.onReturnDismissed()
+
+        assertNull(viewModel.reading().returnTo)
+        withTimeout(5.seconds) { while (positions.returnPosition(bookUri) != null) delay(10) }
+        assertNull(openBook().reading().returnTo)
+    }
+
+    @Test
+    fun `la barra sabe que parte es cada punto y lleva a el`() = readerTest {
+        val viewModel = openBook()
+        val sections = viewModel.waitUntil { it.fileStarts.isNotEmpty() }.sections
+
+        // El libro de prueba tiene tres archivos cortos: cada uno ocupa un tercio.
+        assertEquals("Capítulo 1", sections.titleAt(0.1f))
+        assertEquals("Capítulo 2", sections.titleAt(0.5f))
+        assertEquals(Url("cap2.xhtml"), viewModel.locatorAt(0.5f)?.href)
+        assertEquals(Url("cap1.xhtml"), viewModel.locatorAt(0f)?.href)
+        assertEquals(Url("notas.xhtml"), viewModel.locatorAt(1f)?.href)
     }
 
     @Test

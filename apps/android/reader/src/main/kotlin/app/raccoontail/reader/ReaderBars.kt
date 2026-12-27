@@ -25,12 +25,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -55,11 +58,16 @@ import app.raccoontail.design.RibbonMark
 import app.raccoontail.design.RibbonWidth
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.domain.formatVolume
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
 
 private val TopBarHeight = 76.dp
 
 /** Lo que tarda en caer la cinta, en milisegundos. */
 private const val RIBBON_FALL = 220
+
+/** Lo que puede tardar en verse la página a la que se salta. */
+private val PAGE_ARRIVES = 1.seconds
 
 /** Avance y otros números cortos. */
 internal val NumberStyle =
@@ -225,11 +233,24 @@ internal fun CoverEdge() {
 internal fun ReaderBottomBar(
     chapter: String?,
     progress: Float,
+    sections: List<BookSection>,
+    onSeek: (Float) -> Unit,
     onTocClick: () -> Unit,
     onAppearanceClick: () -> Unit,
     onListenClick: (() -> Unit)?
 ) {
     val colors = LocalBookColors.current
+    // Por dónde pasa el dedo en la barra.
+    var dragged by remember { mutableStateOf<Float?>(null) }
+    // Al soltar se sigue señalando ese punto hasta que llega la página.
+    var target by remember(progress) { mutableStateOf<Float?>(null) }
+    LaunchedEffect(target) {
+        delay(PAGE_ARRIVES)
+        target = null
+    }
+    val shown = dragged ?: target ?: progress
+
+    dragged?.let { SeekBalloon(it, sections) }
     Surface(color = colors.paper, contentColor = colors.onPaper, shadowElevation = 4.dp) {
         Column(
             modifier =
@@ -246,19 +267,23 @@ internal fun ReaderBottomBar(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = chapter.orEmpty(),
+                    text = (if (shown == progress) chapter else sections.titleAt(shown)).orEmpty(),
                     style = LabelStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                Text(text = formatPercent(progress), style = NumberStyle)
+                Text(text = formatPercent(shown), style = NumberStyle)
             }
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-                color = colors.mark,
-                trackColor = colors.remaining
+            SectionBar(
+                progress = shown,
+                sections = sections,
+                onDrag = { dragged = it },
+                onSeek = { point ->
+                    dragged = null
+                    target = point
+                    onSeek(point)
+                }
             )
             Row(modifier = Modifier.fillMaxWidth()) {
                 BarButton(

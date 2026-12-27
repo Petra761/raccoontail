@@ -37,6 +37,9 @@ import kotlinx.coroutines.withContext
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.publication.Publication
 import org.readium.r2.shared.publication.indexOfFirstWithHref
+import org.readium.r2.shared.publication.services.locateProgression
+import org.readium.r2.shared.publication.services.positions
+import org.readium.r2.shared.publication.services.positionsByReadingOrder
 import org.readium.r2.shared.util.Url
 
 /** Lo que muestra la pantalla del lector en cada momento. */
@@ -70,8 +73,13 @@ internal sealed interface ReaderUiState {
         /** En el orden del libro. */
         val bookmarks: List<Bookmark> = emptyList(),
         /** Qué parte del texto se ve, o `null` mientras se mide. */
-        val visiblePage: VisiblePage? = null
+        val visiblePage: VisiblePage? = null,
+        /** En qué punto del libro empieza cada archivo interno. Vacío mientras se mide. */
+        val fileStarts: List<Float> = emptyList()
     ) : ReaderUiState {
+        /** Las partes del libro según su índice. */
+        val sections: List<BookSection> = bookSections(toc, fileStarts)
+
         /** Avance en todo el libro, de 0 a 1. */
         val progress: Float get() = locator?.locations?.totalProgression?.toFloat() ?: 0f
 
@@ -185,6 +193,10 @@ internal class ReaderViewModel @AssistedInject constructor(
                 }
                 viewModelScope.launch { voice.state.collect(::onVoiceChanged) }
                 viewModelScope.launch {
+                    val starts = fileStarts(publication.positionsByReadingOrder().map { it.size })
+                    updateReading { it.copy(fileStarts = starts) }
+                }
+                viewModelScope.launch {
                     val illustrations = publication.illustrations()
                     updateReading { it.copy(illustrations = illustrations) }
                 }
@@ -200,11 +212,6 @@ internal class ReaderViewModel @AssistedInject constructor(
         // Con la voz encendida, la posición y el tiempo del libro son los suyos y los guarda
         // el servicio.
         if (state.voice != null) return
-        // Antes de guardar: al dejar de estar de paso, la última página ya termina el tomo.
-        if (state.returnTo != null) {
-            pagesSinceJump++
-            if (pagesSinceJump >= PAGES_BEFORE_FORGETTING) setReturnTo(null)
-        }
         savePage(locator)
     }
 
@@ -237,6 +244,17 @@ internal class ReaderViewModel @AssistedInject constructor(
 
     /** Se volvió a la página anterior: ya no hay salto que deshacer. */
     fun onReturned() = setReturnTo(null)
+
+    /** Se prefiere seguir en el sitio nuevo. */
+    fun onReturnDismissed() = setReturnTo(null)
+
+    /** El sitio del libro que queda en [progress], de 0 a 1. */
+    suspend fun locatorAt(progress: Float): Locator? {
+        val publication =
+            (_uiState.value as? ReaderUiState.Reading)?.publication ?: return null
+        return publication.locateProgression(progress.toDouble())
+            ?: publication.positions().lastOrNull()
+    }
 
     /**
      * Si [target] es una nota, la abre sobre la página y devuelve `true`. [footnote] es
@@ -319,6 +337,9 @@ internal class ReaderViewModel @AssistedInject constructor(
     private fun onMoved() {
         timer.onTurned()
         hasTurnedPages = true
+        // Antes de que llegue la página: al dejar de estar de paso, la última termina el tomo.
+        val isPassingBy = (_uiState.value as? ReaderUiState.Reading)?.returnTo != null
+        if (isPassingBy && ++pagesSinceJump >= PAGES_BEFORE_FORGETTING) setReturnTo(null)
     }
 
     /** "Ir a la voz": las páginas vuelven a seguirla. */

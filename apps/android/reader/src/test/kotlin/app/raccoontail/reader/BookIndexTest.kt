@@ -39,6 +39,7 @@ class BookIndexTest {
 
         compose.onNodeWithText("Capítulos").assertIsSelected()
         compose.onNodeWithText("Estás aquí", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("23\u00A0%", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("Prólogo").performClick()
 
         assertEquals("Prólogo", (opened as TocEntry).title)
@@ -101,6 +102,7 @@ class BookIndexTest {
                 inLibrary = null,
                 entries = entries,
                 currentIndex = if (entries.isEmpty()) null else 1,
+                startOf = { it.readingOrderIndex?.let { file -> file * 0.23f } },
                 bookmarks = bookmarks,
                 chapterOf = { "Capítulo 1" },
                 onEntryClick = { opened = it },

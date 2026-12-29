@@ -18,6 +18,26 @@ class ReaderPreferencesTest {
     private val palette = checkNotNull(bookPalette(0xB8436A, 0xF4B942, dark = false))
 
     @Test
+    fun `cada cambio se ensena a su manera`() {
+        val before = ReaderSettings()
+
+        fun changeTo(settings: ReaderSettings) =
+            settings.toEpubPreferences(palette).changeFrom(before.toEpubPreferences(palette))
+
+        assertEquals(PageChange.MODE, changeTo(before.copy(scroll = true)))
+        assertEquals(PageChange.PAPER, changeTo(before.copy(background = PageBackground.DARK)))
+        assertEquals(PageChange.LETTER, changeTo(before.copy(font = ReaderFont.SANS)))
+        // "Restablecer texto" cambia la letra y lo demás a la vez: manda la letra.
+        assertEquals(
+            PageChange.LETTER,
+            changeTo(before.copy(font = ReaderFont.SANS, fontSize = 150))
+        )
+        assertEquals(PageChange.RULER, changeTo(before.copy(fontSize = 110)))
+        assertEquals(PageChange.RULER, changeTo(before.copy(lineHeight = 1.6f)))
+        assertNull(changeTo(before))
+    }
+
+    @Test
     fun `sin cambios se respeta el libro`() {
         val preferences = ReaderSettings().toEpubPreferences(palette)
 

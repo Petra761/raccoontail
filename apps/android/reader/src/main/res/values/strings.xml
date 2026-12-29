@@ -54,6 +54,9 @@
   <string name="reader_mode">Modo de lectura</string>
   <string name="reader_mode_pages">Paginado</string>
   <string name="reader_mode_scroll">Cascada</string>
+  <!-- Van debajo de "Paginado" y "Cascada": hacia dónde se avanza al leer. -->
+  <string name="reader_mode_pages_way">hacia el lado</string>
+  <string name="reader_mode_scroll_way">hacia abajo</string>
   <!-- Muestra de cómo se ve la letra. -->
   <string name="reader_sample" translatable="false">Aa</string>
 

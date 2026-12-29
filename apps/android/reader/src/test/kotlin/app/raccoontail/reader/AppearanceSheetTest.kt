@@ -2,6 +2,7 @@ package app.raccoontail.reader
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
@@ -9,6 +10,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeRight
 import app.raccoontail.data.reading.PageBackground
 import app.raccoontail.data.reading.ReaderFont
 import app.raccoontail.data.reading.ReaderSettings
@@ -29,6 +32,7 @@ class AppearanceSheetTest {
     val compose = createComposeRule()
 
     private var settings by mutableStateOf(ReaderSettings())
+    private val measured = mutableListOf<Measuring>()
 
     @Test
     fun `restablecer solo aparece con el texto cambiado`() {
@@ -85,12 +89,56 @@ class AppearanceSheetTest {
         assertEquals(true, settings.scroll)
     }
 
+    @Test
+    fun `al arrastrar una regla se ensena lo que mide, y al soltar se avisa`() {
+        show()
+
+        compose.onNodeWithContentDescription("Márgenes").performTouchInput { swipeRight() }
+
+        assertEquals(200, settings.margins)
+        assertEquals(Measuring(TextMeasure.MARGINS, isDragging = true), measured.first())
+        assertEquals(Measuring(TextMeasure.MARGINS, isDragging = false), measured.last())
+    }
+
+    @Test
+    fun `arrastrar una regla conserva lo que se eligio antes`() {
+        show()
+
+        compose.onNodeWithContentDescription("Tamaño").performTouchInput { swipeRight() }
+        compose.onNodeWithText("Cascada").performClick()
+        compose.onNodeWithContentDescription("Márgenes").performTouchInput { swipeRight() }
+
+        assertEquals(ReaderSettings(fontSize = 200, margins = 200, scroll = true), settings)
+        // Mientras dura el arrastre no se avisa de haber soltado.
+        assertEquals(listOf(true, false, true, false), measured.map { it.isDragging })
+    }
+
+    @Test
+    fun `los botones de los lados tambien ensenan lo que mide la regla`() {
+        show()
+
+        compose.onNodeWithContentDescription("Aumentar interlineado").performClick()
+
+        assertEquals(1.5f, settings.lineHeight)
+        assertEquals(listOf(Measuring(TextMeasure.LINES, isDragging = false)), measured)
+    }
+
+    @Test
+    fun `cada modo dice hacia donde se lee`() {
+        show()
+
+        compose.onNode(hasText("Paginado") and hasText("hacia el lado")).assertIsSelected()
+        compose.onNode(hasText("Cascada") and hasText("hacia abajo")).assertExists()
+    }
+
     private fun show(palette: BookPalette? = null) = compose.setContent {
         RaccoonTailTheme {
             AppearanceSheet(
                 settings = settings,
                 palette = palette,
+                place = remember { SheetPlace() },
                 onChange = { settings = it },
+                onMeasure = { measured += it },
                 onClose = {}
             )
         }

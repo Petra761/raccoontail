@@ -4,8 +4,11 @@ import android.animation.ValueAnimator
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
 import android.net.Uri
 import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -17,15 +20,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
+import androidx.core.view.descendants
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentContainerView
 import androidx.fragment.app.commitNow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jsoup.Jsoup
 import org.readium.r2.navigator.Decoration
 import org.readium.r2.navigator.HyperlinkNavigator
@@ -60,10 +68,16 @@ private const val MINIMUM_END_DRAG = 48
 /** Lo que tarda la página en repartir el texto con otra letra. */
 private val REFLOW = 300.milliseconds
 
+/** Cada cuánto se mira si la página ya cambió: un fotograma. */
+private val FRAME = 16.milliseconds
+
+/** Lo más que se espera a que una página se vuelva a cargar. */
+private val RELOAD = 3.seconds
+
 /** Lo que tarda en asentarse una página recién pasada. */
 private val SETTLE = 100.milliseconds
 
-/** Un punto del libro: la página exacta y el primer párrafo que se veía en ella. */
+/** Dónde se leía al abrir la apariencia: la página exacta y el primer párrafo que se veía. */
 @OptIn(ExperimentalReadiumApi::class)
 private class HeldPlace(
     val preferences: EpubPreferences,
@@ -91,8 +105,22 @@ internal class EpubPagesController {
         fragment?.go(locator, animated = false)
     }
 
+    /** La página está cambiando de aspecto. */
+    private var isChanging = false
+
+    /** Lo que mide la página sujeta, para las guías. */
+    var measure: PageMeasure? by mutableStateOf(null)
+        private set
+
+    /** La página sujeta, tal como estaba la última vez que se miró. */
+    private var heldPage: HeldPage? = null
+        set(value) {
+            field = value
+            measure = value?.measure?.lowered(by = fragment?.pageTop() ?: 0f)
+        }
+
     /**
-     * Recuerda el párrafo que se está leyendo, para seguir en él mientras se cambia la
+     * Sujeta el párrafo que se está leyendo, para que no se mueva mientras se cambia la
      * apariencia. Readium solo conserva el porcentaje, y con otra letra eso es otra página.
      */
     suspend fun holdPlace() {
@@ -103,25 +131,113 @@ internal class EpubPagesController {
                 page = fragment.currentLocator.value,
                 paragraph = fragment.firstVisibleElementLocator()
             )
+        heldPage = fragment.holdPage(ValueAnimator.areAnimatorsEnabled())
     }
 
-    fun releasePlace() {
+    /** Suelta el párrafo. Si al final no se cambió nada, vuelve a la página exacta. */
+    suspend fun releasePlace() {
+        val place = heldPlace ?: return
         heldPlace = null
+        // Con un cambio a medias, lo suelta `apply` cuando la página esté lista.
+        if (!isChanging) letGo(place)
     }
 
-    /** Cambia la apariencia sin volver a crear las páginas ni perder el sitio. */
+    private suspend fun letGo(place: HeldPlace) {
+        val fragment = fragment ?: return
+        val isHeld = heldPage != null
+        heldPage = null
+        if (!isHeld) return
+        val paragraph = fragment.firstVisibleElementLocator()
+        fragment.releasePage()
+        val preferences = appliedPreferences ?: return
+        when {
+            preferences == place.preferences || preferences.hasSameLayoutAs(place.preferences) ->
+                goTo(place.page)
+
+            // En cascada el párrafo ya está a su altura. En páginas, Readium tiene que saber en
+            // cuál quedó para pasar bien a la siguiente.
+            preferences.scroll != true -> paragraph?.let(::goTo)
+        }
+    }
+
+    /** Qué cambia en la página con [preferences]. Solo se enseña con la apariencia abierta. */
+    fun changeTo(preferences: EpubPreferences): PageChange? =
+        appliedPreferences?.takeIf { heldPlace != null }?.let(preferences::changeFrom)
+
+    /**
+     * Cambia la apariencia sin volver a crear las páginas ni perder el sitio. Termina cuando la
+     * página ya tiene su aspecto nuevo.
+     */
     suspend fun apply(preferences: EpubPreferences) {
         val fragment = fragment ?: return
-        val previous = appliedPreferences
+        val change = changeTo(preferences)
         fragment.submitPreferences(preferences)
         appliedPreferences = preferences
 
         val place = heldPlace ?: return
-        if (previous?.hasSameLayoutAs(preferences) == true) return
+        val held = heldPage
+        isChanging = true
+        try {
+            when {
+                change == null -> Unit
+                held == null -> returnTo(place, preferences)
+                change == PageChange.MODE -> awaitReload(fragment, held)
+                else -> awaitChange(fragment, held)
+            }
+        } finally {
+            isChanging = false
+        }
+        // Mientras tanto se cerró la hoja.
+        if (heldPlace == null) letGo(place)
+    }
+
+    /** La página enseña cómo se lee en el modo elegido. */
+    suspend fun nudge() {
+        fragment?.nudgeHeldPage()
+    }
+
+    /** Vuelve a medir la página, por si se movió algo después del cambio. */
+    suspend fun measureAgain() {
+        if (heldPage != null) heldPage = fragment?.heldPage() ?: heldPage
+    }
+
+    private suspend fun awaitChange(fragment: EpubNavigatorFragment, before: HeldPage) {
+        withTimeoutOrNull(REFLOW) {
+            while (true) {
+                val now = fragment.heldPage() ?: return@withTimeoutOrNull
+                if (now.changes > before.changes) heldPage = now
+                if (now.changes > before.changes && now.isReady) return@withTimeoutOrNull
+                delay(FRAME)
+            }
+        }
+        fragment.awaitDrawn()
+    }
+
+    /** Al cambiar de modo, Readium carga la página de nuevo: hay que volver a sujetarla. */
+    private suspend fun awaitReload(fragment: EpubNavigatorFragment, before: HeldPage) {
+        withTimeoutOrNull(RELOAD) {
+            // Mientras responda, es la página anterior.
+            while (fragment.heldPage() != null) delay(FRAME)
+            while (true) {
+                heldPage =
+                    fragment.holdPage(ValueAnimator.areAnimatorsEnabled(), before.index, before.top)
+                        ?: heldPage
+                if (heldPage !== before) break
+                delay(FRAME)
+            }
+        }
+        // Readium salta a su porcentaje un momento después de cargar.
         delay(REFLOW)
-        // El párrafo puede empezar en la página anterior: al deshacer se vuelve a la exacta.
-        val isUndone = preferences.hasSameLayoutAs(place.preferences)
-        goTo(if (isUndone) place.page else place.paragraph ?: place.page)
+        fragment.placeHeldPage()
+        measureAgain()
+        fragment.awaitDrawn()
+    }
+
+    /** Para los libros en los que no se puede sujetar nada: salta al párrafo. */
+    private suspend fun returnTo(place: HeldPlace, preferences: EpubPreferences) {
+        if (preferences.hasSameLayoutAs(place.preferences)) return goTo(place.page)
+        delay(REFLOW)
+        goTo(place.paragraph ?: place.page)
     }
 
     /** Qué parte del texto se ve. */
@@ -164,6 +280,7 @@ internal fun EpubPages(
     onCenterTap: () -> Unit,
     onImageTap: (Url) -> Boolean,
     onLinkTap: (link: Link, footnote: String?) -> Unit,
+    transition: PageTransition,
     modifier: Modifier = Modifier
 ) {
     if (!rememberPagesAreOffline()) return
@@ -294,9 +411,17 @@ internal fun EpubPages(
 
     // Cambiar la apariencia no vuelve a crear las páginas: se queda en el mismo punto.
     LaunchedEffect(fragment, preferences) {
+        val change = controller.changeTo(preferences)
+        if (change?.needsPhoto == true) {
+            val photo = controller.fragment?.publicationView?.photograph(activity.window)
+            transition.cover(change, photo)
+        }
         controller.apply(preferences)
+        transition.reveal()
+        if (change == PageChange.MODE) controller.nudge()
         // El texto se repartió de otra forma, aunque el punto del libro sea el mismo.
         delay(REFLOW)
+        controller.measureAgain()
         currentOnPageMeasured(controller.visiblePage())
     }
 }
@@ -316,6 +441,39 @@ fun FragmentActivity.discardRestoredPages(createActivity: () -> Unit) {
     }
 }
 
+/** La página que se ve. Readium tiene cargadas también la anterior y la siguiente. */
+private fun EpubNavigatorFragment.visiblePageView(): WebView? {
+    val seen = Rect()
+    return (view as? ViewGroup)
+        ?.descendants
+        ?.filterIsInstance<WebView>()
+        ?.firstOrNull { it.isShown && it.getGlobalVisibleRect(seen) && !seen.isEmpty }
+}
+
+/** A cuántos dp del borde de arriba del lector empieza la página: Readium le deja un margen. */
+private fun EpubNavigatorFragment.pageTop(): Float {
+    val page = visiblePageView() ?: return 0f
+    val top = page.locationInWindow().y - publicationView.locationInWindow().y
+    return top / page.resources.displayMetrics.density
+}
+
+/** Espera a que la página que se ve esté dibujada tal como está ahora por dentro. */
+private suspend fun EpubNavigatorFragment.awaitDrawn() {
+    val page = visiblePageView() ?: return
+    withTimeoutOrNull(REFLOW) {
+        suspendCancellableCoroutine { waiting ->
+            page.postVisualStateCallback(
+                0,
+                object : WebView.VisualStateCallback() {
+                    override fun onComplete(requestId: Long) = waiting.resume(Unit)
+                }
+            )
+        }
+    }
+    // Ese aspecto se dibuja en el fotograma siguiente.
+    delay(FRAME)
+}
+
 /** La imagen que se tocó, como dirección dentro del libro. */
 @OptIn(ExperimentalReadiumApi::class)
 private fun TapEvent.tappedImage(): Url? = when (val content = targetElement?.content) {
@@ -324,7 +482,7 @@ private fun TapEvent.tappedImage(): Url? = when (val content = targetElement?.co
     // Dentro de un dibujo svg, Readium da el dibujo entero.
     is Content.SvgElement ->
         content.svg
-            ?.let { Jsoup.parse(it).selectFirst("image")?.imageSource() }
+            .let { Jsoup.parse(it).selectFirst("image")?.imageSource() }
             ?.let { content.locator.href.resolve(it) }
 
     else -> null

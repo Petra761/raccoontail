@@ -44,10 +44,15 @@ import app.raccoontail.design.ObiButton
 import app.raccoontail.design.rememberBookPalette
 import app.raccoontail.domain.BookPalette
 import app.raccoontail.domain.ShelfVolume
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.util.Url
+
+/** Lo que siguen a la vista las guías después de mover una regla. */
+private val GUIDES_STAY = 700.milliseconds
 
 /** Lo que se puede hacer desde el lector con el tomo que se lee, en otras pantallas. */
 class VolumeLinks(
@@ -116,6 +121,17 @@ private fun Book(
     val preferences =
         remember(state.settings, palette) { state.settings.toEpubPreferences(palette) }
     val pagesController = remember { EpubPagesController() }
+    val sheetPlace = remember { SheetPlace() }
+    val transition = remember { PageTransition(sheetPlace) }
+    // Lo que se cambia con una regla de la hoja de apariencia. Las guías lo señalan un momento
+    // más después de soltar.
+    var measuring by remember { mutableStateOf<Measuring?>(null) }
+    LaunchedEffect(measuring, state.settings) {
+        if (measuring?.isDragging == false) {
+            delay(GUIDES_STAY)
+            measuring = null
+        }
+    }
     val scope = rememberCoroutineScope()
 
     // Salta a otra parte del libro, recordando la página actual para poder volver.
@@ -180,8 +196,15 @@ private fun Book(
                             if (!viewModel.showNote(link.url(), footnote)) jumpTo(link)
                         }
                     },
+                    transition = transition,
                     modifier = Modifier.fillMaxSize()
                 )
+                PageGuides(
+                    what = measuring?.what,
+                    measure = pagesController.measure,
+                    modifier = Modifier.fillMaxSize()
+                )
+                transition.Overlay(Modifier.fillMaxSize())
 
                 // Los controles van encima de las páginas, sin quitarles sitio: si las
                 // encogieran, el texto se volvería a repartir al mostrarlos.
@@ -307,8 +330,13 @@ private fun Book(
             AppearanceSheet(
                 settings = state.settings,
                 palette = palette,
+                place = sheetPlace,
                 onChange = viewModel::onSettingsChanged,
-                onClose = { appearanceVisible = false }
+                onMeasure = { measuring = it },
+                onClose = {
+                    appearanceVisible = false
+                    measuring = null
+                }
             )
         }
 

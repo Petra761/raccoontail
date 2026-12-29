@@ -3,6 +3,10 @@ package app.raccoontail.reader
 import android.icu.text.NumberFormat
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,11 +22,22 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -35,8 +50,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toOffset
 import app.raccoontail.data.reading.PageBackground
 import app.raccoontail.data.reading.ReaderFont
 import app.raccoontail.data.reading.ReaderSettings
@@ -44,11 +61,12 @@ import app.raccoontail.design.LARGE_TEXT
 import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.OptionCard
+import app.raccoontail.design.OptionGap
 import app.raccoontail.design.PaperShape
 import app.raccoontail.design.RulerSlider
 import app.raccoontail.design.TabAction
 import app.raccoontail.design.TabSheet
-import app.raccoontail.design.obi
+import app.raccoontail.design.slidingObi
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.design.theme.rgb
 import app.raccoontail.domain.BookPalette
@@ -56,18 +74,35 @@ import app.raccoontail.domain.BookPalette
 /** Por dónde empieza el interlineado cuando se toca por primera vez. */
 private const val FIRST_LINE_HEIGHT = 1.5f
 
-/** Cómo se ve el texto (V23). Cada cambio se ve al momento en la página de detrás. */
+/**
+ * Cómo se ve el texto (V23). Cada cambio se ve al momento en la página de detrás. Mientras se
+ * arrastra una regla, el resto de la hoja se aparta para no taparla.
+ *
+ * @param place aquí se anota dónde está la hoja, para que la página nueva salga de lo tocado.
+ * @param onMeasure avisa de lo que se cambia con una regla.
+ */
 @Composable
 internal fun AppearanceSheet(
     settings: ReaderSettings,
     palette: BookPalette?,
+    place: SheetPlace,
     onChange: (ReaderSettings) -> Unit,
+    onMeasure: (Measuring) -> Unit,
     onClose: () -> Unit
 ) {
+    var dragged by remember { mutableStateOf<TextMeasure?>(null) }
+    // De 1, la hoja entera, a 0, solo la regla que se arrastra.
+    val presence = animateFloatAsState(if (dragged == null) 1f else 0f, tween(200))
+    val aside =
+        Modifier.graphicsLayer {
+            alpha = presence.value
+            translationY = (1f - presence.value) * 14.dp.toPx()
+        }
     TabSheet(
         title = stringResource(R.string.reader_appearance),
         onDismiss = onClose,
         dimsBehind = false,
+        paperAlpha = presence::value,
         action =
             if (settings.isTextChanged) {
                 {
@@ -80,44 +115,85 @@ internal fun AppearanceSheet(
                 null
             }
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            FontOptions(settings.font) { onChange(settings.copy(font = it)) }
-            TextRulers(settings, onChange)
-            BackgroundOptions(settings.background.visibleWith(palette), palette) {
+        Column(
+            modifier = Modifier.onGloballyPositioned { place.top = it.positionOnScreen().y },
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FontOptions(settings.font, aside) { onChange(settings.copy(font = it)) }
+            TextRulers(
+                settings = settings,
+                dragged = { dragged },
+                presence = presence::value,
+                onChange = onChange,
+                onMeasure = { measuring ->
+                    dragged = measuring.what.takeIf { measuring.isDragging }
+                    onMeasure(measuring)
+                }
+            )
+            BackgroundOptions(settings.background.visibleWith(palette), palette, place, aside) {
                 onChange(settings.copy(background = it))
             }
-            ModeOptions(settings.scroll) { onChange(settings.copy(scroll = it)) }
+            ModeOptions(settings.scroll, aside) { onChange(settings.copy(scroll = it)) }
         }
     }
 }
 
 @Composable
-private fun FontOptions(chosen: ReaderFont, onChoose: (ReaderFont) -> Unit) {
-    OptionRows(stringResource(R.string.reader_font), ReaderFont.entries) { font, modifier ->
+private fun FontOptions(chosen: ReaderFont, modifier: Modifier, onChoose: (ReaderFont) -> Unit) {
+    val name = stringResource(R.string.reader_font)
+    OptionRows(name, ReaderFont.entries, chosen, modifier) { font, itemModifier, bandOffset ->
         OptionCard(
             label = stringResource(font.label),
             selected = font == chosen,
             onClick = { onChoose(font) },
-            modifier = modifier
+            modifier = itemModifier,
+            bandOffset = bandOffset
         ) {
             Sample(font = sampleFont(font), size = 28.sp, height = 56)
         }
     }
 }
 
+/**
+ * @param dragged la regla que se arrastra. Es una función para saberlo al momento, sin esperar a que
+ *   la hoja se vuelva a dibujar.
+ * @param presence cuánto se ve lo que no se arrastra, de 0 a 1.
+ */
 @Composable
-private fun TextRulers(settings: ReaderSettings, onChange: (ReaderSettings) -> Unit) {
+private fun TextRulers(
+    settings: ReaderSettings,
+    dragged: () -> TextMeasure?,
+    presence: () -> Float,
+    onChange: (ReaderSettings) -> Unit,
+    onMeasure: (Measuring) -> Unit
+) {
     val locale = LocalConfiguration.current.locales[0]
     val number = remember(locale) { NumberFormat.getInstance(locale) }
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val paper = LocalBookColors.current.paper
+
+    fun change(what: TextMeasure, settings: ReaderSettings) {
+        if (dragged() == null) onMeasure(Measuring(what, isDragging = false))
+        onChange(settings)
+    }
+
+    /** La regla que se arrastra se queda, sobre su propio papel. Las demás se van. */
+    fun rulerModifier(what: TextMeasure) = if (dragged() == null || dragged() == what) {
+        Modifier.drawBehind { drawRulerPaper(paper, alpha = 1f - presence()) }
+    } else {
+        Modifier.graphicsLayer { alpha = presence() }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         RulerSlider(
             label = stringResource(R.string.reader_font_size),
             valueText = formatPercent(settings.fontSize / 100f),
             steps = remember { ReaderSettings.FONT_SIZES.map(Int::toFloat) },
             value = settings.fontSize.toFloat(),
-            onChange = { onChange(settings.copy(fontSize = it.toInt())) },
+            onChange = { change(TextMeasure.SIZE, settings.copy(fontSize = it.toInt())) },
+            onDragChange = { onMeasure(Measuring(TextMeasure.SIZE, it)) },
             less = { SizeLetter(15.sp) },
-            more = { SizeLetter(26.sp) }
+            more = { SizeLetter(26.sp) },
+            modifier = rulerModifier(TextMeasure.SIZE)
         )
         RulerSlider(
             label = stringResource(R.string.reader_line_height),
@@ -127,18 +203,38 @@ private fun TextRulers(settings: ReaderSettings, onChange: (ReaderSettings) -> U
             steps = ReaderSettings.LINE_HEIGHTS,
             value = settings.lineHeight,
             whenUnset = FIRST_LINE_HEIGHT,
-            onChange = { onChange(settings.copy(lineHeight = it)) },
+            onChange = { change(TextMeasure.LINES, settings.copy(lineHeight = it)) },
+            onDragChange = { onMeasure(Measuring(TextMeasure.LINES, it)) },
             less = { RulerIcon(R.drawable.reader_ic_lines_close) },
-            more = { RulerIcon(R.drawable.reader_ic_lines_apart) }
+            more = { RulerIcon(R.drawable.reader_ic_lines_apart) },
+            modifier = rulerModifier(TextMeasure.LINES)
         )
         RulerSlider(
             label = stringResource(R.string.reader_margins),
             valueText = formatPercent(settings.margins / 100f),
             steps = remember { ReaderSettings.MARGINS.map(Int::toFloat) },
             value = settings.margins.toFloat(),
-            onChange = { onChange(settings.copy(margins = it.toInt())) },
+            onChange = { change(TextMeasure.MARGINS, settings.copy(margins = it.toInt())) },
+            onDragChange = { onMeasure(Measuring(TextMeasure.MARGINS, it)) },
             less = { RulerIcon(R.drawable.reader_ic_margins_narrow) },
-            more = { RulerIcon(R.drawable.reader_ic_margins_wide) }
+            more = { RulerIcon(R.drawable.reader_ic_margins_wide) },
+            modifier = rulerModifier(TextMeasure.MARGINS)
+        )
+    }
+}
+
+/** Una tira de papel algo más grande que la regla, con un filo de sombra. */
+private fun DrawScope.drawRulerPaper(paper: Color, alpha: Float) {
+    if (alpha == 0f) return
+    val corner = CornerRadius(8.dp.toPx())
+    for (margin in listOf(10.dp, 6.dp)) {
+        val extra = margin.toPx()
+        drawRoundRect(
+            color = if (margin == 6.dp) paper else Color.Black,
+            topLeft = Offset(-extra, -extra),
+            size = Size(size.width + 2 * extra, size.height + 2 * extra),
+            cornerRadius = corner,
+            alpha = if (margin == 6.dp) alpha else alpha * 0.14f
         )
     }
 }
@@ -147,18 +243,30 @@ private fun TextRulers(settings: ReaderSettings, onChange: (ReaderSettings) -> U
 private fun BackgroundOptions(
     chosen: PageBackground,
     palette: BookPalette?,
+    place: SheetPlace,
+    modifier: Modifier,
     onChoose: (PageBackground) -> Unit
 ) {
     // "Tomo" solo se ofrece si la portada tiene colores.
     val backgrounds =
         PageBackground.entries.filter { it != PageBackground.VOLUME || palette != null }
-    OptionRows(stringResource(R.string.reader_background), backgrounds) { background, modifier ->
+    val name = stringResource(R.string.reader_background)
+    OptionRows(name, backgrounds, chosen, modifier) { background, itemModifier, bandOffset ->
+        val center = remember { mutableStateOf(Offset.Zero) }
         val colors = background.colors(palette)
         OptionCard(
             label = stringResource(background.label),
             selected = background == chosen,
-            onClick = { onChoose(background) },
-            modifier = modifier
+            onClick = {
+                place.paper = center.value
+                onChoose(background)
+            },
+            modifier =
+                itemModifier.onGloballyPositioned {
+                    center.value =
+                        it.positionOnScreen() + it.size.center.toOffset()
+                },
+            bandOffset = bandOffset
         ) {
             Sample(
                 font = FontFamily.Serif,
@@ -172,37 +280,67 @@ private fun BackgroundOptions(
 }
 
 @Composable
-private fun ModeOptions(isScroll: Boolean, onChoose: (Boolean) -> Unit) {
-    OptionRows(stringResource(R.string.reader_mode), listOf(false, true)) { scroll, modifier ->
+private fun ModeOptions(isScroll: Boolean, modifier: Modifier, onChoose: (Boolean) -> Unit) {
+    val name = stringResource(R.string.reader_mode)
+    val modes = listOf(false, true)
+    OptionRows(name, modes, isScroll, modifier) { scroll, itemModifier, bandOffset ->
         ModeButton(
             icon = if (scroll) R.drawable.reader_ic_scroll else R.drawable.reader_ic_pages,
             label =
                 stringResource(
                     if (scroll) R.string.reader_mode_scroll else R.string.reader_mode_pages
                 ),
+            direction =
+                stringResource(
+                    if (scroll) R.string.reader_mode_scroll_way else R.string.reader_mode_pages_way
+                ),
             selected = scroll == isScroll,
             onClick = { onChoose(scroll) },
-            modifier = modifier
+            bandOffset = bandOffset,
+            modifier = itemModifier
         )
     }
 }
 
-/** Opciones de un grupo, repartidas a lo ancho. Con la letra grande, de dos en dos. */
+/**
+ * Opciones de un grupo, repartidas a lo ancho. Con la letra grande, de dos en dos. La faja se
+ * desliza hasta la elegida: cada opción recibe a cuántas de ella está.
+ */
 @Composable
 private fun <T> OptionRows(
     name: String,
     options: List<T>,
-    option: @Composable (T, Modifier) -> Unit
+    chosen: T,
+    modifier: Modifier,
+    option: @Composable (T, Modifier, bandOffset: () -> Float) -> Unit
 ) {
     val perRow = if (LocalDensity.current.fontScale > LARGE_TEXT) 2 else options.size
+    val chosenIndex = options.indexOf(chosen)
+    val band =
+        animateFloatAsState(
+            targetValue = chosenIndex.toFloat(),
+            animationSpec = spring(dampingRatio = 0.75f, stiffness = 400f)
+        )
     Column(
         modifier =
-            Modifier.selectableGroup().semantics { contentDescription = name },
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier.selectableGroup().semantics { contentDescription = name },
+        verticalArrangement = Arrangement.spacedBy(OptionGap)
     ) {
-        for (row in options.chunked(perRow)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (item in row) option(item, Modifier.weight(1f))
+        for (row in options.indices.chunked(perRow)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(OptionGap)) {
+                for (index in row) {
+                    option(options[index], Modifier.weight(1f)) {
+                        // En varias filas no hay por dónde deslizarse: cambia de sitio sin más.
+                        val place = if (perRow ==
+                            options.size
+                        ) {
+                            band.value
+                        } else {
+                            chosenIndex.toFloat()
+                        }
+                        place - index
+                    }
+                }
                 repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
@@ -236,23 +374,21 @@ private fun Sample(
 private fun ModeButton(
     @DrawableRes icon: Int,
     label: String,
+    direction: String,
     selected: Boolean,
     onClick: () -> Unit,
+    bandOffset: () -> Float,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalBookColors.current
-    val color = if (selected) colors.onMain else colors.onPaperSoft
+    val color by animateColorAsState(if (selected) colors.onMain else colors.onPaperSoft)
     Row(
         modifier =
             modifier
                 .clip(PaperShape)
-                .then(
-                    if (selected) {
-                        Modifier.obi(colors.main, colors.accent)
-                    } else {
-                        Modifier.background(colors.sheet)
-                    }
-                ).border(1.dp, colors.line, PaperShape)
+                .background(colors.sheet)
+                .slidingObi(colors.main, colors.accent, bandOffset)
+                .border(1.dp, colors.line, PaperShape)
                 .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
                 .heightIn(min = 48.dp)
                 .padding(8.dp),
@@ -260,7 +396,14 @@ private fun ModeButton(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(painter = painterResource(icon), contentDescription = null, tint = color)
-        Text(text = label, color = color, style = LabelStyle)
+        Column {
+            Text(text = label, color = color, style = LabelStyle)
+            Text(
+                text = direction,
+                color = color,
+                style = LabelStyle.copy(fontSize = 13.sp, lineHeight = 16.sp)
+            )
+        }
     }
 }
 

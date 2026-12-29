@@ -82,6 +82,16 @@ internal fun ReaderSettings.toEpubPreferences(palette: BookPalette?): EpubPrefer
     )
 }
 
+/** Qué cambia respecto a [previous], o `null` si nada. Si son varias cosas, la que más se nota. */
+@OptIn(ExperimentalReadiumApi::class)
+internal fun EpubPreferences.changeFrom(previous: EpubPreferences): PageChange? = when {
+    this == previous -> null
+    scroll != previous.scroll -> PageChange.MODE
+    fontFamily != previous.fontFamily -> PageChange.LETTER
+    hasSameLayoutAs(previous) -> PageChange.PAPER
+    else -> PageChange.RULER
+}
+
 /** El texto queda repartido igual: como mucho cambian los colores. */
 @OptIn(ExperimentalReadiumApi::class)
 internal fun EpubPreferences.hasSameLayoutAs(other: EpubPreferences): Boolean =

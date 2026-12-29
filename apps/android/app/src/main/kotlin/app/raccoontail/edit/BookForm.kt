@@ -3,7 +3,7 @@ package app.raccoontail.edit
 import app.raccoontail.data.review.BookCorrection
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.SeriesKind
-import app.raccoontail.ui.formatVolume
+import app.raccoontail.domain.formatVolume
 import app.raccoontail.ui.isValidVolume
 import java.util.Locale
 

@@ -22,9 +22,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.data.series.ShelfView
+import app.raccoontail.design.theme.SectionStyle
 import app.raccoontail.domain.ShelfFilters
 import app.raccoontail.domain.ShelfSeries
-import app.raccoontail.ui.theme.SectionStyle
 
 /** Las series repartidas como las pide cada vista. */
 class ShelfParts(shelf: ShelfUiState) {

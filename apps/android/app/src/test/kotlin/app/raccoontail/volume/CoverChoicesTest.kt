@@ -12,8 +12,8 @@ import app.raccoontail.data.catalog.SavedWork
 import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.series.CoverOptions
 import app.raccoontail.data.series.FileCover
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.shelf.previewShelf
-import app.raccoontail.ui.theme.RaccoonTailTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

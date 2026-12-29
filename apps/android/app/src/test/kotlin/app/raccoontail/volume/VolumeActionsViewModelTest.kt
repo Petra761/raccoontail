@@ -13,12 +13,15 @@ import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.review.CoverFiles
 import app.raccoontail.data.series.CoverRepository
 import app.raccoontail.data.series.FileLocation
+import app.raccoontail.data.series.RemoveSeriesRepository
 import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.BookFormat
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.importing.CoverDownloads
+import app.raccoontail.player.FakeVoiceControl
+import app.raccoontail.reader.VoiceState
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -42,6 +45,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -67,12 +71,15 @@ class VolumeActionsViewModelTest {
     private var catalogCover: ByteArray? = null
     private val server =
         MockEngine { respond(catalogCover ?: throw IOException("Sin conexión")) }
+    private val voice = FakeVoiceControl()
     private val viewModel =
         VolumeActionsViewModel(
             repository,
             ReadingStatusRepository(database),
             CoverRepository(database, coverFiles, Clock.System),
-            CoverDownloads(HttpClient(server), catalog)
+            CoverDownloads(HttpClient(server), catalog),
+            RemoveSeriesRepository(database, coverFiles, Clock.System),
+            voice
         )
 
     @Test
@@ -240,6 +247,58 @@ class VolumeActionsViewModelTest {
                 .createBitmap(60, 90, Bitmap.Config.ARGB_8888)
                 .compress(Bitmap.CompressFormat.JPEG, 90, it)
         }.toByteArray()
+
+    @Test
+    fun `quitar una serie avisa y vuelve al estante`() = actionsTest {
+        val series = addSeries(listOf("es"))
+        voice.state.value = VoiceState(bookUri = "content://otro", playing = true)
+        var isRemoved = false
+
+        viewModel.removeSeries(series) { isRemoved = true }
+
+        assertEquals(VolumeMessage.SeriesRemoved, viewModel.message.filterNotNull().soon())
+        assertTrue(isRemoved)
+        assertTrue(repository.shelf.first().isEmpty())
+        // La voz leía otro libro.
+        assertEquals(0, voice.stops)
+    }
+
+    @Test
+    fun `si la voz lee esa serie se detiene antes`() = actionsTest {
+        val series = addSeries(listOf("es"))
+        voice.state.value = VoiceState(bookUri = "content://1-es", playing = true)
+
+        viewModel.removeSeries(series) {}
+
+        assertEquals(VolumeMessage.SeriesRemoved, viewModel.message.filterNotNull().soon())
+        assertEquals(1, voice.stops)
+    }
+
+    @Test
+    fun `una voz que no contesta no impide quitarla`() = actionsTest {
+        val series = addSeries(listOf("es"))
+        voice.state.value = VoiceState(bookUri = "content://1-es", playing = true)
+        voice.stopsWhenAsked = false
+
+        viewModel.removeSeries(series) {}
+
+        assertEquals(VolumeMessage.SeriesRemoved, viewModel.message.filterNotNull().soon())
+    }
+
+    @Test
+    fun `si no se pudo quitar lo dice y se queda en la ficha`() = actionsTest {
+        val series = addSeries(listOf("es"))
+        database.openHelper.writableDatabase.execSQL(
+            "CREATE TRIGGER fallo BEFORE DELETE ON series BEGIN SELECT RAISE(ABORT, 'fallo'); END"
+        )
+        var isRemoved = false
+
+        viewModel.removeSeries(series) { isRemoved = true }
+
+        assertEquals(VolumeMessage.SeriesNotRemoved, viewModel.message.filterNotNull().soon())
+        assertFalse(isRemoved)
+        assertEquals(1, repository.shelf.first().size)
+    }
 
     /** Pone en el estante una serie. Cada lista son los idiomas de los archivos de un tomo. */
     private suspend fun addSeries(vararg volumes: List<String>): ShelfSeries {

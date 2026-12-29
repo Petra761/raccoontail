@@ -1,4 +1,4 @@
-package app.raccoontail.ui.components
+package app.raccoontail.design
 
 import android.animation.ValueAnimator
 import androidx.compose.runtime.Composable

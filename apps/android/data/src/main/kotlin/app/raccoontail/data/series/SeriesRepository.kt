@@ -25,6 +25,9 @@ data class FileLocation(val fileName: String, val folderName: String?, val relat
 /** Cómo se llama un libro. [volumeNumber] es `null` si no tiene tomo o no se sabe. */
 data class BookLabel(val title: String, val volumeNumber: Double?)
 
+/** Un libro que está en el estante: su tomo, y la serie con los demás. */
+data class BookInLibrary(val series: ShelfSeries, val volume: ShelfVolume)
+
 /** Las series y los tomos del estante. */
 class SeriesRepository @Inject constructor(private val database: RaccoonTailDatabase) {
     private val dao = database.seriesDao()
@@ -32,6 +35,20 @@ class SeriesRepository @Inject constructor(private val database: RaccoonTailData
     /** Se actualiza solo con cada cambio en la colección o en el progreso. */
     val shelf: Flow<List<ShelfSeries>> =
         dao.observeShelf().map { rows -> rows.map { it.toShelfSeries() } }.distinctUntilChanged()
+
+    /**
+     * El tomo del archivo que está o estuvo en [bookUri], con su serie. Se actualiza solo. Es
+     * `null` si no está en el estante.
+     */
+    fun observeBook(bookUri: String): Flow<BookInLibrary?> = dao
+        .observeSeriesOfFile(bookUri)
+        .map { row ->
+            val series = row?.toShelfSeries() ?: return@map null
+            val fileId = database.bookFileDao().byUri(bookUri)?.id
+            series.volumes
+                .find { volume -> volume.files.any { it.fileId == fileId } }
+                ?.let { volume -> BookInLibrary(series, volume) }
+        }.distinctUntilChanged()
 
     suspend fun setFavorite(seriesId: Long, favorite: Boolean) =
         dao.updateFavorite(seriesId, favorite)
@@ -83,7 +100,8 @@ internal fun ShelfSeriesRow.toShelfSeries() = ShelfSeries(
                     status = row.volume.readingStatus,
                     lastReadFileId = row.volume.lastReadFileId,
                     addedAt = row.volume.createdAt,
-                    spineColor = row.volume.spineColor
+                    spineColor = row.volume.spineColor,
+                    accentColor = row.volume.accentColor
                 )
             }
 )

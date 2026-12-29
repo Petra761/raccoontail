@@ -147,14 +147,14 @@ Leyenda: **E** EPUB, **P** PDF con texto, **S** PDF escaneado o de imágenes, **
 
 El MVP es un lector de EPUB cómodo y con voz básica.
 
-| Área          | Entra en el MVP                                                                                                             |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Apariencia    | Tipografía y tamaño, interlineado y márgenes, fondo claro, oscuro y un tema de marca (tinta). Respeta "reducir movimiento". |
-| Pasar páginas | Paginado y cascada, con una animación sencilla de deslizar. Toque en los bordes.                                            |
-| Imágenes      | Pantalla completa con zoom y colores intactos.                                                                              |
-| Orientación   | Índice de capítulos, posición recordada y marcadores.                                                                       |
-| Voz           | Lectura en voz alta con pausa, velocidad y resaltado de la frase, con una voz gratuita simple.                              |
-| General       | Funciona sin internet.                                                                                                      |
+| Área          | Entra en el MVP                                                                                                                                                                   |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apariencia    | Tipografía y tamaño, interlineado y márgenes, fondo claro, oscuro, un tema de marca (tinta) y, desde el 27-12-2026, otro con el color de cada tomo. Respeta "reducir movimiento". |
+| Pasar páginas | Paginado y cascada, con una animación sencilla de deslizar. Toque en los bordes.                                                                                                  |
+| Imágenes      | Pantalla completa con zoom y colores intactos.                                                                                                                                    |
+| Orientación   | Índice de capítulos, posición recordada y marcadores.                                                                                                                             |
+| Voz           | Lectura en voz alta con pausa, velocidad y resaltado de la frase, con una voz gratuita simple.                                                                                    |
+| General       | Funciona sin internet.                                                                                                                                                            |
 
 Razón del orden posterior:
 
@@ -188,9 +188,10 @@ Requisito nacido de una mala experiencia previa del usuario con una light novel 
 - El zoom debe ser cómodo con gestos habituales.
 - **Ilustraciones horizontales** (pedido por el usuario el 21-12-2026): en vertical ocupan una franja pequeña y desperdician el resto de la página. La app detecta que la imagen es más ancha que alta y la muestra girada, ocupando toda la pantalla, aunque el celular tenga bloqueado el giro.
 - **Recuadro de ubicación** (pedido por el usuario el 21-12-2026): con zoom aparece una miniatura de la ilustración con un recuadro que marca la parte visible. Permite moverse a otra parte sin quitar el zoom.
-- Dato del primer EPUB de fans probado: 18 de sus 38 imágenes son horizontales. Nueve son dibujos de 399 x 300, así que hay que decidir si las pequeñas también se giran.
+- Dato del primer EPUB de fans probado: 18 de sus 38 imágenes son horizontales. Nueve son dibujos de 399 x 300. Decidido el 27-12-2026: las pequeñas también se giran, y un botón las endereza.
 - No se alteran los colores. Las imágenes no deben verse en blanco y negro ni mal rellenadas.
-- Cómo se logra técnicamente queda para cuando se construya.
+- Cuentan como ilustración las imágenes cuyo lado corto mide al menos 200 puntos (decisión de Claude): así los adornos no llenan el visor.
+- El fondo del visor es un tono muy oscuro de la propia imagen. Construido el 27-12-2026 ([Diseño del lector completo](./superpowers/specs/2026-12-27-lector-completo-design.md#ilustraciones)).
 
 ## Temas que quedan fuera de este documento
 

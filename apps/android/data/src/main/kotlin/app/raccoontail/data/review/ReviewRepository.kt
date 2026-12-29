@@ -131,8 +131,9 @@ class ReviewRepository @Inject constructor(
 
     /** Devuelve a la revisión un archivo ignorado. */
     suspend fun restore(fileId: Long) = database.withTransaction {
-        val item = review.byFile(fileId) ?: return@withTransaction
         files.updateIgnored(fileId, reason = null, at = null)
+        // Sin ficha de revisión se importa otra vez, como uno nuevo.
+        val item = review.byFile(fileId) ?: return@withTransaction
         val status =
             when {
                 item.unreadableReason != null -> ReviewStatus.UNREADABLE

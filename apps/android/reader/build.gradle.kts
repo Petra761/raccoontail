@@ -20,6 +20,7 @@ android {
 
 dependencies {
     implementation(project(":data"))
+    implementation(project(":design"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -36,7 +37,9 @@ dependencies {
     implementation(libs.jsoup)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
     testImplementation(testFixtures(project(":data")))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

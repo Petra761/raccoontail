@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.raccoontail.R
+import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
@@ -33,7 +34,6 @@ import app.raccoontail.ui.components.ProgressBand
 import app.raccoontail.ui.components.ShelfBoard
 import app.raccoontail.ui.components.Spine
 import app.raccoontail.ui.kindName
-import app.raccoontail.ui.theme.WorkTitleStyle
 
 // Medidas de la cabecera, en dp.
 private const val MARGIN = 16

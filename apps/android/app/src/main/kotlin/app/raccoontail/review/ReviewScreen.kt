@@ -33,6 +33,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.LookupState
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReviewEntry
@@ -43,7 +44,6 @@ import app.raccoontail.domain.readyBooks
 import app.raccoontail.importing.ImportProgress
 import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.CenteredMessage
-import app.raccoontail.ui.theme.RaccoonTailTheme
 
 /** Lo que se puede hacer con las tarjetas de la revisión. */
 private class ReviewActions(

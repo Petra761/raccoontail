@@ -1,6 +1,7 @@
 package app.raccoontail.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -59,5 +60,29 @@ class SpineColorTest {
     fun `el texto va en tinta sobre claro y en blanco sobre oscuro`() {
         assertEquals(0x2B2F3E, spineTextColor(PAPER_SPINE))
         assertEquals(0xFFFFFF, spineTextColor(DARK_SPINE))
+    }
+
+    @Test
+    fun `el segundo color es el mas presente entre los vivos de otro tono`() {
+        val cover =
+            listOf(
+                CoverColor(0xFFFFFF, 900),
+                CoverColor(0x90D4F2, 500),
+                CoverColor(0x6FB8E0, 300),
+                CoverColor(0xFBDECA, 200),
+                CoverColor(0xD04040, 50)
+            )
+
+        assertEquals(0xFBDECA, accentColor(cover, spine = 0x90D4F2))
+    }
+
+    @Test
+    fun `sin otro tono en la portada no hay segundo color`() {
+        val blues = listOf(CoverColor(0x90D4F2, 500), CoverColor(0x4060D0, 300))
+        val grays = listOf(CoverColor(0xFFFFFF, 500), CoverColor(0x808080, 300))
+
+        assertNull(accentColor(blues, spine = 0x90D4F2))
+        assertNull(accentColor(grays, spine = 0x90D4F2))
+        assertNull(accentColor(emptyList(), spine = 0x90D4F2))
     }
 }

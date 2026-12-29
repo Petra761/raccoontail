@@ -9,9 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.folders.FolderScans
 import app.raccoontail.reader.discardRestoredPages
-import app.raccoontail.ui.theme.RaccoonTailTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 

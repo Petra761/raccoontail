@@ -37,9 +37,12 @@ fun VolumeMessages(viewModel: VolumeActionsViewModel, snackbar: SnackbarHostStat
             is VolumeMessage.CoverChanged -> stringResource(R.string.cover_changed)
 
             VolumeMessage.ImageNotOpened -> stringResource(R.string.cover_image_not_opened)
+
+            VolumeMessage.SeriesRemoved -> stringResource(R.string.series_removed)
+
+            VolumeMessage.SeriesNotRemoved -> stringResource(R.string.series_not_removed)
         }
-    val undo =
-        stringResource(R.string.review_undo).takeIf { current != VolumeMessage.ImageNotOpened }
+    val undo = stringResource(R.string.review_undo).takeIf { current.canUndo }
 
     LaunchedEffect(current) {
         val result =

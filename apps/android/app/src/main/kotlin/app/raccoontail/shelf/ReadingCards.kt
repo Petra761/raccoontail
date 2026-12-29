@@ -32,6 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.design.theme.DisplayFont
+import app.raccoontail.design.theme.WorkTitleStyle
+import app.raccoontail.design.theme.rgb
 import app.raccoontail.domain.ContinueReading
 import app.raccoontail.domain.PAPER_SPINE
 import app.raccoontail.domain.ShelfVolume
@@ -40,9 +43,6 @@ import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.ProgressBand
 import app.raccoontail.ui.components.ShelfBoard
 import app.raccoontail.ui.components.Spine
-import app.raccoontail.ui.components.rgb
-import app.raccoontail.ui.theme.DisplayFont
-import app.raccoontail.ui.theme.WorkTitleStyle
 
 private val CardWidth = 330.dp
 private val CardHeight = 206.dp

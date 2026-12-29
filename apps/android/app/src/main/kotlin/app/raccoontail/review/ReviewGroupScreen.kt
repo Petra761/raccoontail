@@ -34,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.SeriesKind
@@ -41,7 +42,6 @@ import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.FileName
 import app.raccoontail.ui.components.SmallCoverWidth
-import app.raccoontail.ui.theme.RaccoonTailTheme
 import app.raccoontail.ui.volumeName
 
 /**

@@ -123,6 +123,30 @@ class MigrationTest {
         database.close()
     }
 
+    @Test
+    fun `actualizar vuelve a calcular los colores de cada tomo`() = runBlocking {
+        helper.createDatabase(DATABASE_NAME, 5).use { old ->
+            old.execSQL(
+                "INSERT INTO series (id, kind, primary_title, created_at) " +
+                    "VALUES (7, 'LIGHT_NOVEL', 'Overlord', 1)"
+            )
+            old.execSQL(
+                "INSERT INTO volume (id, series_id, number, cover_path, spine_color, " +
+                    "reading_status, created_at) " +
+                    "VALUES (8, 7, 2, '/portada.jpg', 1915493, 'READING', 1)"
+            )
+        }
+
+        val database = openCurrentDatabase()
+
+        val volume = checkNotNull(database.seriesDao().volume(8))
+        assertEquals("/portada.jpg", volume.coverPath)
+        assertEquals(ReadingStatus.READING, volume.readingStatus)
+        assertEquals(null, volume.spineColor)
+        assertEquals(null, volume.accentColor)
+        database.close()
+    }
+
     /** Room aplica las migraciones al abrirla, igual que al actualizar la app. */
     private fun openCurrentDatabase(): RaccoonTailDatabase = Room
         .databaseBuilder(

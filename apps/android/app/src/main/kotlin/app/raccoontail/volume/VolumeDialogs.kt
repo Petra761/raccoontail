@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -26,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -42,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
 import app.raccoontail.data.series.FileLocation
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.shelf.SheetChoice
 import app.raccoontail.shelf.SheetMargin
@@ -49,9 +48,6 @@ import app.raccoontail.shelf.ShelfSheet
 import app.raccoontail.shelf.previewShelf
 import app.raccoontail.shelf.statusName
 import app.raccoontail.ui.components.FileName
-import app.raccoontail.ui.formatPercent
-import app.raccoontail.ui.languageTitle
-import app.raccoontail.ui.theme.RaccoonTailTheme
 import app.raccoontail.ui.volumeName
 
 /** Con la letra más grande que esto, los tres estados no caben en una fila. */
@@ -83,7 +79,8 @@ fun VolumeDialogs(
 
         is VolumeDialog.Menu -> VolumeMenu(current, viewModel, onSeries, onIdentify)
 
-        is VolumeDialog.ChooseFile -> ChooseFileSheet(current, viewModel)
+        is VolumeDialog.ChooseFile ->
+            ChooseFileSheet(current, viewModel::read, viewModel::closeDialog)
 
         is VolumeDialog.Missing -> MissingDialog(current.location, viewModel::closeDialog)
 
@@ -205,37 +202,6 @@ private fun MenuRow(icon: Int, text: String, onClick: () -> Unit) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(text)
-    }
-}
-
-/** Qué archivo leer de un tomo que tiene varios. El elegido se abre también la próxima vez. */
-@Composable
-private fun ChooseFileSheet(dialog: VolumeDialog.ChooseFile, viewModel: VolumeActionsViewModel) {
-    var chosenId by rememberSaveable(dialog) { mutableLongStateOf(dialog.suggested.fileId) }
-    ShelfSheet(stringResource(R.string.choose_file_title), viewModel::closeDialog) {
-        val languages = dialog.files.map { it.language }
-        Column(Modifier.selectableGroup()) {
-            for (file in dialog.files) {
-                // Con dos del mismo idioma, solo el nombre del archivo los distingue.
-                val language =
-                    languageTitle(file.language).takeIf {
-                        languages.count(file.language::equals) ==
-                            1
-                    }
-                SheetChoice(
-                    name = language ?: file.fileName,
-                    selected = file.fileId == chosenId,
-                    onClick = { chosenId = file.fileId },
-                    detail = file.progression?.let { formatPercent(it) }
-                )
-            }
-        }
-        Button(
-            onClick = { viewModel.read(dialog.files.first { it.fileId == chosenId }) },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = SheetMargin, vertical = 16.dp)
-        ) {
-            Text(stringResource(R.string.choose_file_read))
-        }
     }
 }
 

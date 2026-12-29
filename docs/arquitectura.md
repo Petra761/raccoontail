@@ -115,6 +115,7 @@ raccoontail/
 | `importing`         | Importación | Convierte archivos nuevos en propuestas para la lista de revisión y ejecuta la cola de consultas                        | Android     |
 | `reader`            | Lector      | Muestra el libro con Readium, guarda posición y marcadores                                                              | Android     |
 | `voice`             | Voz         | Servicio de lectura en voz alta en segundo plano                                                                        | Android     |
+| `design`            | Diseño      | Tema, letras, colores de cada obra y piezas de libro (faja, cinta, solapas, repisa) que comparten las pantallas         | Android     |
 | `app`               | Pantallas   | Pantalla principal, ficha de serie, revisión, búsqueda y ajustes; navegación y unión de todas las piezas                | Android     |
 
 Las pantallas de biblioteca, revisión y ajustes viven dentro de `app`, cada una en su propio paquete. Si alguna crece mucho, puede pasar a su propio módulo más adelante.
@@ -129,6 +130,7 @@ flowchart TD
     importing[importing: importación]
     folders[folders: carpetas]
     data[data: datos]
+    design[design: piezas y colores]
     catalog[core-catalog: catálogos]
     domain[core-domain: núcleo]
 
@@ -137,13 +139,16 @@ flowchart TD
     app --> importing
     app --> folders
     app --> data
+    app --> design
     reader --> data
+    reader --> design
     voice --> data
     importing --> folders
     importing --> catalog
     importing --> data
     folders --> data
     data --> domain
+    design --> domain
     catalog --> domain
 ```
 
@@ -167,13 +172,13 @@ El diagrama completo, con todas las columnas, está en [coleccion.dbml](./diagra
 
 ### Dónde se guarda cada cosa
 
-| Qué                                                   | Dónde                                       |
-| ----------------------------------------------------- | ------------------------------------------- |
-| Títulos, series, tomos, estados, progreso, marcadores | Base de datos Room                          |
-| Respuestas del catálogo                               | Base de datos Room                          |
-| Ajustes (tema, título en español)                     | DataStore                                   |
-| Portadas elegidas y descargadas                       | Imágenes en la carpeta privada de la app    |
-| Libros del usuario                                    | Sus carpetas; la app nunca escribe en ellas |
+| Qué                                                      | Dónde                                       |
+| -------------------------------------------------------- | ------------------------------------------- |
+| Títulos, series, tomos, estados, progreso, marcadores    | Base de datos Room                          |
+| Respuestas del catálogo                                  | Base de datos Room                          |
+| Ajustes (tema, título en español, apariencia del lector) | DataStore                                   |
+| Portadas elegidas y descargadas                          | Imágenes en la carpeta privada de la app    |
+| Libros del usuario                                       | Sus carpetas; la app nunca escribe en ellas |
 
 Al desinstalar la app, su zona privada se borra con todo lo anterior. Protegerla es tema de la sesión de respaldo.
 
@@ -224,11 +229,11 @@ Reglas que el modelo refleja de documentos aprobados:
 - Un archivo no pertenece a ningún tomo hasta que el usuario lo aprueba en la revisión.
 - Un libro que no pertenece a una serie es una serie de un solo tomo **sin número**. Con número sería una serie de la que solo se tiene ese tomo.
 - Un archivo puede no tener carpeta ni huella (decidido por el usuario el 22-12-2026): son los que se abren sueltos con "Abrir EPUB". La revisión de carpetas calcula la huella que falta y une el archivo suelto con el de la carpeta, sin perder el progreso.
-- Quitar una serie borra sus tomos, pero sus archivos quedan registrados. Quitar una carpeta no borra archivos ni progreso.
+- Quitar una serie borra sus tomos, su progreso y sus marcadores, todo o nada. Sus archivos quedan registrados como ignorados, con el motivo `REMOVED_FROM_LIBRARY`; lo hace `RemoveSeriesRepository`. Quitar una carpeta no borra archivos ni progreso.
 - El progreso se guarda **por archivo**, y el tomo muestra el del último archivo leído.
 - Un tomo puede tener varios archivos, por ejemplo el mismo tomo en español y en inglés. **El selector de archivo entra en el MVP** (decidido por el usuario, adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después). Al aprobar un archivo de un tomo que ya está en el estante, se une a ese tomo. Al abrir por primera vez un tomo con varios archivos, el usuario elige cuál leer, con el español marcado por defecto; después se abre el último leído. Los archivos ignorados y "Quitar de la biblioteca" se describen en [Interfaz y navegación](./interfaz-y-navegacion.md).
 - Un archivo no encontrado conserva su tomo, su progreso y sus marcadores.
-- El color del lomo (`spine_color`) sale de la portada con la biblioteca Palette de Google. Se calcula una vez, en segundo plano, y se guarda: hacerlo al dibujar obligaría a leer todas las portadas al deslizar.
+- El color del lomo (`spine_color`) sale de la portada con la biblioteca Palette de Google. Se calcula una vez, en segundo plano, y se guarda: hacerlo al dibujar obligaría a leer todas las portadas al deslizar. Junto a él se guarda un segundo color (`accent_color`, desde la versión 6 de la base) para los filetes de los controles del lector.
 - El estado de lectura cambia solo y se puede cambiar a mano. El cambio automático solo avanza, nunca retrocede (decisión 23 de [Interfaz y navegación](./interfaz-y-navegacion.md)). Lo cambian el lector y la voz al contar 2 minutos de lectura o al llegar al final, a través de `ReadingStatusRepository`; `status_set_manually` anota si el estado actual lo eligió el usuario.
 
 Qué series aparecen en "Continúa leyendo" (decidido por el usuario). No se guarda un estado por serie: se calcula a partir de sus tomos.
@@ -501,7 +506,7 @@ Las herramientas concretas de prueba se eligen al planificar la construcción.
 | Área                     | Entra en el MVP                                                                                                                |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | Repositorio              | `apps/android/` y `docs/`                                                                                                      |
-| Módulos                  | `core-domain`, `core-catalog`, `data`, `folders`, `importing`, `reader`, `voice`, `app`                                        |
+| Módulos                  | `core-domain`, `core-catalog`, `data`, `folders`, `importing`, `reader`, `voice`, `design`, `app`                              |
 | Base de datos            | Todas las tablas del diagrama salvo las marcadas "Después del MVP"                                                             |
 | Carpetas                 | Selector de Android, revisión al abrir, "buscar ahora" y revisión diaria con el celular cargando, huella y reenlace automático |
 | Voz                      | Servicio en primer plano con Readium y Media3, controles en la notificación, resaltado de la frase                             |

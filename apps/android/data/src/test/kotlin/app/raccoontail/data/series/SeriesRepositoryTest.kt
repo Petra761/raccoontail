@@ -9,9 +9,12 @@ import app.raccoontail.data.database.volumeRow
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.ShelfVolume
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -142,5 +145,45 @@ class SeriesRepositoryTest {
         assertEquals(BookLabel("sin titulo", null), repository.bookLabel("content://b"))
         assertEquals(BookLabel("vacio", null), repository.bookLabel("content://c"))
         assertNull(repository.bookLabel("content://desconocido"))
+    }
+
+    @Test
+    fun `el libro se encuentra por su direccion actual y por una anterior`() = runBlocking {
+        val seriesId = dao.insert(seriesRow("Serie A"))
+        dao.insert(volumeRow(seriesId, 1.0))
+        val volumeId = dao.insert(volumeRow(seriesId, 2.0))
+        val files = database.bookFileDao()
+        val fileId = files.insert(fileRow("content://vieja", volumeId))
+        files.move(checkNotNull(files.byId(fileId)), "content://nueva")
+
+        for (uri in listOf("content://nueva", "content://vieja")) {
+            val book = repository.observeBook(uri).first()
+            assertEquals("Serie A", book?.series?.title)
+            assertEquals(2, book?.series?.volumes?.size)
+            assertEquals(volumeId, book?.volume?.id)
+        }
+    }
+
+    @Test
+    fun `un archivo que no esta en ninguna serie no tiene tomo`() = runBlocking {
+        database.bookFileDao().insert(fileRow("content://suelto"))
+
+        assertNull(repository.observeBook("content://suelto").first())
+        assertNull(repository.observeBook("content://desconocido").first())
+    }
+
+    @Test
+    fun `el libro avisa si cambian los colores de su portada`() = runBlocking {
+        val volumeId = dao.insert(volumeRow(dao.insert(seriesRow()), 1.0))
+        database.bookFileDao().insert(fileRow("content://libro", volumeId))
+        val book = repository.observeBook("content://libro")
+        assertNull(book.first()?.volume?.spineColor)
+
+        val colored = async { book.first { it?.volume?.spineColor != null } }
+        dao.saveSpineColor(volumeId, coverPath = null, color = 0xB8436A, accent = 0xF4B942)
+
+        val volume = withTimeout(5.seconds) { colored.await() }?.volume
+        assertEquals(0xB8436A, volume?.spineColor)
+        assertEquals(0xF4B942, volume?.accentColor)
     }
 }

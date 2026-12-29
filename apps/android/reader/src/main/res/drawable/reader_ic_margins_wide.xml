@@ -1,0 +1,13 @@
+<!-- Dibujado para RaccoonTail. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="28dp"
+  android:height="28dp"
+  android:viewportWidth="28"
+  android:viewportHeight="28">
+  <path
+    android:pathData="M7,3.5h14a2,2 0,0 1,2 2v17a2,2 0,0 1,-2 2H7a2,2 0,0 1,-2 -2v-17a2,2 0,0 1,2 -2zM11.5,9.5h5M11.5,14h5M11.5,18.5h5"
+    android:strokeWidth="2"
+    android:strokeColor="#FF000000"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
+</vector>

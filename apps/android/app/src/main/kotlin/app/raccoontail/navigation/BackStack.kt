@@ -29,7 +29,8 @@ fun MutableList<NavKey>.close(route: NavKey) {
  */
 fun MutableList<NavKey>.openInsteadOfCurrentBook(route: ReaderRoute) {
     if (lastOrNull() == route) return
-    removeAll { it is ReaderRoute }
+    // El fin del tomo es del lector que se cierra.
+    removeAll { it is ReaderRoute || it is EndOfVolumeRoute }
     add(route)
 }
 

@@ -88,6 +88,7 @@ data class ShelfSeries(
  * @property lastReadFileId el último archivo que se leyó de él.
  * @property addedAt cuándo entró en el estante.
  * @property spineColor color del lomo (0xRRGGBB), o `null` si aún no se ha calculado.
+ * @property accentColor segundo color de la portada, o `null` si no tiene.
  */
 data class ShelfVolume(
     val id: Long,
@@ -97,7 +98,8 @@ data class ShelfVolume(
     val status: ReadingStatus = ReadingStatus.PENDING,
     val lastReadFileId: Long? = null,
     val addedAt: Instant? = null,
-    val spineColor: Int? = null
+    val spineColor: Int? = null,
+    val accentColor: Int? = null
 ) {
     /** El último archivo que se leyó. Su progreso es el del tomo. */
     val currentFile: ShelfFile? get() = files.find { it.fileId == lastReadFileId }
@@ -106,9 +108,12 @@ data class ShelfVolume(
 
     val lastReadAt: Instant? get() = currentFile?.lastReadAt
 
+    /** Los archivos que se pueden abrir. */
+    val availableFiles: List<ShelfFile> get() = files.filter { !it.isMissing }
+
     /** Qué hacer al tocarlo. */
     fun toOpen(): VolumeToOpen {
-        val available = files.filter { !it.isMissing }
+        val available = availableFiles
         val known = available.find { it.fileId == lastReadFileId } ?: available.singleOrNull()
         return when {
             known != null -> VolumeToOpen.Open(known)

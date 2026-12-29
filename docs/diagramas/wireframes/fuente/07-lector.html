@@ -6,104 +6,215 @@
     <link rel="stylesheet" href="base.css" />
     <style>
       @page {
-        size: 800px 1240px;
+        size: 1060px 1250px;
         margin: 0;
+      }
+      .track {
+        height: 4px;
+        background: var(--border);
+        border-radius: 2px;
+        position: relative;
+        margin: 4px 6px;
+      }
+      .track span {
+        display: block;
+        height: 4px;
+        background: var(--accent);
+        border-radius: 2px;
+      }
+      .track b {
+        position: absolute;
+        top: -5px;
+        width: 14px;
+        height: 14px;
+        margin-left: -7px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .bubble {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--primary);
+        color: var(--on-primary);
+        border-radius: 8px;
+        padding: 6px 10px;
+        white-space: nowrap;
+        text-align: center;
+        line-height: 1.4;
+      }
+      .menu {
+        position: absolute;
+        top: 34px;
+        right: 8px;
+        background: var(--surface-2);
+        border: 1px solid var(--border-strong);
+        border-radius: 8px;
+        padding: 4px 12px;
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+      }
+      .menu div {
+        padding: 8px 0;
+      }
+      .pill {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--primary);
+        color: var(--on-primary);
+        border-radius: 16px;
+        padding: 7px 12px;
+        white-space: nowrap;
+        font-weight: 600;
+      }
+      .step {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .step b {
+        min-width: 50px;
+        text-align: center;
+        font-weight: 600;
+      }
+      .grid + .grid {
+        margin-top: 26px;
       }
     </style>
   </head>
   <body>
     <div class="sheet">
-      <h1>Lector (V21 a V25)</h1>
-      <div class="grid" style="--cols: 3">
+      <h1>Lector (V21 a V23)</h1>
+      <div class="grid" style="--cols: 4">
         <div>
-          <p class="cap">V21 Lector con controles</p>
+          <p class="cap">V21 Con controles</p>
           <div class="ph">
-            <div class="tb"><i class="n">1</i><i class="ti ti-arrow-left"></i><span style="flex: 1">Tomo 2 · Cap. 3</span><i class="n">2</i><i class="ti ti-bookmark"></i><i class="n">3</i><i class="ti ti-dots-vertical"></i></div>
-            <div class="tx">
-              <div class="ln"></div><div class="ln"></div><div class="ln" style="width: 80%"></div><div class="ln"></div><div class="ln"></div><div class="ln" style="width: 60%"></div>
-              <div class="mu" style="text-align: center; margin-top: 40px"><i class="n">4</i> Centro: muestra u oculta los controles</div>
-              <div class="rw mu"><span>‹ borde</span><span>borde ›</span></div>
-            </div>
-            <div class="bb">
-              <div class="rw mu"><span><i class="n">5</i> Cap. 3 de 12</span><span>45 %</span></div>
-              <div class="bar" style="margin-top: 0"><span style="width: 45%"></span></div>
+            <div class="tb"><i class="ti ti-arrow-left"></i><span class="row" style="flex: 1"><i class="n">1</i><span>Tomo 2 · Capítulo 3</span></span><i class="n">2</i><i class="ti ti-bookmark"></i><i class="n">3</i><i class="ti ti-dots-vertical"></i></div>
+            <div class="tx"><div class="ln" style="width: 100%"></div><div class="ln" style="width: 96%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 62%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 98%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 94%"></div><div class="ln" style="width: 40%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 97%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 55%"></div></div>
+            <div class="bb" style="position: relative">
+              <div class="rw mu"><span class="row"><i class="n">4</i><span>Capítulo 3</span></span><span>45 %</span></div>
+              <div class="track"><span style="width: 45%"></span><b style="left: 45%"></b></div>
               <div class="ic">
-                <div><span><i class="n">6</i></span><i class="ti ti-list"></i>Índice</div>
-                <div><span><i class="n">7</i></span><i class="ti ti-typography"></i>Apariencia</div>
-                <div><span><i class="n">8</i></span><i class="ti ti-headphones"></i>Escuchar</div>
+                <div><i class="ti ti-list"></i><span class="row"><i class="n">5</i>Índice</span></div>
+                <div><i class="ti ti-typography"></i><span class="row"><i class="n">6</i>Apariencia</span></div>
+                <div><i class="ti ti-headphones"></i><span class="row"><i class="n">7</i>Escuchar</span></div>
               </div>
             </div>
           </div>
-          <p class="sub">Sin controles, solo el texto a pantalla completa. Tres puntos: Cambiar archivo e Identificar libro.</p>
+          <p class="sub">Un toque en el centro los muestra u oculta. Sin ellos, solo se ve el texto.</p>
+        </div>
+
+        <div>
+          <p class="cap">V21 Al arrastrar la barra</p>
+          <div class="ph">
+            <div class="tb"><i class="ti ti-arrow-left"></i><span class="row" style="flex: 1"><span>Tomo 2 · Capítulo 3</span></span><i class="ti ti-bookmark"></i><i class="ti ti-dots-vertical"></i></div>
+            <div class="tx"><div class="ln" style="width: 100%"></div><div class="ln" style="width: 96%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 62%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 98%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 94%"></div><div class="ln" style="width: 40%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 97%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 55%"></div></div>
+            <div class="bb" style="position: relative"><div class="bubble"><b>Capítulo 5</b><br />70 %</div>
+              <div class="rw mu"><span class="row"><span>Capítulo 5</span></span><span>70 %</span></div>
+              <div class="track"><span style="width: 70%"></span><b style="left: 70%"></b></div>
+              <div class="ic">
+                <div><i class="ti ti-list"></i><span class="row">Índice</span></div>
+                <div><i class="ti ti-typography"></i><span class="row">Apariencia</span></div>
+                <div><i class="ti ti-headphones"></i><span class="row">Escuchar</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="sub">Dice adónde se va a saltar antes de soltar.</p>
+        </div>
+
+        <div>
+          <p class="cap">V21 Después de saltar</p>
+          <div class="ph">
+            <div class="tx"><div class="ln" style="width: 100%"></div><div class="ln" style="width: 96%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 62%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 98%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 94%"></div><div class="ln" style="width: 40%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 97%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 55%"></div></div>
+            <div class="pill" style="bottom: 14px"><i class="n">8</i> Volver a Capítulo 3 <span style="opacity: 0.5">|</span> <i class="ti ti-x"></i></div>
+          </div>
+          <p class="sub">Sale tras el índice, un marcador, un enlace o la barra. Se va con la ✕ o tras cinco páginas.</p>
         </div>
 
         <div>
           <p class="cap">V23 Apariencia</p>
           <div class="ph">
-            <div class="tx">
-              <div class="ln"></div><div class="ln"></div><div class="ln" style="width: 75%"></div><div class="ln"></div>
-              <div class="mu" style="text-align: center">El texto cambia en vivo detrás</div>
-            </div>
+            <div class="tx"><div class="ln" style="width: 100%"></div><div class="ln" style="width: 96%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 62%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 98%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 94%"></div><div class="ln" style="width: 40%"></div></div>
             <div class="sheetup">
               <div class="grab"></div>
-              <div style="font-weight: 600; font-size: 12px"><i class="n">7</i> Apariencia</div>
-              <div class="rw"><span>Letra</span><span><span class="chip on">Serif</span> <span class="chip">Sans</span> <span class="chip">Legible</span></span></div>
-              <div class="rw"><span>Tamaño</span><span><span class="chip">A−</span> 18 <span class="chip">A+</span></span></div>
-              <div class="rw"><span>Interlineado</span><span><span class="chip">−</span> <span class="chip">+</span></span></div>
-              <div class="rw"><span>Márgenes</span><span><span class="chip">−</span> <span class="chip">+</span></span></div>
-              <div class="rw"><span>Fondo</span><span><span class="chip on">Claro</span> <span class="chip">Oscuro</span> <span class="chip">Tinta</span></span></div>
-              <div class="rw"><span>Pasar páginas</span><span><span class="chip on">Paginado</span> <span class="chip">Cascada</span></span></div>
+              <div class="rw"><span style="font-weight: 600; font-size: 12px">Apariencia</span><span style="color: var(--border-stronger); font-weight: 600"><i class="n">9</i> Restablecer texto</span></div>
+              <div class="row"><i class="n">10</i> Letra</div>
+              <div class="row"><span class="chip on">Original</span> <span class="chip">Serif</span> <span class="chip">Sans</span> <span class="chip">Legible</span></div>
+              <div class="rw"><span class="row"><i class="n">11</i> Tamaño</span><span class="step"><span class="chip">−</span><b>100 %</b><span class="chip">+</span></span></div>
+              <div class="rw"><span>Interlineado</span><span class="step"><span class="chip">−</span><b>Original</b><span class="chip">+</span></span></div>
+              <div class="rw"><span>Márgenes</span><span class="step"><span class="chip">−</span><b>100 %</b><span class="chip">+</span></span></div>
+              <div class="rw"><span class="row"><i class="n">12</i> Fondo</span></div>
+              <div class="row"><span class="chip on">Claro</span> <span class="chip">Oscuro</span> <span class="chip">Tinta</span> <span class="chip">Tomo</span></div>
+              <div class="rw"><span class="row"><i class="n">13</i> Páginas</span><span><span class="chip on">Paginado</span> <span class="chip">Cascada</span></span></div>
             </div>
           </div>
-          <p class="sub">Media pantalla, para ver el efecto mientras se ajusta.</p>
+          <p class="sub">El texto cambia en vivo detrás. Vale para todos los libros.</p>
+        </div>
+
+      </div>
+      <div class="grid" style="--cols: 4">
+        <div>
+          <p class="cap">V23 Ya cambiada</p>
+          <div class="ph">
+            <div class="tx" style="background: #dfe7f1; gap: 11px"><div class="ln" style="height: 7px; background: #8b95aa; width: 100%"></div><div class="ln" style="height: 7px; background: #8b95aa; width: 92%"></div><div class="ln" style="height: 7px; background: #8b95aa; width: 100%"></div><div class="ln" style="height: 7px; background: #8b95aa; width: 58%"></div><div class="ln" style="height: 7px; background: #8b95aa; width: 100%"></div><div class="ln" style="height: 7px; background: #8b95aa; width: 96%"></div></div>
+            <div class="sheetup">
+              <div class="grab"></div>
+              <div class="rw"><span style="font-weight: 600; font-size: 12px">Apariencia</span><span style="color: var(--accent); font-weight: 600"> Restablecer texto</span></div>
+              <div class="row"> Letra</div>
+              <div class="row"><span class="chip">Original</span> <span class="chip on">Serif</span> <span class="chip">Sans</span> <span class="chip">Legible</span></div>
+              <div class="rw"><span class="row"> Tamaño</span><span class="step"><span class="chip">−</span><b>120 %</b><span class="chip">+</span></span></div>
+              <div class="rw"><span>Interlineado</span><span class="step"><span class="chip">−</span><b>1,6</b><span class="chip">+</span></span></div>
+              <div class="rw"><span>Márgenes</span><span class="step"><span class="chip">−</span><b>100 %</b><span class="chip">+</span></span></div>
+              <div class="rw"><span class="row"> Fondo</span></div>
+              <div class="row"><span class="chip">Claro</span> <span class="chip">Oscuro</span> <span class="chip on">Tinta</span> <span class="chip">Tomo</span></div>
+              <div class="rw"><span class="row"> Páginas</span><span><span class="chip">Paginado</span> <span class="chip on">Cascada</span></span></div>
+            </div>
+          </div>
+          <p class="sub">Aquí, serif, más grande, con fondo tinta y en cascada.</p>
         </div>
 
         <div>
-          <p class="cap">V22 Índice y marcadores</p>
+          <p class="cap">V21 En cascada</p>
+          <div class="ph">
+            <div class="tx" style="padding-top: 0"><div class="ln" style="width: 100%"></div><div class="ln" style="width: 97%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 62%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 98%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 94%"></div><div class="ln" style="width: 40%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 97%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 88%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 30%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 96%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 91%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 52%"></div></div>
+            <div class="mu" style="position: absolute; left: 0; right: 0; bottom: 46px; text-align: center; line-height: 1.6"><span class="row" style="justify-content: center"><i class="n">14</i> Final del Capítulo 3</span></div>
+          </div>
+          <p class="sub">Se lee hacia abajo, sin cortes dentro de cada parte. Al final, deslizar una vez más abre la siguiente.</p>
+        </div>
+
+        <div>
+          <p class="cap">V22 Marcadores</p>
           <div class="ph">
             <div class="tb"><i class="ti ti-x"></i><span style="flex: 1">Tomo 2</span></div>
-            <div class="row" style="gap: 14px; padding: 6px 10px; border-bottom: 1px solid var(--border)">
-              <span style="font-weight: 600; border-bottom: 2px solid var(--text)"><i class="n">6</i> Capítulos</span><span class="mu">Marcadores (3)</span>
-            </div>
+            <div class="row" style="gap: 14px; padding: 6px 10px; border-bottom: 1px solid var(--border)"><span class="mu">Capítulos</span><span style="font-weight: 600; border-bottom: 2px solid var(--text)">Marcadores (3)</span></div>
             <div style="padding: 4px 10px; display: flex; flex-direction: column">
-              <div class="li"><span>Ilustraciones</span><span class="mu">1 %</span></div>
-              <div class="li"><span>Prólogo</span><span class="mu">4 %</span></div>
-              <div class="li"><span>Cap. 1</span><span class="mu">8 %</span></div>
-              <div class="li"><span>Cap. 2</span><span class="mu">22 %</span></div>
-              <div class="li" style="font-weight: 600"><span>Cap. 3 · estás aquí</span><span>45 %</span></div>
-              <div class="li"><span>Cap. 4</span><span class="mu">52 %</span></div>
-              <div class="li"><span>Epílogo</span><span class="mu">96 %</span></div>
+              <div class="li" style="align-items: flex-start"><span style="flex: 1; line-height: 1.5"><i class="n">15</i> <b>Capítulo 1</b> <span class="mu">· 12 %</span><br /><span class="mu">“Yanami dejó el vaso sobre la mesa…”</span></span><span class="row"><i class="n">16</i><i class="ti ti-trash" style="font-size: 15px; color: var(--text-2)"></i></span></div>
+              <div class="li" style="align-items: flex-start"><span style="flex: 1; line-height: 1.5"><b>Capítulo 3</b> <span class="mu">· 45 %</span><br /><span class="mu">“Nadie había vuelto a la sala del club…”</span></span><span class="row"><i class="ti ti-trash" style="font-size: 15px; color: var(--text-2)"></i></span></div>
+              <div class="li" style="align-items: flex-start"><span style="flex: 1; line-height: 1.5"><b>Capítulo 5</b> <span class="mu">· 71 %</span><br /><span class="mu">“El tren llegó con seis minutos de retraso…”</span></span><span class="row"><i class="ti ti-trash" style="font-size: 15px; color: var(--text-2)"></i></span></div>
             </div>
+            <div class="snack"><span><i class="n">17</i> Marcador borrado</span><b>Deshacer</b></div>
           </div>
-          <p class="sub">Cada marcador muestra el capítulo y el inicio de la frase.</p>
+          <p class="sub">En el orden del libro. Tocar uno salta a su página.</p>
         </div>
 
         <div>
-          <p class="cap">V24 Visor de ilustración</p>
-          <div class="ph" style="background: #111111; border-color: #111111">
-            <div class="rw" style="padding: 10px; color: #ffffff"><i class="ti ti-x" style="font-size: 16px"></i><span style="font-size: 10px">2 de 8</span></div>
-            <div style="flex: 1; margin: 10px; border: 1px dashed #ffffff; border-radius: 4px; display: flex; align-items: center; justify-content: center; color: #ffffff; text-align: center; padding: 8px">
-              <span><i class="n">9</i> Ilustración a color, sin alterar sus colores</span>
-            </div>
-            <div style="color: #ffffff; text-align: center; padding: 10px; font-size: 10px; line-height: 1.5">Dos dedos: zoom · Doble toque: ampliar · Deslizar: siguiente ilustración</div>
-          </div>
-          <p class="sub">Fondo negro sin importar el tema elegido.</p>
-        </div>
-
-        <div>
-          <p class="cap">V25 Fin del tomo</p>
+          <p class="cap">V22 Sin marcadores</p>
           <div class="ph">
+            <div class="tb"><i class="ti ti-x"></i><span style="flex: 1">Tomo 2</span></div>
+            <div class="row" style="gap: 14px; padding: 6px 10px; border-bottom: 1px solid var(--border)"><span class="mu">Capítulos</span><span style="font-weight: 600; border-bottom: 2px solid var(--text)">Marcadores (0)</span></div>
             <div class="ctr">
-              <div style="font-size: 13px; font-weight: 600"><i class="n">10</i> Terminaste el tomo 2</div>
-              <div class="cv" style="width: 64px; height: 90px"></div>
-              <div>Sigue: tomo 3</div>
-              <div class="b bp big" style="width: 80%">Empezar tomo 3</div>
-              <div class="b big" style="width: 80%">Volver a la biblioteca</div>
-              <div class="mu" style="max-width: 180px; line-height: 1.5; margin-top: 8px">Sin el tomo 3: "Aún no tienes el tomo 3" y solo Volver a la biblioteca.</div>
+              <div class="logo"><i class="ti ti-bookmark"></i></div>
+              <div style="font-weight: 600; font-size: 12px">Aún no hay marcadores</div>
+              <div class="mu" style="line-height: 1.5; max-width: 180px">Para guardar una página, toca <i class="ti ti-bookmark" style="font-size: 13px; vertical-align: -2px"></i> arriba mientras lees.</div>
             </div>
           </div>
-          <p class="sub">El momento en que el estante cumple su objetivo.</p>
+          <p class="sub">La pestaña Capítulos no cambia: marca dónde estás.</p>
         </div>
+
       </div>
     </div>
   </body>

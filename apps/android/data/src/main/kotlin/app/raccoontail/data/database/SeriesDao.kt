@@ -84,6 +84,27 @@ interface SeriesDao {
     @Query("SELECT * FROM series")
     suspend fun shelf(): List<ShelfSeriesRow>
 
+    /**
+     * La serie del archivo que está en [documentUri] o, si ya no hay ninguno, del que estuvo
+     * ahí antes. Avisa otra vez con cada cambio, como [observeShelf].
+     */
+    @Transaction
+    @Query(
+        """
+        SELECT series.* FROM series
+        JOIN volume ON volume.series_id = series.id
+        JOIN book_file ON book_file.volume_id = volume.id
+        WHERE book_file.id = (
+            SELECT id FROM book_file
+            WHERE document_uri = :documentUri
+                OR id = (SELECT file_id FROM previous_address WHERE document_uri = :documentUri)
+            ORDER BY document_uri = :documentUri DESC
+            LIMIT 1
+        )
+        """
+    )
+    fun observeSeriesOfFile(documentUri: String): Flow<ShelfSeriesRow?>
+
     @Insert
     suspend fun insertTitles(titles: List<SeriesTitleEntity>): List<Long>
 
@@ -150,9 +171,9 @@ interface SeriesDao {
     @Query("SELECT primary_title FROM series WHERE id = :seriesId")
     suspend fun title(seriesId: Long): String?
 
-    /** Borra la serie con los tomos que le queden. */
+    /** Borra la serie con los tomos que le queden. Devuelve cuántas borró. */
     @Query("DELETE FROM series WHERE id = :seriesId")
-    suspend fun delete(seriesId: Long)
+    suspend fun delete(seriesId: Long): Int
 
     /** Pone la portada de la obra a los tomos que no tienen ninguna. */
     @Query(
@@ -180,11 +201,11 @@ interface SeriesDao {
     /** Solo si su portada sigue siendo [coverPath]: pudo cambiar mientras se calculaba. */
     @Query(
         """
-        UPDATE volume SET spine_color = :color
+        UPDATE volume SET spine_color = :color, accent_color = :accent
         WHERE id = :volumeId AND cover_path IS :coverPath
         """
     )
-    suspend fun saveSpineColor(volumeId: Long, coverPath: String?, color: Int)
+    suspend fun saveSpineColor(volumeId: Long, coverPath: String?, color: Int, accent: Int?)
 
     /** Borra los tomos de la lista que se quedaron sin archivos. */
     @Query(

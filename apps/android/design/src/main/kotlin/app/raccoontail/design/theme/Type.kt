@@ -1,11 +1,11 @@
-package app.raccoontail.ui.theme
+package app.raccoontail.design.theme
 
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import app.raccoontail.R
+import app.raccoontail.design.R
 
 // Las letras del estante. El resto de la app usa la del sistema. Solo traen letras latinas:
 // lo que esté en japonés se ve también con la del sistema.

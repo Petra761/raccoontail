@@ -25,32 +25,45 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.raccoontail.design.theme.DisplayFont
+import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.design.theme.TitleFont
+import app.raccoontail.design.theme.rgb
 import app.raccoontail.domain.PAPER_SPINE
 import app.raccoontail.domain.spineTextColor
-import app.raccoontail.ui.theme.DisplayFont
-import app.raccoontail.ui.theme.RaccoonTailTheme
-import app.raccoontail.ui.theme.TitleFont
 
 private val EdgeWidth = 2.dp
 
 /** Con más cifras, como el tomo 4.5, el número no cabe a tamaño normal. */
 private const val SHORT_NUMBER = 2
 
+/** Cuánto crecen las letras de un lomo grande. */
+private const val LARGE_SCALE = 1.35f
+
 /**
  * El lomo de un libro. Su tamaño lo pone [modifier]. TalkBack no lo lee: lo anuncia quien lo usa.
  *
  * @param color 0xRRGGBB, o `null` si aún no se ha calculado: se ve en crema.
  * @param number el tomo ya escrito ("4,5"), o `null` si no tiene.
+ * @param isLarge para los de 50 dp de ancho o más.
  * @param title si se da, va en vertical. Solo cabe en los lomos altos.
  */
 @Composable
-fun Spine(color: Int?, number: String?, modifier: Modifier = Modifier, title: String? = null) {
+fun Spine(
+    color: Int?,
+    number: String?,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    isLarge: Boolean = false
+) {
+    val scale = if (isLarge) LARGE_SCALE else 1f
     val background = color ?: PAPER_SPINE
     val textColor = rgb(spineTextColor(background))
     Column(
@@ -72,19 +85,22 @@ fun Spine(color: Int?, number: String?, modifier: Modifier = Modifier, title: St
                 color = textColor,
                 fontFamily = TitleFont,
                 fontWeight = FontWeight.Bold,
-                fontSize = fixedSize(12.dp),
-                lineHeight = fixedSize(14.dp),
+                fontSize = fixedSize(12.dp * scale),
+                lineHeight = fixedSize(14.dp * scale),
+                // En los grandes va abajo, junto al número: arriba cuelga la cinta.
+                textAlign = if (isLarge) TextAlign.End else TextAlign.Start,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
+        if (isLarge) Spacer(Modifier.height(8.dp))
         if (number != null) {
             Text(
                 text = number,
                 color = textColor,
                 fontFamily = DisplayFont,
-                fontSize = fixedSize(if (number.length > SHORT_NUMBER) 8.dp else 11.dp),
-                lineHeight = fixedSize(14.dp),
+                fontSize = fixedSize((if (number.length > SHORT_NUMBER) 8.dp else 11.dp) * scale),
+                lineHeight = fixedSize(14.dp * scale),
                 softWrap = false,
                 maxLines = 1,
                 overflow = TextOverflow.Visible
@@ -92,9 +108,6 @@ fun Spine(color: Int?, number: String?, modifier: Modifier = Modifier, title: St
         }
     }
 }
-
-/** Un color 0xRRGGBB, sin transparencia. */
-fun rgb(color: Int): Color = Color(0xFF000000 or color.toLong())
 
 /** Un tamaño de letra que no crece con el del sistema: el lomo no crece con él. */
 @Composable
@@ -117,7 +130,11 @@ private fun Modifier.readDownwards() = layout { measurable, constraints ->
     // Se mide tumbado: su largo es el alto disponible.
     val text =
         measurable.measure(
-            Constraints(maxWidth = constraints.maxHeight, maxHeight = constraints.maxWidth)
+            Constraints(
+                minWidth = constraints.maxHeight,
+                maxWidth = constraints.maxHeight,
+                maxHeight = constraints.maxWidth
+            )
         )
     layout(width = text.height, height = constraints.maxHeight) {
         text.placeWithLayer(

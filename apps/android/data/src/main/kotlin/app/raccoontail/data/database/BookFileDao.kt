@@ -35,6 +35,15 @@ interface BookFileDao {
     @Query("SELECT * FROM book_file WHERE id = :fileId")
     suspend fun byId(fileId: Long): BookFileEntity?
 
+    /** Los archivos de todos los tomos de una serie. */
+    @Query(
+        """
+        SELECT book_file.id FROM book_file JOIN volume ON volume.id = volume_id
+        WHERE series_id = :seriesId
+        """
+    )
+    suspend fun ofSeries(seriesId: Long): List<Long>
+
     /** Pone el archivo en un tomo. Con `null` lo saca del que tenía. */
     @Query("UPDATE book_file SET volume_id = :volumeId WHERE id = :fileId")
     suspend fun updateVolume(fileId: Long, volumeId: Long?)

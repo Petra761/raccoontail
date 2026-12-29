@@ -323,7 +323,7 @@ La búsqueda cubre solo la biblioteca, por cualquier título conocido de la seri
 - El menú del tomo tiene también "Ver archivo", con su nombre y su carpeta, y desde el estante, "Ver la serie".
 - Los cambios de estado se pueden deshacer desde el aviso inferior (heurística 3).
 - "Identificar libro" cambia solo ese tomo: pasa a la serie correcta con su estado, su progreso y sus marcadores, y también se puede deshacer.
-- "Quitar de la biblioteca" y "Volver a enlazar" todavía no están.
+- "Volver a enlazar" todavía no está.
 
 **Cambiar portada (V33):** añadida el 24-12-2026 ([Diseño de la búsqueda y las portadas](./superpowers/specs/2026-12-24-busqueda-y-portadas-design.md)).
 
@@ -342,7 +342,7 @@ La búsqueda cubre solo la biblioteca, por cualquier título conocido de la seri
 
 La última pantalla de la lámina, con "Guardar", es la alternativa descartada: suma un toque y una pantalla.
 
-**Quitar de la biblioteca (V30):** la confirmación dice que los archivos pasan a ignorados, que se borran el progreso, los marcadores y los estados, y que los archivos siguen en la carpeta. Botones "Cancelar" y "Quitar".
+**Quitar de la biblioteca (V30):** la confirmación dice que los archivos pasan a ignorados, que se borran el progreso, los marcadores y los estados, y que los archivos siguen en la carpeta. Botones "Cancelar" y "Quitar". Construido el 27-12-2026; su lámina está en [Lector](#lector).
 
 ## Revisión
 
@@ -424,23 +424,65 @@ Sin conexión, Identificar muestra lo consultado antes y avisa que las búsqueda
 
 ## Lector
 
-![Lector, apariencia, índice, visor de ilustración y fin del tomo](./diagramas/wireframes/07-lector.png)
+Construido el 27-12-2026. Los wireframes dicen qué hay en cada pantalla; el aspecto final, con piezas de libro y los colores de cada obra, está en los [Mockups](./diagramas/mockups/README.md), y las reglas completas, en el [Diseño del lector completo](./superpowers/specs/2026-12-27-lector-completo-design.md).
 
-| #   | Elemento                   | Qué hace                                                                                                                                                                                                                                                                                                | Por qué así                                                                                                            |
-| --- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 1   | Atrás                      | Vuelve; la posición se guarda sola                                                                                                                                                                                                                                                                      | Ya decidido                                                                                                            |
-| 2   | Marcador                   | Marca o desmarca la página actual                                                                                                                                                                                                                                                                       | Un toque, como Play Books y Kindle                                                                                     |
-| 3   | Tres puntos                | Cambiar archivo (si hay varios) e Identificar libro                                                                                                                                                                                                                                                     | Decisión 11                                                                                                            |
-| 4   | Toques en la página        | Centro: muestra u oculta los controles. Bordes: pasar página. También se desliza. Tocar una ilustración abre V24                                                                                                                                                                                        | Ya decidido                                                                                                            |
-| 5   | Progreso                   | Capítulo y porcentaje; se arrastra para saltar                                                                                                                                                                                                                                                          | Porcentaje y no páginas: las páginas cambian con el tamaño de letra                                                    |
-| 6   | Índice (V22)               | Capítulos y marcadores en dos pestañas; marca dónde se está                                                                                                                                                                                                                                             | Ya decidido                                                                                                            |
-| 7   | Apariencia (V23)           | Letra, tamaño, interlineado, márgenes, fondo (claro, oscuro o tinta, independiente del tema de la app) y paginado o cascada. El texto cambia en vivo detrás                                                                                                                                             | Ya decidido; heurística 1                                                                                              |
-| 8   | Escuchar                   | Empieza la voz en la primera frase de la página visible (V26)                                                                                                                                                                                                                                           | Empezar donde se mira es lo esperado                                                                                   |
-| 9   | Visor de ilustración (V24) | Pantalla completa con fondo negro, zoom con dos dedos, doble toque y deslizar a la siguiente ilustración. Las horizontales se muestran giradas, a toda la pantalla. Con zoom, una miniatura con recuadro marca la parte visible y permite moverse a otra (añadido el 21-12-2026; falta en el wireframe) | Ya decidido; el fondo negro no altera los colores. Detalle en [Formatos de archivo](./formatos-de-archivo.md#imágenes) |
-| 10  | Fin del tomo (V25)         | Marca el tomo como terminado y muestra la portada del siguiente con "Empezar tomo N", o "Aún no tienes el tomo N"                                                                                                                                                                                       | Es el momento de "quiero saber qué pasa": el objetivo del estante                                                      |
-| 11  | Notas y saltos             | Tocar el número de una nota la abre en un panel, sin salir de la página. Los demás enlaces y el índice saltan sin preguntar y muestran "Volver a donde estabas" (añadido el 21-12-2026; falta en el wireframe)                                                                                          | Deshacer molesta menos que confirmar cada vez (heurística 3)                                                           |
+![Lector, apariencia, cascada y marcadores](./diagramas/wireframes/07-lector.png)
 
-Sin controles, el texto ocupa toda la pantalla. Con "reducir movimiento", pasar página no tiene animación.
+| #   | Elemento                        | Qué hace                                                                                                                                       | Por qué así                                                                                             |
+| --- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 1   | Atrás                           | Vuelve; la posición se guarda sola                                                                                                             | Ya decidido                                                                                             |
+| 2   | Marcador                        | Marca o desmarca la página actual. La cinta se ve también sin controles y sigue en su texto si cambia la letra                                 | Un toque, como Play Books y Kindle                                                                      |
+| 3   | Tres puntos                     | Cambiar archivo (si hay varios) e Identificar libro                                                                                            | Decisión 11                                                                                             |
+| 4   | Progreso                        | Capítulo y porcentaje. La barra se divide en las partes del libro, cada una con el ancho de lo que ocupa. Al arrastrar dice adónde se saltaría | Porcentaje y no páginas: las páginas cambian con el tamaño de letra. Las porciones las pidió el usuario |
+| 5   | Índice (V22)                    | Capítulos y marcadores en dos pestañas; marca dónde se está                                                                                    | Ya decidido                                                                                             |
+| 6   | Apariencia (V23)                | Abre la hoja sobre la página, que cambia en vivo. Vale para todos los libros                                                                   | Heurística 1                                                                                            |
+| 7   | Escuchar                        | Empieza la voz en la primera frase de la página visible (V26)                                                                                  | Empezar donde se mira es lo esperado                                                                    |
+| 8   | Volver                          | Sale tras cualquier salto. Se va con su aspa, al usarlo o tras pasar 5 páginas                                                                 | Deshacer molesta menos que confirmar cada vez (heurística 3)                                            |
+| 9   | Restablecer texto               | Devuelve letra, tamaño, interlineado y márgenes. Solo si se cambió algo                                                                        | Salida sencilla tras probar (heurística 3)                                                              |
+| 10  | Letra                           | Original, Serif, Sans y Legible, cada una escrita con su letra                                                                                 | Se elige viéndola                                                                                       |
+| 11  | Tamaño, interlineado y márgenes | Una regla con ficha para cada uno. Al arrastrar, la hoja se aparta y la página señala lo que cambia; el párrafo que se leía no se mueve        | Se ve qué hace cada una sin probar a ciegas (heurística 1). Lo pidió el usuario                         |
+| 12  | Fondo                           | Claro, Oscuro, Tinta y Tomo, que toma el color de la portada. No depende del tema de la app                                                    | Ya decidido; Tomo lo pidió el usuario                                                                   |
+| 13  | Páginas                         | Paginado, hacia el lado, o cascada, hacia abajo. Al elegir uno, la página hace su gesto una vez                                                | Dos nombres que no todos conocen se entienden viéndolos                                                 |
+| 14  | Final de una parte, en cascada  | Deslizar una vez más abre la siguiente, sin ningún botón. Deslizar de lado no hace nada                                                        | Se lee de corrido, y no se cambia de capítulo sin querer                                                |
+| 15  | Un marcador                     | Capítulo, porcentaje e inicio de la frase. Tocarlo salta a él                                                                                  | Se reconoce sin abrirlo (heurística 6)                                                                  |
+| 16  | Borrar marcador                 | Lo borra sin preguntar                                                                                                                         | Se puede deshacer                                                                                       |
+| 17  | Aviso                           | "Marcador borrado", con "Deshacer"                                                                                                             | Heurística 3                                                                                            |
+
+- **Toques en la página:** en el centro, muestra u oculta los controles; en los bordes, pasa página. También se desliza.
+- **Notas:** tocar el número de una nota la abre en un panel, sin salir de la página. Los demás enlaces saltan sin preguntar.
+- Sin controles, el texto ocupa toda la pantalla. Con "reducir movimiento", pasar página no tiene animación.
+
+**Ilustraciones (V24):**
+
+![Visor de ilustraciones: vertical, horizontal, con zoom y dañada](./diagramas/wireframes/10-ilustraciones.png)
+
+| #   | Elemento                 | Qué hace                                                                                     | Por qué así                                        |
+| --- | ------------------------ | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| 1   | Ilustración en la página | Tocarla la abre, también en el borde                                                         | Quien toca un dibujo quiere verlo, no pasar página |
+| 2   | Cerrar                   | Vuelve a la página de la que se partió                                                       | No se pierde el sitio                              |
+| 3   | Posición                 | "5 de 38". Deslizar lleva a la siguiente del libro                                           | Heurística 1                                       |
+| 4   | Girar                    | Las horizontales salen giradas, a toda la pantalla; el botón las endereza                    | Lo pidió el usuario                                |
+| 5   | Miniatura                | Solo con zoom (dos dedos o doble toque). El recuadro marca lo que se ve y lleva a otra parte | Lo pidió el usuario                                |
+| 6   | Ilustración dañada       | Lo dice en su lugar; se puede seguir a las demás                                             | Heurística 9                                       |
+
+El fondo es un tono muy oscuro de cada ilustración. Los colores de la imagen no se tocan.
+
+**Fin del tomo (V25) y quitar de la biblioteca (V30):**
+
+![Fin del tomo, menús de tres puntos y quitar de la biblioteca](./diagramas/wireframes/11-fin-y-quitar.png)
+
+| #   | Elemento                | Qué hace                                                        | Por qué así                                      |
+| --- | ----------------------- | --------------------------------------------------------------- | ------------------------------------------------ |
+| 1   | Fin del tomo            | Sale al avanzar desde la última página. La flecha vuelve a ella | Es el momento de "quiero saber qué pasa"         |
+| 2   | Empezar tomo N          | Abre el siguiente; si tiene varios archivos, pregunta cuál      | Es el objetivo del estante                       |
+| 3   | Aún no tienes el tomo N | El hueco del que falta, aunque se tenga uno posterior           | No salta un tomo sin avisar                      |
+| 4   | Marcar como terminado   | Solo si se llegó al final sin leerlo                            | El estado no cambia solo por ojear (decisión 23) |
+| 5   | Cambiar archivo         | Abre el selector (V09). Solo si el tomo tiene varios            | Decisión 11                                      |
+| 6   | Quitar de la biblioteca | En los tres puntos de la ficha, la última y separada            | No tocarla sin querer (heurística 5)             |
+| 7   | Confirmación            | Dice qué se borra, de cuántos tomos y dónde quedan los archivos | No se puede deshacer                             |
+| 8   | Aviso                   | Vuelve al estante. Si la voz leía esa serie, se detiene         | Heurística 1                                     |
+
+Un archivo que no está en la biblioteca no tiene fin del tomo. Si la voz llega al final, se detiene y la pantalla no se abre sola.
 
 ## Voz
 

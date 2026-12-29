@@ -14,12 +14,13 @@ App nativa de Android de RaccoonTail, en Kotlin con Jetpack Compose. Las decisio
 
 Desde esta carpeta:
 
-| Comando                   | Qué hace                                                 |
-| ------------------------- | -------------------------------------------------------- |
-| `./gradlew build`         | Compila todo, pasa Android Lint y ejecuta las pruebas    |
-| `./gradlew spotlessApply` | Da formato al código Kotlin y a los scripts de Gradle    |
-| `./gradlew spotlessCheck` | Solo revisa el formato, sin cambiar nada (lo usa el CI)  |
-| `./gradlew installDebug`  | Instala la versión de depuración en el celular conectado |
+| Comando                                  | Qué hace                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------- |
+| `./gradlew build`                        | Compila todo, pasa Android Lint y ejecuta las pruebas                      |
+| `./gradlew spotlessApply`                | Da formato al código Kotlin y a los scripts de Gradle                      |
+| `./gradlew spotlessCheck`                | Solo revisa el formato, sin cambiar nada (lo usa el CI)                    |
+| `./gradlew installDebug`                 | Instala la versión de depuración en el celular conectado                   |
+| `./gradlew installDebug -PcopiaDePrueba` | Instala "RaccoonTail prueba" junto a la app real, con su propia biblioteca |
 
 ## Estructura
 
@@ -29,6 +30,7 @@ apps/android/
 ├── core-domain/    núcleo en Kotlin puro
 ├── core-catalog/   catálogos en Kotlin puro
 ├── data/           base de datos, ajustes, portadas y apertura de los EPUB
+├── design/         tema, letras y piezas de libro que comparten las pantallas
 ├── folders/        carpetas vigiladas: permiso, revisión y huella
 ├── importing/      importación y cola de consultas
 ├── reader/         lector
@@ -44,13 +46,13 @@ apps/android/
 - **Catálogo de versiones** (`gradle/libs.versions.toml`): el único lugar donde se escriben versiones. Los módulos piden cada biblioteca por nombre, como `libs.androidx.compose.material3`.
 - **Plugins de convención** (`build-logic/src/main/kotlin/`): reglas comunes que cada módulo aplica con una línea. Hay cinco:
 
-| Plugin                            | Para qué módulos                                  | Qué configura                                         |
-| --------------------------------- | ------------------------------------------------- | ----------------------------------------------------- |
-| `raccoontail.jvm.library`         | `core-domain`, `core-catalog`                     | Kotlin puro, Java 17, Android Lint y formato          |
-| `raccoontail.android.library`     | `data`, `folders`, `importing`, `reader`, `voice` | Versiones de Android, Java 17, lint y formato         |
-| `raccoontail.android.application` | `app`                                             | Lo mismo, más la versión para la que se prueba la app |
-| `raccoontail.android.compose`     | `app` (y los módulos con pantallas)               | Activa Compose y agrega sus bibliotecas base          |
-| `raccoontail.android.hilt`        | `app`, `data`, `folders`, `reader`, `voice`       | Activa Hilt, que entrega a cada pieza lo que necesita |
+| Plugin                            | Para qué módulos                                            | Qué configura                                         |
+| --------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------- |
+| `raccoontail.jvm.library`         | `core-domain`, `core-catalog`                               | Kotlin puro, Java 17, Android Lint y formato          |
+| `raccoontail.android.library`     | `data`, `design`, `folders`, `importing`, `reader`, `voice` | Versiones de Android, Java 17, lint y formato         |
+| `raccoontail.android.application` | `app`                                                       | Lo mismo, más la versión para la que se prueba la app |
+| `raccoontail.android.compose`     | `app`, `design`, `reader`                                   | Activa Compose y agrega sus bibliotecas base          |
+| `raccoontail.android.hilt`        | `app`, `data`, `folders`, `reader`, `voice`                 | Activa Hilt, que entrega a cada pieza lo que necesita |
 
 - Las versiones de Android están en `build-logic/src/main/kotlin/AndroidSdk.kt`: mínima 34 (Android 14), objetivo 37 y compilación 37.2.
 - AGP 9 ya trae Kotlin incluido, por eso los módulos de Android no aplican el plugin `kotlin-android`.
@@ -58,15 +60,16 @@ apps/android/
 
 ## Tema e icono
 
-- Los colores de `ui/theme/Color.kt` salen de [la paleta de marca](../../docs/brand/colors/palette.json). Los tonos intermedios que Material 3 necesita y la paleta no trae (fondo de tarjetas, textos secundarios) son mezclas de esos colores.
+- El tema, las letras y las piezas de libro están en el módulo `design`, para que `app` y `reader` usen los mismos.
+- Los colores de `theme/Color.kt` salen de [la paleta de marca](../../docs/brand/colors/palette.json). Los tonos intermedios que Material 3 necesita y la paleta no trae (fondo de tarjetas, textos secundarios) son mezclas de esos colores.
 - La app no usa los colores dinámicos de Android 12+, para verse siempre con su marca.
 - Las capas del icono adaptable las genera el script de la marca: ver [Brand](../../docs/brand/README.md#icono-de-la-app-de-android).
 
 ## Letras del estante
 
-Los encabezados y los números usan [Dela Gothic One](https://github.com/syakuzen/DelaGothic), y los títulos de las obras, [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic). El resto de la app usa la letra del sistema. Las licencias (OFL) están en `app/src/main/assets/licenses/`.
+Los encabezados y los números usan [Dela Gothic One](https://github.com/syakuzen/DelaGothic), y los títulos de las obras, [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic). El resto de la app usa la letra del sistema. Las licencias (OFL) están en `design/src/main/assets/licenses/`.
 
-Los archivos de `app/src/main/res/font/` solo traen las letras latinas: pesan 60 KB en vez de 4,8 MB, y un título en japonés se ve con la letra del sistema. Se recortan con `pyftsubset`, de `fonttools`, a partir de los originales `ZenKakuGothicNew-Bold.ttf` y `DelaGothicOne-Regular.ttf`. Desde la carpeta donde estén los originales:
+Los archivos de `design/src/main/res/font/` solo traen las letras latinas: pesan 60 KB en vez de 4,8 MB, y un título en japonés se ve con la letra del sistema. Se recortan con `pyftsubset`, de `fonttools`, a partir de los originales `ZenKakuGothicNew-Bold.ttf` y `DelaGothicOne-Regular.ttf`. Desde la carpeta donde estén los originales:
 
 ```bash
 pyftsubset ZenKakuGothicNew-Bold.ttf --unicodes=U+0020-024F,U+1E00-1EFF,U+2010-2030,U+20AC --output-file=zen_kaku_gothic_new_bold.ttf
@@ -105,11 +108,15 @@ El diseño está en [Diseño de la búsqueda y las portadas](../../docs/superpow
 
 ## Lector
 
-El módulo `reader` abre los EPUB con [Readium](https://github.com/readium/kotlin-toolkit) 3.4.0. El diseño está en [Diseño del lector EPUB mínimo](../../docs/superpowers/specs/2026-12-21-lector-epub-minimo-design.md).
+El módulo `reader` abre los EPUB con [Readium](https://github.com/readium/kotlin-toolkit) 3.4.0. El diseño está en [Diseño del lector EPUB mínimo](../../docs/superpowers/specs/2026-12-21-lector-epub-minimo-design.md) y en [Diseño del lector completo](../../docs/superpowers/specs/2026-12-27-lector-completo-design.md).
 
 - `BookOpener` abre el archivo y calcula sus posiciones en segundo plano.
 - `EpubPages` es el puente entre Compose y las páginas de Readium, que son un _fragment_ (una pieza de pantalla anterior a Compose). Por eso `MainActivity` es una `FragmentActivity`.
 - `ReaderViewModel` guarda la posición en cada cambio de página, con el repositorio del módulo `data`.
+- La apariencia se aplica con los ajustes propios de Readium. Al cambiarla, Readium solo conserva el porcentaje y la página se corre. Por eso, con la hoja abierta, un guion dentro de la página sujeta el párrafo que se leía (`PageHold.kt`) y mide lo que señalan las guías (`PageGuides.kt`). La foto que tapa la página mientras cambia está en `PageTransition.kt`.
+- En cascada, Readium no pasa de una parte del libro a la siguiente al deslizar: lo hace `ScrollListener`, en `ScrollPages.kt`.
+- Los controles toman los colores del tomo con `BookTheme`, del módulo `design`, que corrige los que no se leerían bien.
+- El fin del tomo está en `app` (`ending/`), porque necesita la serie entera; el lector solo avisa de que se pasó de la última página.
 
 ## Carpetas
 

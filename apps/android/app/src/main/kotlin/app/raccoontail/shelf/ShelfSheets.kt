@@ -40,11 +40,11 @@ import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.data.series.ShelfSettings
 import app.raccoontail.data.series.ShelfView
+import app.raccoontail.design.theme.SectionStyle
 import app.raccoontail.domain.KindFilter
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfFilters
 import app.raccoontail.domain.ShelfOrder
-import app.raccoontail.ui.theme.SectionStyle
 
 internal val SheetMargin = 24.dp
 

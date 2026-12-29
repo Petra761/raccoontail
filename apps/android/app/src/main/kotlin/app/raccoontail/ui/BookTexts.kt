@@ -7,6 +7,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.raccoontail.R
 import app.raccoontail.domain.SeriesKind
+import app.raccoontail.domain.formatVolume
 import java.util.Locale
 
 // Textos sobre libros que se repiten en varias pantallas.

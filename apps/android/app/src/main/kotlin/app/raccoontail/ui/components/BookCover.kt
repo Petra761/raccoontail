@@ -30,17 +30,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.raccoontail.ui.theme.Paper
-import app.raccoontail.ui.theme.RaccoonTailTheme
-import app.raccoontail.ui.theme.TintaInk
-import app.raccoontail.ui.theme.TitleFont
+import app.raccoontail.design.theme.Paper
+import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.design.theme.TintaInk
+import app.raccoontail.design.theme.TitleFont
 import coil3.compose.AsyncImage
 import java.io.File
 
 /** Ancho de las portadas pequeñas, las que van al lado de un texto. */
 val SmallCoverWidth = 48.dp
 
-private const val COVER_RATIO = 2f / 3f
+const val COVER_RATIO = 2f / 3f
 
 /** Las esquinas del lado del lomo casi no se redondean. */
 private val CoverShape = RoundedCornerShape(2.dp, 4.dp, 4.dp, 2.dp)

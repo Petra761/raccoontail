@@ -45,16 +45,16 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
 import app.raccoontail.data.catalog.CoverChoice
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.CatalogWork
+import app.raccoontail.domain.formatVolume
 import app.raccoontail.navigation.IdentifyRoute
 import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.FileName
 import app.raccoontail.ui.components.SelectableCover
 import app.raccoontail.ui.components.VolumeField
 import app.raccoontail.ui.currentLocale
-import app.raccoontail.ui.formatVolume
 import app.raccoontail.ui.kindName
-import app.raccoontail.ui.theme.RaccoonTailTheme
 
 /** Cuántos nombres se ven sin pedir más. Un catálogo puede dar veinte. */
 private const val VISIBLE_TITLES = 3

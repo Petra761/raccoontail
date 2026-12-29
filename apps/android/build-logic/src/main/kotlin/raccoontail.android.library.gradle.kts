@@ -1,4 +1,4 @@
-// Módulo de biblioteca de Android (data, folders, importing, reader, voice).
+// Módulo de biblioteca de Android (data, design, folders, importing, reader, voice).
 // AGP 9 ya trae Kotlin incluido: no hace falta el plugin kotlin-android.
 
 plugins {

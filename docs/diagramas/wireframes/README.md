@@ -8,7 +8,7 @@ Wireframes de baja fidelidad de la app de Android. Muestran estructura, no color
 
 ```text
 wireframes/
-├── 01-pantalla-principal.png ... 09-cambiar-portada.png   imágenes generadas, una por grupo de vistas
+├── 01-pantalla-principal.png ... 11-fin-y-quitar.png      imágenes generadas, una por grupo de vistas
 ├── build.sh                                               genera las imágenes desde fuente/
 └── fuente/
     ├── base.css                                           estilos comunes
@@ -22,6 +22,8 @@ Las imágenes PNG se generan: no se editan a mano. Para cambiar un wireframe, se
 ```bash
 ./build.sh
 ```
+
+Con un número genera solo las que empiezan por él, por ejemplo `./build.sh 07`.
 
 - Necesita Chromium sin ventana. El script usa, en este orden, la variable `CHROME`, el que instala Playwright en `~/.cache/ms-playwright/` o el `chromium` del sistema.
 - Necesita internet para cargar los iconos de Tabler Icons (licencia MIT) desde jsDelivr.

@@ -9,23 +9,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -38,10 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -51,13 +39,31 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.data.book.OpenBookError
+import app.raccoontail.design.BookTheme
+import app.raccoontail.design.ObiButton
+import app.raccoontail.design.rememberBookPalette
+import app.raccoontail.domain.BookPalette
+import app.raccoontail.domain.ShelfVolume
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.readium.r2.shared.publication.Link
 import org.readium.r2.shared.publication.Locator
+import org.readium.r2.shared.util.Url
+
+/** Lo que siguen a la vista las guías después de mover una regla. */
+private val GUIDES_STAY = 700.milliseconds
+
+/** Lo que se puede hacer desde el lector con el tomo que se lee, en otras pantallas. */
+class VolumeLinks(
+    val onEnd: (volumeId: Long) -> Unit,
+    val onChooseFile: (volume: ShelfVolume) -> Unit,
+    val onIdentify: (volumeId: Long) -> Unit
+)
 
 /** Lector (V21). [bookUri] es la dirección del archivo que dio Android al elegirlo. */
 @Composable
-fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
+fun ReaderScreen(bookUri: String, onBack: () -> Unit, links: VolumeLinks) {
     val viewModel =
         hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(bookUri) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,24 +71,67 @@ fun ReaderScreen(bookUri: String, onBack: () -> Unit) {
     // Al salir, cambiar de app o apagar la pantalla deja de contar el tiempo de lectura.
     LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onHidden() } }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        when (val state = uiState) {
-            ReaderUiState.Loading -> LoadingBook()
+    // Mientras se lee, todo toma los colores de la portada del tomo.
+    val volume = (uiState as? ReaderUiState.Reading)?.inLibrary?.volume
+    val palette = rememberBookPalette(volume?.spineColor, volume?.accentColor)
+    BookTheme(palette) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            when (val state = uiState) {
+                ReaderUiState.Loading -> LoadingBook()
 
-            is ReaderUiState.Failed -> OpenBookFailed(state.error, onBack)
+                is ReaderUiState.Failed -> OpenBookFailed(state.error, onBack)
 
-            is ReaderUiState.Reading ->
-                Book(state = state, viewModel = viewModel, onBack = onBack)
+                is ReaderUiState.Reading ->
+                    Book(
+                        state = state,
+                        palette = palette,
+                        viewModel = viewModel,
+                        onBack = onBack,
+                        links = links
+                    )
+            }
         }
     }
 }
 
 /** El libro abierto: páginas, controles que aparecen encima e índice. */
 @Composable
-private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBack: () -> Unit) {
+private fun Book(
+    state: ReaderUiState.Reading,
+    palette: BookPalette?,
+    viewModel: ReaderViewModel,
+    onBack: () -> Unit,
+    links: VolumeLinks
+) {
     var controlsVisible by rememberSaveable { mutableStateOf(false) }
     var tocVisible by rememberSaveable { mutableStateOf(false) }
+    var appearanceVisible by rememberSaveable { mutableStateOf(false) }
+    // La ilustración abierta en el visor, por su lugar en el libro.
+    var openIllustration by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Se tocó antes de tener la lista: se abre en cuanto llegue.
+    var tappedImage by remember { mutableStateOf<Url?>(null) }
+    LaunchedEffect(tappedImage, state.illustrations) {
+        val illustrations = state.illustrations ?: return@LaunchedEffect
+        openIllustration = illustrations.positionOf(tappedImage) ?: openIllustration
+        tappedImage = null
+    }
+    val preferences =
+        remember(state.settings, palette) { state.settings.toEpubPreferences(palette) }
     val pagesController = remember { EpubPagesController() }
+    val sheetPlace = remember { SheetPlace() }
+    val transition = remember { PageTransition(sheetPlace) }
+    // Lo que se cambia con una regla de la hoja de apariencia. Las guías lo señalan un momento
+    // más después de soltar.
+    var measuring by remember { mutableStateOf<Measuring?>(null) }
+    LaunchedEffect(measuring, state.settings) {
+        if (measuring?.isDragging == false) {
+            delay(GUIDES_STAY)
+            measuring = null
+        }
+    }
     val scope = rememberCoroutineScope()
 
     // Salta a otra parte del libro, recordando la página actual para poder volver.
@@ -93,12 +142,19 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
 
     // MainActivity es una FragmentActivity: el lector de Readium la necesita.
     val activity = LocalActivity.current as FragmentActivity
-    SystemBars(activity = activity, visible = controlsVisible || tocVisible)
+    SystemBars(
+        activity = activity,
+        visible = (controlsVisible || tocVisible) && openIllustration == null
+    )
 
     fun listenFromHere() {
         // Los controles taparían el texto que se va a leer. Queda la barra de voz.
         controlsVisible = false
         scope.launch { viewModel.onListen(from = pagesController.firstVisibleParagraph()) }
+    }
+
+    LaunchedEffect(appearanceVisible, pagesController.fragment) {
+        if (appearanceVisible) pagesController.holdPlace() else pagesController.releasePlace()
     }
 
     // Las páginas siguen a la voz, salvo que se esté hojeando.
@@ -115,20 +171,40 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                 EpubPages(
                     publication = state.publication,
                     initialLocator = state.locator,
+                    preferences = preferences,
                     controller = pagesController,
                     activity = activity,
                     onPageChanged = viewModel::onPageChanged,
+                    onPageMeasured = viewModel::onPageMeasured,
                     onEndShown = viewModel::onEndShown,
                     onPageTurned = viewModel::onBrowsed,
+                    onPastEnd = {
+                        scope.launch { viewModel.finishedVolume()?.let(links.onEnd) }
+                    },
                     onCenterTap = { controlsVisible = !controlsVisible },
+                    onImageTap = { image ->
+                        val illustrations = state.illustrations
+                        // Un adorno pequeño no es una ilustración: el toque es de la página.
+                        val isIllustration =
+                            illustrations == null || illustrations.positionOf(image) != null
+                        if (isIllustration) tappedImage = image
+                        isIllustration
+                    },
                     onLinkTap = { link, footnote ->
                         scope.launch {
                             // Las notas se leen sin moverse. Los demás enlaces sí saltan.
                             if (!viewModel.showNote(link.url(), footnote)) jumpTo(link)
                         }
                     },
+                    transition = transition,
                     modifier = Modifier.fillMaxSize()
                 )
+                PageGuides(
+                    what = measuring?.what,
+                    measure = pagesController.measure,
+                    modifier = Modifier.fillMaxSize()
+                )
+                transition.Overlay(Modifier.fillMaxSize())
 
                 // Los controles van encima de las páginas, sin quitarles sitio: si las
                 // encogieran, el texto se volvería a repartir al mostrarlos.
@@ -139,8 +215,26 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                     enter = fadeIn(),
                     exit = fadeOut()
                 ) {
-                    TopControls(title = state.title, onBack = onBack)
+                    ReaderTopBar(
+                        title = state.title,
+                        chapter = state.chapter,
+                        inLibrary = state.inLibrary,
+                        isPageMarked = state.isPageMarked,
+                        onBack = onBack,
+                        onRibbonClick = {
+                            scope.launch {
+                                pagesController.visiblePage()?.let(viewModel::onRibbonTapped)
+                            }
+                        },
+                        onChooseFile = { state.inLibrary?.volume?.let(links.onChooseFile) },
+                        onIdentify = { state.inLibrary?.volume?.id?.let(links.onIdentify) }
+                    )
                 }
+                PageRibbon(
+                    isMarked = state.isPageMarked,
+                    controlsVisible = controlsVisible,
+                    modifier = Modifier.align(Alignment.TopEnd)
+                )
                 Column(
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -157,12 +251,17 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                         }
                     } else {
                         state.returnTo?.let { returnTo ->
-                            ReturnButton(
-                                returnTo = returnTo,
-                                onClick = {
+                            ReturnMark(
+                                text = returnText(state, returnTo),
+                                onReturn = {
                                     pagesController.goTo(returnTo)
                                     viewModel.onReturned()
-                                }
+                                },
+                                onDismiss = viewModel::onReturnDismissed,
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.Start)
+                                        .padding(bottom = if (controlsVisible) 12.dp else 28.dp)
                             )
                         }
                     }
@@ -171,9 +270,23 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
                         enter = fadeIn(),
                         exit = fadeOut()
                     ) {
-                        BottomControls(
+                        ReaderBottomBar(
+                            chapter = state.chapter,
                             progress = state.progress,
+                            sections = state.sections,
+                            onSeek = { point ->
+                                scope.launch {
+                                    val place = viewModel.locatorAt(point) ?: return@launch
+                                    viewModel.onJump()
+                                    pagesController.goTo(place)
+                                }
+                            },
                             onTocClick = { tocVisible = true },
+                            onAppearanceClick = {
+                                // Se ve el texto mientras se cambia.
+                                controlsVisible = false
+                                appearanceVisible = true
+                            },
                             // Con la voz encendida se maneja desde su barra.
                             onListenClick = if (state.voice == null) ::listenFromHere else null
                         )
@@ -213,86 +326,71 @@ private fun Book(state: ReaderUiState.Reading, viewModel: ReaderViewModel, onBac
             )
         }
 
+        if (appearanceVisible) {
+            AppearanceSheet(
+                settings = state.settings,
+                palette = palette,
+                place = sheetPlace,
+                onChange = viewModel::onSettingsChanged,
+                onMeasure = { measuring = it },
+                onClose = {
+                    appearanceVisible = false
+                    measuring = null
+                }
+            )
+        }
+
         if (tocVisible) {
             BackHandler { tocVisible = false }
-            TableOfContentsScreen(
+            BookIndex(
                 title = state.title,
+                inLibrary = state.inLibrary,
                 entries = state.toc,
                 currentIndex = state.currentTocIndex,
+                startOf = { entry -> state.fileStarts.getOrNull(entry.readingOrderIndex ?: -1) },
+                bookmarks = state.bookmarks,
+                chapterOf = state::chapterAt,
                 onEntryClick = { entry ->
                     jumpTo(entry.link)
                     tocVisible = false
                     controlsVisible = false
                 },
+                onBookmarkClick = { bookmark ->
+                    viewModel.onJump()
+                    pagesController.goTo(bookmark.locator)
+                    tocVisible = false
+                    controlsVisible = false
+                },
+                onBookmarkDelete = viewModel::onBookmarkDeleted,
+                onBookmarkRestore = viewModel::onBookmarkRestored,
                 onClose = { tocVisible = false }
             )
         }
-    }
-}
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TopControls(title: String, onBack: () -> Unit) {
-    TopAppBar(
-        title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painter = painterResource(R.drawable.reader_ic_arrow_back),
-                    contentDescription = stringResource(R.string.reader_back)
-                )
-            }
-        },
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer
+        val illustrations = state.illustrations
+        openIllustration?.takeIf { illustrations != null && it in illustrations.indices }?.let {
+            IllustrationViewer(
+                illustrations = illustrations.orEmpty(),
+                first = it,
+                load = { image -> state.publication.loadIllustration(image.href) },
+                loadBackground = { image ->
+                    viewerBackground(state.publication.illustrationColors(image.href))
+                },
+                onClose = { openIllustration = null }
             )
-    )
-}
-
-@Composable
-private fun BottomControls(progress: Float, onTocClick: () -> Unit, onListenClick: (() -> Unit)?) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    // Encima de la barra de voz no hace falta: ella ya deja el sitio.
-                    .then(
-                        if (onListenClick != null) Modifier.navigationBarsPadding() else Modifier
-                    )
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.fillMaxWidth(),
-                // Gris: con el color por defecto, azul, la barra parece siempre llena.
-                trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = onTocClick) { Text(stringResource(R.string.reader_toc)) }
-                if (onListenClick != null) {
-                    TextButton(onClick = onListenClick) {
-                        Text(stringResource(R.string.reader_voice_listen))
-                    }
-                }
-                Text(text = formatPercent(progress), style = MaterialTheme.typography.bodyMedium)
-            }
         }
     }
 }
 
-/** Deshace un salto: lleva de nuevo a la página que se estaba leyendo. */
+/** "Volver a Capítulo 3" o, si no se salió del capítulo, "Volver al 12 %". */
 @Composable
-private fun ReturnButton(returnTo: Locator, onClick: () -> Unit) {
-    val progress = returnTo.locations.totalProgression?.toFloat() ?: 0f
-    Button(onClick = onClick, modifier = Modifier.padding(8.dp)) {
-        Text(stringResource(R.string.reader_return, formatPercent(progress)))
+private fun returnText(state: ReaderUiState.Reading, returnTo: Locator): String {
+    val chapter = state.chapterAt(returnTo)
+    if (chapter != null && chapter != state.chapter) {
+        return stringResource(R.string.reader_return_chapter, chapter)
     }
+    val progress = returnTo.locations.totalProgression?.toFloat() ?: 0f
+    return stringResource(R.string.reader_return_percent, formatPercent(progress))
 }
 
 @Composable
@@ -320,7 +418,7 @@ private fun OpenBookFailed(error: OpenBookError, onBack: () -> Unit) {
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center
         )
-        Button(onClick = onBack) { Text(stringResource(R.string.reader_back)) }
+        ObiButton(stringResource(R.string.reader_back), onClick = onBack)
     }
 }
 

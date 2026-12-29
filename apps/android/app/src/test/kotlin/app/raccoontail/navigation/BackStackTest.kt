@@ -25,6 +25,25 @@ class BackStackTest {
     }
 
     @Test
+    fun `empezar el tomo que sigue cierra el fin del anterior`() {
+        val backStack =
+            mutableListOf(MainRoute, SeriesRoute(1), ReaderRoute("2"), EndOfVolumeRoute(2))
+
+        backStack.openInsteadOfCurrentBook(ReaderRoute("3"))
+
+        assertEquals(listOf(MainRoute, SeriesRoute(1), ReaderRoute("3")), backStack)
+    }
+
+    @Test
+    fun `atras desde el fin del tomo vuelve al libro`() {
+        val backStack = mutableListOf(MainRoute, ReaderRoute("2"), EndOfVolumeRoute(2))
+
+        backStack.goBack()
+
+        assertEquals(listOf(MainRoute, ReaderRoute("2")), backStack)
+    }
+
+    @Test
     fun `una pantalla que se cierra sola no cierra la que tiene encima`() {
         val group = ReviewGroupRoute(listOf(1))
         val backStack = mutableListOf<NavKey>(MainRoute, ReviewRoute, group, ReaderRoute("a"))

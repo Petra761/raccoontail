@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import app.raccoontail.data.book.LooseFiles
 import app.raccoontail.data.book.toLocator
 import app.raccoontail.data.database.BookFileEntity
+import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.database.ReadingProgressEntity
 import javax.inject.Inject
@@ -59,13 +60,26 @@ class ReadingPositionRepository @Inject constructor(
         inTurn { savedProgress(bookUri)?.locatorJson?.toLocator() }
 
     suspend fun savePosition(bookUri: String, locator: Locator) = inTurn {
+        database.withTransaction { save(files.findOrAdd(bookUri), locator) }
+    }
+
+    /**
+     * Por dónde va la voz. Puede llegar cuando el libro ya se quitó de la biblioteca: entonces
+     * no se guarda, salvo que se haya vuelto a abrir en el lector.
+     */
+    suspend fun saveVoicePosition(bookUri: String, locator: Locator) = inTurn {
         database.withTransaction {
             val file = files.findOrAdd(bookUri)
-            val previous = progressDao.byFile(file.id)
-            progressDao.save(newProgress(file, locator, previous))
-            // El tomo muestra el progreso del último archivo que se leyó de él.
-            file.volumeId?.let { database.seriesDao().updateLastReadFile(it, file.id) }
+            val isRemoved = file.ignoredReason == IgnoreReason.REMOVED_FROM_LIBRARY
+            if (!isRemoved || progressDao.byFile(file.id) != null) save(file, locator)
         }
+    }
+
+    private suspend fun save(file: BookFileEntity, locator: Locator) {
+        val previous = progressDao.byFile(file.id)
+        progressDao.save(newProgress(file, locator, previous))
+        // El tomo muestra el progreso del último archivo que se leyó de él.
+        file.volumeId?.let { database.seriesDao().updateLastReadFile(it, file.id) }
     }
 
     /**

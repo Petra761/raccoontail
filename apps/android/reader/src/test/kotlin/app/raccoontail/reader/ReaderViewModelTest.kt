@@ -1,6 +1,7 @@
 package app.raccoontail.reader
 
 import android.net.Uri
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.testBookFinder
@@ -9,13 +10,18 @@ import app.raccoontail.data.database.BookFileEntity
 import app.raccoontail.data.database.SeriesEntity
 import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.database.testDatabase
+import app.raccoontail.data.reading.ReaderSettings
+import app.raccoontail.data.reading.ReaderSettingsRepository
 import app.raccoontail.data.reading.ReadingStatusRepository
+import app.raccoontail.data.reading.testBookmarks
 import app.raccoontail.data.reading.testReadingPositions
+import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.BookFormat
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
 import java.io.File
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlin.time.TestTimeSource
@@ -38,6 +44,7 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -70,6 +77,12 @@ class ReaderViewModelTest {
         testReadingPositions(RuntimeEnvironment.getApplication(), database = database)
 
     private val statuses = ReadingStatusRepository(database)
+    private val bookmarks = testBookmarks(RuntimeEnvironment.getApplication(), database)
+    private val settings by lazy {
+        ReaderSettingsRepository(
+            PreferenceDataStoreFactory.create { File(folder.root, "reader.preferences_pb") }
+        )
+    }
     private val time = TestTimeSource()
 
     @Test
@@ -101,14 +114,54 @@ class ReaderViewModelTest {
         val viewModel = openBook()
         viewModel.onPageChanged(page("cap1.xhtml", 0.5))
         viewModel.onJump()
+        viewModel.onPageChanged(page("cap2.xhtml", 0.0))
 
         repeat(PAGES_BEFORE_FORGETTING - 1) {
-            viewModel.onPageChanged(page("cap2.xhtml", it / 10.0))
+            viewModel.turnTo(page("cap2.xhtml", (it + 1) / 10.0))
         }
         assertNotNull(viewModel.reading().returnTo)
 
-        viewModel.onPageChanged(page("cap2.xhtml", 0.9))
+        viewModel.turnTo(page("cap2.xhtml", 0.9))
         assertNull(viewModel.reading().returnTo)
+    }
+
+    @Test
+    fun `en cascada un solo gesto avisa muchas veces y cuenta como uno`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        viewModel.onJump()
+
+        viewModel.onBrowsed()
+        repeat(20) { viewModel.onPageChanged(page("cap2.xhtml", it / 100.0)) }
+
+        assertNotNull(viewModel.reading().returnTo)
+    }
+
+    @Test
+    fun `quitar el separador lo olvida tambien al reabrir`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        viewModel.onJump()
+        while (positions.returnPosition(bookUri) == null) delay(10)
+
+        viewModel.onReturnDismissed()
+
+        assertNull(viewModel.reading().returnTo)
+        withTimeout(5.seconds) { while (positions.returnPosition(bookUri) != null) delay(10) }
+        assertNull(openBook().reading().returnTo)
+    }
+
+    @Test
+    fun `la barra sabe que parte es cada punto y lleva a el`() = readerTest {
+        val viewModel = openBook()
+        val sections = viewModel.waitUntil { it.fileStarts.isNotEmpty() }.sections
+
+        // El libro de prueba tiene tres archivos cortos: cada uno ocupa un tercio.
+        assertEquals("Capítulo 1", sections.titleAt(0.1f))
+        assertEquals("Capítulo 2", sections.titleAt(0.5f))
+        assertEquals(Url("cap2.xhtml"), viewModel.locatorAt(0.5f)?.href)
+        assertEquals(Url("cap1.xhtml"), viewModel.locatorAt(0f)?.href)
+        assertEquals(Url("notas.xhtml"), viewModel.locatorAt(1f)?.href)
     }
 
     @Test
@@ -225,6 +278,95 @@ class ReaderViewModelTest {
     }
 
     @Test
+    fun `los colores del tomo llegan sin volver a abrir el libro`() = readerTest {
+        val volumeId = addToShelf()
+        val viewModel = openBook()
+        val publication = viewModel.reading().publication
+        assertNull(viewModel.reading().inLibrary?.volume?.spineColor)
+
+        database.seriesDao().saveSpineColor(volumeId, coverPath = null, color = 0xB8436A, null)
+
+        withTimeout(5.seconds) {
+            while (viewModel.reading().inLibrary?.volume?.spineColor != 0xB8436A) delay(10)
+        }
+        assertSame(publication, viewModel.reading().publication)
+    }
+
+    @Test
+    fun `un archivo suelto se lee sin tomo`() = readerTest {
+        assertNull(openBook().reading().inLibrary)
+    }
+
+    @Test
+    fun `cambiar la apariencia se ve sin volver a abrir el libro`() = readerTest {
+        val viewModel = openBook()
+        val publication = viewModel.reading().publication
+
+        viewModel.onSettingsChanged(ReaderSettings(fontSize = 130, scroll = true))
+
+        assertEquals(130, viewModel.reading().settings.fontSize)
+        assertSame(publication, viewModel.reading().publication)
+        // Se guarda para todos los libros.
+        withTimeout(5.seconds) { settings.settings.first { it.scroll } }
+        assertEquals(130, openBook().reading().settings.fontSize)
+    }
+
+    @Test
+    fun `la cinta marca la pagina y otro toque la desmarca`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        val shown = visible("cap1.xhtml", 100, 199)
+        viewModel.onPageMeasured(shown)
+        assertEquals(false, viewModel.reading().isPageMarked)
+
+        viewModel.onRibbonTapped(shown)
+        val marked = viewModel.waitUntil { it.isPageMarked }
+        assertEquals("Había una vez", marked.bookmarks.single().label)
+
+        viewModel.onRibbonTapped(shown)
+        assertEquals(0, viewModel.waitUntil { !it.isPageMarked }.bookmarks.size)
+    }
+
+    @Test
+    fun `desmarcar quita todos los que caen en la pagina`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        // Con la letra grande eran tres páginas.
+        for (first in listOf(100, 200, 300)) {
+            viewModel.onRibbonTapped(visible("cap1.xhtml", first, first + 99))
+            viewModel.waitUntil { it.bookmarks.size == first / 100 }
+        }
+
+        viewModel.onRibbonTapped(visible("cap1.xhtml", 0, 299))
+
+        assertEquals(1, viewModel.waitUntil { it.bookmarks.size < 3 }.bookmarks.size)
+    }
+
+    @Test
+    fun `un marcador borrado se recupera`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        viewModel.onRibbonTapped(visible("cap1.xhtml", 100, 199))
+        val bookmark = viewModel.waitUntil { it.bookmarks.isNotEmpty() }.bookmarks.single()
+
+        viewModel.onBookmarkDeleted(bookmark)
+        viewModel.waitUntil { it.bookmarks.isEmpty() }
+        viewModel.onBookmarkRestored(bookmark)
+
+        assertEquals(listOf(bookmark), viewModel.waitUntil { it.bookmarks.isNotEmpty() }.bookmarks)
+    }
+
+    @Test
+    fun `los marcadores siguen ahi al reabrir el libro`() = readerTest {
+        val viewModel = openBook()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.5))
+        viewModel.onRibbonTapped(visible("cap1.xhtml", 100, 199))
+        viewModel.waitUntil { it.bookmarks.isNotEmpty() }
+
+        assertEquals(1, openBook().waitUntil { it.bookmarks.isNotEmpty() }.bookmarks.size)
+    }
+
+    @Test
     fun `leer dos minutos pone el tomo en lectura`() = readerTest {
         val volumeId = addToShelf()
         val viewModel = openBook()
@@ -306,6 +448,63 @@ class ReaderViewModelTest {
             viewModel.onEndShown(page("cap2.xhtml", 1.0))
             waitForStatus(volumeId, ReadingStatus.FINISHED)
         }
+
+    @Test
+    fun `mirar el final con la voz encendida no termina el tomo al apagarla`() = readerTest {
+        val volumeId = addToShelf(ReadingStatus.READING)
+        val viewModel = openBook()
+        viewModel.turnTo(page("cap1.xhtml", 0.2))
+        viewModel.voiceReads(page("cap1.xhtml", 0.3))
+
+        viewModel.onJump()
+        viewModel.onPageChanged(page("cap2.xhtml", 1.0))
+        viewModel.onEndShown(page("cap2.xhtml", 1.0))
+        voice.state.value = VoiceState()
+
+        // Se puede volver a donde iba la voz.
+        val reading = viewModel.waitUntil { it.voice == null && it.returnTo != null }
+        assertEquals(page("cap1.xhtml", 0.3), reading.returnTo)
+        while (positions.position(bookUri) != page("cap2.xhtml", 1.0)) delay(10)
+        delay(100)
+        assertEquals(ReadingStatus.READING, database.seriesDao().volume(volumeId)?.readingStatus)
+    }
+
+    @Test
+    fun `tras volver a la voz apagarla no ofrece volver`() = readerTest {
+        val viewModel = openBook()
+        viewModel.voiceReads(page("cap1.xhtml", 0.3))
+        viewModel.onJump()
+        viewModel.onPageChanged(page("cap2.xhtml", 0.5))
+
+        viewModel.onGoToVoice()
+        viewModel.onPageChanged(page("cap1.xhtml", 0.3))
+        voice.state.value = VoiceState()
+
+        assertNull(viewModel.waitUntil { it.voice == null }.returnTo)
+    }
+
+    @Test
+    fun `al pasar de la ultima pagina el tomo ya consta como terminado`() = readerTest {
+        val volumeId = addToShelf(ReadingStatus.PENDING)
+        val viewModel = openBook()
+        viewModel.turnTo(page("cap2.xhtml", 0.5))
+        time += 1.minutes
+        // El segundo minuto, con el que cuenta como empezado, se cumple en la última página.
+        viewModel.turnTo(page("cap2.xhtml", 1.0))
+        viewModel.onEndShown(page("cap2.xhtml", 1.0))
+        time += 1.minutes
+
+        assertEquals(volumeId, viewModel.finishedVolume())
+
+        assertEquals(ReadingStatus.FINISHED, database.seriesDao().volume(volumeId)?.readingStatus)
+    }
+
+    @Test
+    fun `un archivo suelto no tiene tomo que terminar`() = readerTest {
+        val viewModel = openBook()
+
+        assertNull(viewModel.finishedVolume())
+    }
 
     @Test
     fun `ajustar la pagina al abrir no cuenta como pasarla`() = readerTest {
@@ -427,7 +626,18 @@ class ReaderViewModelTest {
         val finder = testBookFinder(RuntimeEnvironment.getApplication(), database)
         val opener = BookOpener(RuntimeEnvironment.getApplication())
         val viewModel =
-            ReaderViewModel(uri, finder, opener, positions, statuses, voice, time)
+            ReaderViewModel(
+                uri,
+                finder,
+                opener,
+                positions,
+                statuses,
+                SeriesRepository(database),
+                bookmarks,
+                settings,
+                voice,
+                time
+            )
         openedReaders += viewModel
         viewModel.reading()
         return viewModel
@@ -436,6 +646,16 @@ class ReaderViewModelTest {
     /** Espera a que el libro esté abierto y devuelve lo que muestra la pantalla. */
     private suspend fun ReaderViewModel.reading(): ReaderUiState.Reading =
         uiState.filterIsInstance<ReaderUiState.Reading>().first()
+
+    /** Espera a que el lector muestre lo que dice [condition]. */
+    private suspend fun ReaderViewModel.waitUntil(
+        condition: (ReaderUiState.Reading) -> Boolean
+    ): ReaderUiState.Reading = withTimeout(5.seconds) {
+        uiState.filterIsInstance<ReaderUiState.Reading>().first(condition)
+    }
+
+    private fun visible(file: String, first: Int, last: Int) =
+        VisiblePage(Url(file)!!, first, last, first, "Había una vez", before = "")
 
     private fun page(file: String, progression: Double) = Locator(
         href = Url(file)!!,

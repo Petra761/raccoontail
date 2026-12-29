@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Genera los wireframes PNG a partir de las fuentes HTML de fuente/.
-# Uso, desde esta carpeta: ./build.sh
+# Uso, desde esta carpeta: ./build.sh (todas) o ./build.sh 07 (solo las que empiezan por 07).
 # Necesita Chromium sin ventana: el de la variable CHROME, el que instala Playwright o el del sistema.
 # El tamaño de cada imagen sale de la regla @page de su HTML.
 set -euo pipefail
@@ -19,7 +19,7 @@ if [[ -z "$chrome" ]]; then
   exit 1
 fi
 
-for html in fuente/*.html; do
+for html in fuente/"${1:-}"*.html; do
   name="$(basename "$html" .html)"
   size="$(grep -oE 'size: [0-9]+px [0-9]+px' "$html" | head -n 1 | grep -oE '[0-9]+' | paste -sd, -)"
   if [[ -z "$size" ]]; then

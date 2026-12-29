@@ -24,6 +24,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.raccoontail.data.catalog.Identification
 import app.raccoontail.edit.EditBooksScreen
+import app.raccoontail.ending.EndOfVolumeScreen
 import app.raccoontail.folders.FolderResultMessage
 import app.raccoontail.folders.FoldersScreen
 import app.raccoontail.folders.rememberFolderPicker
@@ -33,6 +34,7 @@ import app.raccoontail.ignored.IgnoredFilesScreen
 import app.raccoontail.main.MainScreen
 import app.raccoontail.main.MainViewModel
 import app.raccoontail.navigation.EditBooksRoute
+import app.raccoontail.navigation.EndOfVolumeRoute
 import app.raccoontail.navigation.FoldersRoute
 import app.raccoontail.navigation.IdentifyDetailsRoute
 import app.raccoontail.navigation.IdentifyRoute
@@ -54,6 +56,7 @@ import app.raccoontail.navigation.replaceSeries
 import app.raccoontail.player.MiniPlayer
 import app.raccoontail.player.MiniPlayerViewModel
 import app.raccoontail.reader.ReaderScreen
+import app.raccoontail.reader.VolumeLinks
 import app.raccoontail.review.ReviewGroupScreen
 import app.raccoontail.review.ReviewMessages
 import app.raccoontail.review.ReviewScreen
@@ -111,7 +114,7 @@ fun RaccoonTailApp(
     val bookToOpen by volumeActions.bookToOpen.collectAsStateWithLifecycle()
     LaunchedEffect(bookToOpen) {
         bookToOpen?.let { bookUri ->
-            backStack.open(ReaderRoute(bookUri))
+            backStack.openInsteadOfCurrentBook(ReaderRoute(bookUri))
             volumeActions.onBookOpened()
         }
     }
@@ -203,13 +206,34 @@ fun RaccoonTailApp(
                                 backStack.open(IdentifyRoute(seriesId = route.seriesId))
                             },
                             onFinishSeries = { volumeActions.finishSeries(route.seriesId) },
+                            onRemove = { series ->
+                                volumeActions.removeSeries(series) {
+                                    backStack.openOrReturnTo(MainRoute)
+                                }
+                            },
                             snackbar = snackbar
                         )
                     }
                     entry<ReaderRoute>(metadata = FullScreen) { route ->
                         ReaderScreen(
                             bookUri = route.bookUri,
-                            onBack = { backStack.goBack() }
+                            onBack = { backStack.goBack() },
+                            links =
+                                VolumeLinks(
+                                    onEnd = { id -> backStack.open(EndOfVolumeRoute(id)) },
+                                    onChooseFile = volumeActions::chooseFile,
+                                    onIdentify = { id ->
+                                        backStack.open(IdentifyRoute(volumeId = id))
+                                    }
+                                )
+                        )
+                    }
+                    entry<EndOfVolumeRoute> { route ->
+                        EndOfVolumeScreen(
+                            volumeId = route.volumeId,
+                            onBack = { backStack.goBack() },
+                            onStart = volumeActions::open,
+                            onLibrary = { backStack.openOrReturnTo(MainRoute) }
                         )
                     }
                     entry<ReviewRoute> {

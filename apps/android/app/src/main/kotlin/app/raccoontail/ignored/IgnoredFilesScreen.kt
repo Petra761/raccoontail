@@ -22,10 +22,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
 import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.review.IgnoredFile
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.CenteredMessage
 import app.raccoontail.ui.components.FileName
-import app.raccoontail.ui.theme.RaccoonTailTheme
 
 /** Archivos ignorados (V19): por qué lo están y cómo devolverlos a la revisión. */
 @Composable

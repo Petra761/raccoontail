@@ -1,18 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="reader_back">Volver</string>
+  <string name="reader_close">Cerrar</string>
+  <!-- Lo que lee TalkBack en vez del número suelto. %1$s: "2" o "4,5". -->
+  <string name="reader_more">Más opciones</string>
+  <string name="reader_change_file">Cambiar archivo</string>
+  <string name="reader_identify">Identificar libro</string>
+  <string name="reader_volume">Tomo %1$s</string>
 
-  <!-- Notas y saltos. %1$s es el avance ya con formato ("12 %"). -->
+  <!-- Notas y saltos -->
   <string name="reader_note">Nota</string>
-  <string name="reader_note_close">Cerrar la nota</string>
   <string name="reader_note_go">Ir a la nota en el libro</string>
-  <string name="reader_return">Volver a donde estabas · %1$s</string>
+  <!-- %1$s: el nombre del capítulo. -->
+  <string name="reader_return_chapter">Volver a %1$s</string>
+  <!-- %1$s: el avance ya con formato ("12 %"). -->
+  <string name="reader_return_percent">Volver al %1$s</string>
+  <string name="reader_return_dismiss">Quedarse aquí</string>
+  <string name="reader_progress">Avance del libro</string>
 
   <!-- Índice -->
   <string name="reader_toc">Índice</string>
   <string name="reader_toc_close">Cerrar el índice</string>
-  <string name="reader_toc_current">%1$s · estás aquí</string>
   <string name="reader_toc_empty">Este libro no trae índice.</string>
+  <string name="reader_index_chapters">Capítulos</string>
+  <string name="reader_index_here">Estás aquí</string>
+
+  <!-- Marcadores -->
+  <string name="reader_index_bookmarks">Marcadores (%1$d)</string>
+  <string name="reader_bookmarks_empty_title">Aún no hay marcadores</string>
+  <string name="reader_bookmarks_empty_text">Mientras lees, toca el centro de la página y baja la cinta de arriba.</string>
+  <!-- Lo lee TalkBack. %1$s: el inicio de la frase marcada. -->
+  <string name="reader_bookmark_delete">Borrar marcador: %1$s</string>
+  <string name="reader_bookmark_deleted">Marcador borrado</string>
+  <string name="reader_undo">Deshacer</string>
+
+  <!-- Apariencia -->
+  <string name="reader_appearance">Apariencia</string>
+  <string name="reader_appearance_reset">Restablecer texto</string>
+  <string name="reader_font">Letra</string>
+  <string name="reader_font_original">Original</string>
+  <string name="reader_font_serif">Serif</string>
+  <string name="reader_font_sans">Sans</string>
+  <string name="reader_font_legible">Legible</string>
+  <string name="reader_font_size">Tamaño</string>
+  <string name="reader_line_height">Interlineado</string>
+  <string name="reader_line_height_original">Original</string>
+  <string name="reader_margins">Márgenes</string>
+  <string name="reader_background">Fondo</string>
+  <string name="reader_background_light">Claro</string>
+  <string name="reader_background_dark">Oscuro</string>
+  <string name="reader_background_tinta">Tinta</string>
+  <string name="reader_background_volume">Tomo</string>
+  <string name="reader_mode">Modo de lectura</string>
+  <string name="reader_mode_pages">Paginado</string>
+  <string name="reader_mode_scroll">Cascada</string>
+  <!-- Van debajo de "Paginado" y "Cascada": hacia dónde se avanza al leer. -->
+  <string name="reader_mode_pages_way">hacia el lado</string>
+  <string name="reader_mode_scroll_way">hacia abajo</string>
+  <!-- Muestra de cómo se ve la letra. -->
+  <string name="reader_sample" translatable="false">Aa</string>
+
+  <!-- Ilustraciones. "12 de 38": el número va aparte, más grande. -->
+  <string name="reader_illustration">Ilustración</string>
+  <string name="reader_illustration_count">de %1$d</string>
+  <string name="reader_illustration_position">Ilustración %1$d de %2$d</string>
+  <string name="reader_illustration_straighten">Enderezar</string>
+  <string name="reader_illustration_rotate">Girar</string>
+  <string name="reader_illustration_failed">Esta ilustración no se puede abrir. Desliza para ver las demás.</string>
 
   <!-- El libro no se pudo abrir -->
   <string name="reader_error_unreadable">No se pudo leer el archivo. Puede que se haya movido o borrado. Vuelve a elegirlo.</string>
@@ -39,5 +93,4 @@
   <string name="reader_voice_failed_text">La voz del celular falló. Vuelve a intentarlo.</string>
   <string name="reader_voice_no_text">No hay texto que leer desde esta página.</string>
   <string name="reader_voice_retry">Reintentar</string>
-  <string name="reader_voice_close">Cerrar</string>
 </resources>

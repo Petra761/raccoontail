@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
+import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.ui.components.BackTopBar
@@ -44,7 +45,6 @@ import app.raccoontail.ui.components.FileName
 import app.raccoontail.ui.components.VolumeField
 import app.raccoontail.ui.currentLocale
 import app.raccoontail.ui.kindName
-import app.raccoontail.ui.theme.RaccoonTailTheme
 
 /** El manga llega después: por ahora solo se abren EPUB. */
 private val Kinds = listOf(SeriesKind.LIGHT_NOVEL, SeriesKind.OTHER)

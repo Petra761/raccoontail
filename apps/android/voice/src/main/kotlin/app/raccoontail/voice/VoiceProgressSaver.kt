@@ -29,7 +29,7 @@ internal class VoiceProgressSaver(
     suspend fun save(bookUri: String, sentence: Locator) {
         val current = bookUri to sentence
         if (current != lastSaved) {
-            positions.savePosition(bookUri, sentence)
+            positions.saveVoicePosition(bookUri, sentence)
             lastSaved = current
         }
         val time = timer.take()

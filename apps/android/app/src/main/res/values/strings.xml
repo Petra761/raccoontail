@@ -77,7 +77,8 @@
     <item quantity="other">%d tomos leídos. Abrir la ficha</item>
   </plurals>
   <string name="shelf_standalone">Libros sueltos</string>
-  <string name="shelf_view_and_order">Vista y orden</string>
+  <!-- Solo para TalkBack: "Vista y orden: Cuadrícula". -->
+  <string name="shelf_view_and_order">Vista y orden: %1$s</string>
   <string name="shelf_view_title">Ver el estante</string>
   <string name="shelf_view_by_series">Por serie</string>
   <string name="shelf_view_grid">Cuadrícula</string>
@@ -88,12 +89,15 @@
   <string name="shelf_order_activity">Última actividad</string>
   <string name="shelf_order_title">Alfabético</string>
   <string name="shelf_filter">Filtrar</string>
+  <plurals name="shelf_filter_count">
+    <item quantity="one">Filtrar, %d filtro puesto</item>
+    <item quantity="other">Filtrar, %d filtros puestos</item>
+  </plurals>
   <string name="shelf_filters_title">Filtrar el estante</string>
   <string name="shelf_nothing_found">Ninguna serie cumple estos filtros.</string>
   <string name="filter_favorites">Solo favoritos</string>
   <string name="filter_status">Estado</string>
   <string name="filter_clear">Quitar filtros</string>
-  <string name="filter_remove">Quitar filtro</string>
   <plurals name="filter_show">
     <item quantity="one">Ver %d serie</item>
     <item quantity="other">Ver %d series</item>

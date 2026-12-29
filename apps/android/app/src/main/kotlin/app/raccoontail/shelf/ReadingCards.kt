@@ -131,7 +131,8 @@ private fun ReadingCard(
                     ProgressBand(
                         text = progressText(volume),
                         isNext = false,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
+                        spineColor = volume.spineColor
                     )
                 }
                 if (next != null) {

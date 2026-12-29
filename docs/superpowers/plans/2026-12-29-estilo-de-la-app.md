@@ -119,11 +119,13 @@ enum class NoticeKind { NEW_BOOKS, NO_ACCESS }
 
 - Las hojas "Ver el estante" y "Filtrar" usan `TabSheet` y `OptionCard`, con un dibujo por opción.
 - La solapa de la vista dice cuál está puesta; la de filtros, cuántos hay.
+- Las opciones en filas (`OptionRows`, `CardRows` y `OptionButton`) pasan del lector a `design`, y los dibujos de cada opción van en `shelf/ShelfSamples.kt`.
+- `NoticeCard.kt` se quita en la tarea 7, con su último uso.
 
-- [ ] Pruebas: la solapa "Filtrar" anuncia cuántos filtros hay; quitar un papelito quita solo ese filtro; las opciones de las hojas se anuncian como elegidas; el estante vacío y sin resultados muestran su texto; la carpeta sin acceso va antes que los libros nuevos
-- [ ] Verlas fallar, escribir el código y verlas pasar
-- [ ] Comparar con las láminas 7 y 8, y medir el estante otra vez si hay celular
-- [ ] Commit: `feat: dar al estante el estilo de libro`
+- [x] Pruebas: la solapa "Filtrar" anuncia cuántos filtros hay; quitar un papelito quita solo ese filtro; las opciones de las hojas se anuncian como elegidas; el estante vacío y sin resultados muestran su texto; la carpeta sin acceso va antes que los libros nuevos
+- [x] Verlas fallar, escribir el código y verlas pasar
+- [x] Comparar con las láminas 7 y 8, y medir el estante otra vez si hay celular
+- [x] Commit: `feat: dar al estante el estilo de libro`
 
 ## Tarea 4: ficha, menú del tomo y portada
 

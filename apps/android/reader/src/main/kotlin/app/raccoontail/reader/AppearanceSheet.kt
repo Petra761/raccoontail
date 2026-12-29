@@ -5,7 +5,6 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,12 +12,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,13 +37,11 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.TextUnit
@@ -57,11 +52,10 @@ import androidx.compose.ui.unit.toOffset
 import app.raccoontail.data.reading.PageBackground
 import app.raccoontail.data.reading.ReaderFont
 import app.raccoontail.data.reading.ReaderSettings
-import app.raccoontail.design.LARGE_TEXT
 import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.OptionCard
-import app.raccoontail.design.OptionGap
+import app.raccoontail.design.OptionRows
 import app.raccoontail.design.PaperShape
 import app.raccoontail.design.RulerSlider
 import app.raccoontail.design.TabAction
@@ -299,51 +293,6 @@ private fun ModeOptions(isScroll: Boolean, modifier: Modifier, onChoose: (Boolea
             bandOffset = bandOffset,
             modifier = itemModifier
         )
-    }
-}
-
-/**
- * Opciones de un grupo, repartidas a lo ancho. Con la letra grande, de dos en dos. La faja se
- * desliza hasta la elegida: cada opción recibe a cuántas de ella está.
- */
-@Composable
-private fun <T> OptionRows(
-    name: String,
-    options: List<T>,
-    chosen: T,
-    modifier: Modifier,
-    option: @Composable (T, Modifier, bandOffset: () -> Float) -> Unit
-) {
-    val perRow = if (LocalDensity.current.fontScale > LARGE_TEXT) 2 else options.size
-    val chosenIndex = options.indexOf(chosen)
-    val band =
-        animateFloatAsState(
-            targetValue = chosenIndex.toFloat(),
-            animationSpec = spring(dampingRatio = 0.75f, stiffness = 400f)
-        )
-    Column(
-        modifier =
-            modifier.selectableGroup().semantics { contentDescription = name },
-        verticalArrangement = Arrangement.spacedBy(OptionGap)
-    ) {
-        for (row in options.indices.chunked(perRow)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(OptionGap)) {
-                for (index in row) {
-                    option(options[index], Modifier.weight(1f)) {
-                        // En varias filas no hay por dónde deslizarse: cambia de sitio sin más.
-                        val place = if (perRow ==
-                            options.size
-                        ) {
-                            band.value
-                        } else {
-                            chosenIndex.toFloat()
-                        }
-                        place - index
-                    }
-                }
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
     }
 }
 

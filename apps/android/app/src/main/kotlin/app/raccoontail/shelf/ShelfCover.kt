@@ -44,8 +44,8 @@ private const val MISSING_ALPHA = 0.5f
 enum class CoverMark {
     NONE,
 
-    /** Una línea abajo con lo leído. */
-    PROGRESS_LINE,
+    /** La faja con lo leído, solo si se está leyendo. */
+    PROGRESS,
 
     /** Su número y, si se está leyendo o es el que sigue, la faja. */
     BAND
@@ -91,7 +91,10 @@ fun ShelfCover(
         )
         when (mark) {
             CoverMark.NONE -> Unit
-            CoverMark.PROGRESS_LINE -> ProgressLine(volume)
+
+            CoverMark.PROGRESS ->
+                if (volume.status == ReadingStatus.READING) BandOrNumber(series, volume)
+
             CoverMark.BAND -> BandOrNumber(series, volume)
         }
         if (volume.isMissing) MissingIcon(Modifier.align(Alignment.TopEnd))
@@ -116,7 +119,13 @@ private fun BoxScope.BandOrNumber(series: ShelfSeries, volume: ShelfVolume) {
     val position = Modifier.align(Alignment.BottomStart).padding(bottom = 9.dp)
     when {
         volume.status == ReadingStatus.READING ->
-            ProgressBand(progressText(volume), isNext = false, modifier = position, number = number)
+            ProgressBand(
+                text = progressText(volume),
+                isNext = false,
+                modifier = position,
+                number = number,
+                spineColor = volume.spineColor
+            )
 
         volume.id == series.upNext?.id ->
             ProgressBand(
@@ -141,26 +150,6 @@ private fun BoxScope.BandOrNumber(series: ShelfSeries, volume: ShelfVolume) {
                 lineHeight = with(LocalDensity.current) { 20.dp.toSp() },
                 maxLines = 1
             )
-    }
-}
-
-@Composable
-private fun BoxScope.ProgressLine(volume: ShelfVolume) {
-    if (volume.status != ReadingStatus.READING) return
-    val read = (volume.progression ?: 0.0).toFloat()
-    Box(
-        Modifier
-            .align(Alignment.BottomStart)
-            .fillMaxWidth()
-            .height(4.dp)
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth(read)
-                .height(4.dp)
-                .background(MaterialTheme.colorScheme.primary)
-        )
     }
 }
 

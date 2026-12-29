@@ -1,7 +1,6 @@
 package app.raccoontail.ui.components
 
 import android.content.res.Configuration
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,10 +21,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.raccoontail.design.LocalBookColors
+import app.raccoontail.design.obi
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.design.theme.Paper
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.design.theme.TintaInk
+import app.raccoontail.design.theme.rgb
 
 /** Hasta dónde crece la faja con la letra del sistema. Más taparía la portada. */
 private const val LARGEST_FONT_SCALE = 1.3f
@@ -37,16 +38,20 @@ private const val LARGEST_FONT_SCALE = 1.3f
  *
  * @param isNext es el tomo que sigue: la faja va en azul y no en crema.
  * @param number el tomo ya escrito, si va dentro de la faja.
+ * @param spineColor el color del lomo, 0xRRGGBB: es el de los filetes de la faja crema.
  */
 @Composable
 fun ProgressBand(
     text: String,
     isNext: Boolean,
     modifier: Modifier = Modifier,
-    number: String? = null
+    number: String? = null,
+    spineColor: Int? = null
 ) {
-    val colors = MaterialTheme.colorScheme
-    val textColor = if (isNext) colors.onPrimary else TintaInk
+    val colors = LocalBookColors.current
+    val textColor = if (isNext) colors.onMain else TintaInk
+    val band = if (isNext) colors.main else Paper
+    val lines = if (isNext) colors.accent else spineColor?.let(::rgb) ?: colors.main
     val density = LocalDensity.current
     val bandDensity =
         Density(density.density, density.fontScale.coerceAtMost(LARGEST_FONT_SCALE))
@@ -56,10 +61,11 @@ fun ProgressBand(
                 modifier
                     .clearAndSetSemantics {}
                     .fillMaxWidth()
-                    .background(if (isNext) colors.primary else Paper)
+                    .obi(band, lines)
                     .padding(
                         horizontal = 2.dp,
-                        vertical = if (number == null) 10.dp else 2.dp
+                        // Con el número debajo, la faja mide lo mismo.
+                        vertical = if (number == null) 10.dp else 6.5.dp
                     ),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

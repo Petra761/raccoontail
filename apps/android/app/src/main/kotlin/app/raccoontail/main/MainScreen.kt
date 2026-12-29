@@ -2,11 +2,12 @@ package app.raccoontail.main
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,8 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +41,9 @@ import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.data.series.ShelfSettings
 import app.raccoontail.design.AnimatedLogo
+import app.raccoontail.design.BookBar
+import app.raccoontail.design.NoticeKind
+import app.raccoontail.design.NoticeObi
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.ShelfFilters
 import app.raccoontail.shelf.ScreenMargin
@@ -54,7 +59,6 @@ import app.raccoontail.shelf.shelfUiState
 import app.raccoontail.ui.components.CenteredMessage
 import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.LogoTitle
-import app.raccoontail.ui.components.NoticeCard
 import app.raccoontail.ui.components.NoticeHost
 
 /** Las hojas que se abren sobre el estante. */
@@ -88,44 +92,54 @@ fun MainScreen(
     modifier: Modifier = Modifier
 ) {
     var openSheet by rememberSaveable { mutableStateOf<OpenSheet?>(null) }
+    val list = rememberLazyListState()
+    val isScrolled by remember { derivedStateOf { list.canScrollBackward } }
     Scaffold(
         modifier = modifier,
         topBar = {
-            TopAppBar(
-                title = { LogoTitle() },
-                actions = {
-                    IconButton(onClick = onSearchClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_search),
-                            contentDescription = stringResource(R.string.main_search)
-                        )
-                    }
-                    IconButton(onClick = onSettingsClick) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_settings),
-                            contentDescription = stringResource(R.string.main_settings)
-                        )
-                    }
+            BookBar(isScrolled, onBack = null, title = { LogoTitle() }) {
+                IconButton(onClick = onSearchClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_search),
+                        contentDescription = stringResource(R.string.main_search)
+                    )
                 }
-            )
+                IconButton(onClick = onSettingsClick) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_settings),
+                        contentDescription = stringResource(R.string.main_settings)
+                    )
+                }
+            }
         },
         snackbarHost = { NoticeHost(snackbar) }
     ) { innerPadding ->
         val parts = remember(shelf) { shelf?.let(::ShelfParts) }
-        val list = rememberLazyListState()
-        KeepAtStart(list, firstKey = noticesAndCards(content, shelf))
+        val above = noticesAndCards(content, shelf)
+        KeepAtStart(list, firstKey = above)
+        // Con una hoja abierta, "Tu estante" sube para ver detrás lo que cambia.
+        LaunchedEffect(openSheet, shelf?.settings, shelf?.filters) {
+            if (openSheet != null) list.animateScrollToItem(above.count { it })
+        }
         // El ancho se mide una vez para toda la lista, y no en cada fila.
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val direction = LocalLayoutDirection.current
             val shelfWidth =
                 maxWidth - ScreenMargin * 2 - innerPadding.calculateStartPadding(direction) -
                     innerPadding.calculateEndPadding(direction)
+            // El hueco de abajo deja subir el estante aunque sea corto.
+            val shelfPadding =
+                if (openSheet == null) {
+                    innerPadding
+                } else {
+                    innerPadding + PaddingValues(bottom = maxHeight)
+                }
             // Todo se desplaza junto. innerPadding deja libre la barra superior y
             // las del sistema (la app se dibuja de borde a borde, ver MainActivity).
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = list,
-                contentPadding = innerPadding
+                contentPadding = shelfPadding
             ) {
                 when (content) {
                     is MainContent.Loading -> Unit
@@ -276,24 +290,24 @@ private fun ReviewNoticeCard(notice: ReviewNotice, onClick: () -> Unit) {
             is ReviewNotice.NewBooks -> R.plurals.main_review_notice
             is ReviewNotice.Suggestions -> R.plurals.main_suggestion_notice
         }
-    NoticeCard(
+    NoticeObi(
+        kind = NoticeKind.NEW_BOOKS,
         // El primer count elige singular o plural; el segundo es el número que se
         // escribe en el texto.
         text = pluralStringResource(text, notice.count, notice.count),
-        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        onClick = onClick
+        onClick = onClick,
+        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
     )
 }
 
 /** Aviso de que una carpeta ya no se puede leer. Tocarlo abre las carpetas. */
 @Composable
 private fun NoAccessNotice(folderName: String, onClick: () -> Unit) {
-    NoticeCard(
+    NoticeObi(
+        kind = NoticeKind.NO_ACCESS,
         text = stringResource(R.string.main_no_access_notice, folderName),
-        containerColor = MaterialTheme.colorScheme.errorContainer,
-        contentColor = MaterialTheme.colorScheme.onErrorContainer,
-        onClick = onClick
+        onClick = onClick,
+        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
     )
 }
 

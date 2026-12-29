@@ -16,10 +16,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.raccoontail.design.theme.TitleFont
+import kotlin.math.abs
 
 // La faja (obi) es la banda de papel que abraza los libros japoneses. Aquí envuelve lo más
 // importante: el número del tomo, la opción elegida y el botón principal.
@@ -53,7 +57,22 @@ private val ButtonHeight = 52.dp
 private val Danger = Color(0xFFA3262A)
 
 /** Color de una banda con un filete fino cerca de cada borde. */
-fun Modifier.obi(color: Color, line: Color, lineWidth: Dp = 2.dp): Modifier = drawBehind {
+fun Modifier.obi(color: Color, line: Color, lineWidth: Dp = 2.dp): Modifier =
+    drawBehind { drawObi(color, line, lineWidth) }
+
+/**
+ * La faja que se desliza de una opción a otra de su fila. Cada opción pinta solo el trozo que pasa
+ * por ella, como si se viera por una ventana.
+ *
+ * @param offset a cuántas opciones de aquí está la faja: 0 si es esta, 1 si es la siguiente.
+ */
+fun Modifier.slidingObi(color: Color, line: Color, offset: () -> Float): Modifier =
+    clipToBounds().drawBehind {
+        val left = offset() * (size.width + OptionGap.toPx())
+        if (abs(left) < size.width) translate(left = left) { drawObi(color, line) }
+    }
+
+private fun DrawScope.drawObi(color: Color, line: Color, lineWidth: Dp = 2.dp) {
     drawRect(color)
     val stripe = Size(size.width, lineWidth.toPx())
     val margin = 3.dp.toPx()

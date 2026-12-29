@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertRangeInfoEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -37,6 +38,7 @@ class RulerSliderTest {
     val compose = createComposeRule()
 
     private var value: Float? by mutableStateOf(100f)
+    private val drags = mutableListOf<Boolean>()
 
     @Test
     fun `arrastrar hasta el final elige el ultimo valor`() {
@@ -45,6 +47,25 @@ class RulerSliderTest {
         compose.onNodeWithContentDescription("Tamaño").performTouchInput { swipeRight() }
 
         assertEquals(120f, value)
+    }
+
+    @Test
+    fun `avisa de cuando se empieza a arrastrar y de cuando se suelta`() {
+        show()
+
+        compose.onNodeWithContentDescription("Tamaño").performTouchInput { swipeRight() }
+
+        assertEquals(listOf(true, false), drags)
+    }
+
+    @Test
+    fun `un toque elige la marca sin contar como arrastre`() {
+        show()
+
+        compose.onNodeWithContentDescription("Tamaño").performTouchInput { click(centerRight) }
+
+        assertEquals(120f, value)
+        assertEquals(emptyList<Boolean>(), drags)
     }
 
     @Test
@@ -118,6 +139,7 @@ class RulerSliderTest {
                 steps = listOf(90f, 100f, 110f, 120f),
                 value = value,
                 onChange = { value = it },
+                onDragChange = { drags += it },
                 whenUnset = whenUnset,
                 less = {},
                 more = {}

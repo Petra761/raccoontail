@@ -3,6 +3,7 @@ package app.raccoontail.design
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -29,10 +30,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -56,6 +59,8 @@ private val TabTitleStyle =
  * la de Material: trae hechos el gesto de cerrar, el botón de atrás y el foco de TalkBack.
  *
  * @param dimsBehind oscurece lo de detrás. En `false`, se ve tal cual mientras se cambia algo.
+ * @param paperAlpha cuánto se ve el papel. En 0 la hoja se aparta y deja solo lo que siga dibujando
+ *   [content], para ver lo de detrás.
  * @param action acción menor, en una solapa a la derecha.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,6 +69,7 @@ fun TabSheet(
     title: String,
     onDismiss: () -> Unit,
     dimsBehind: Boolean = true,
+    paperAlpha: () -> Float = { 1f },
     action: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -83,7 +89,7 @@ fun TabSheet(
         // El papel llega hasta el borde de la pantalla y lo de dentro no.
         contentWindowInsets = { WindowInsets(0) }
     ) {
-        TabSheetContent(title, action, content)
+        TabSheetContent(title, action, paperAlpha, content)
     }
 }
 
@@ -91,6 +97,7 @@ fun TabSheet(
 internal fun TabSheetContent(
     title: String,
     action: (@Composable () -> Unit)?,
+    paperAlpha: () -> Float = { 1f },
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalBookColors.current
@@ -99,7 +106,11 @@ internal fun TabSheetContent(
     CompositionLocalProvider(LocalContentColor provides colors.onPaper) {
         Column {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer { alpha = paperAlpha() }
+                        .padding(horizontal = 12.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
@@ -119,13 +130,14 @@ internal fun TabSheetContent(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .background(colors.paper)
+                        .drawBehind { drawRect(colors.paper, alpha = paperAlpha()) }
                         .verticalScroll(rememberScrollState())
                         .navigationBarsPadding()
                         .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 18.dp)
             ) {
                 if (actionInside && action != null) {
-                    action()
+                    // Se aparta con el papel, igual que arriba.
+                    Box(Modifier.graphicsLayer { alpha = paperAlpha() }) { action() }
                     Spacer(Modifier.height(12.dp))
                 }
                 content()

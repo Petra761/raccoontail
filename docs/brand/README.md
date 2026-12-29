@@ -109,7 +109,7 @@ Cada SVG trae dentro el logo quieto y lo muestra solo si la persona pidió reduc
 
 ### En la app de Android
 
-Android no reproduce estos SVG, así que la app dibuja las mismas posturas por su cuenta. El script deja los trazados en `apps/android/app/src/main/res/values/logo_paths.xml` y los dibuja [AnimatedLogo.kt](../../apps/android/app/src/main/kotlin/app/raccoontail/ui/components/AnimatedLogo.kt), en `tinta` claro y oscuro. Los tiempos y el movimiento de las rayitas están escritos en los dos lados: si cambian en `logo_animation.py`, hay que cambiarlos también ahí.
+Android no reproduce estos SVG, así que la app dibuja las mismas posturas por su cuenta. El script deja los trazados en `apps/android/design/src/main/res/values/logo_paths.xml` y los dibuja [AnimatedLogo.kt](../../apps/android/design/src/main/kotlin/app/raccoontail/design/AnimatedLogo.kt), en `tinta` claro y oscuro. Los tiempos y el movimiento de las rayitas están escritos en los dos lados: si cambian en `logo_animation.py`, hay que cambiarlos también ahí.
 
 ## Icono de la app de Android
 

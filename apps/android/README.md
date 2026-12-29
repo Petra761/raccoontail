@@ -101,7 +101,7 @@ El diseño está en [Diseño de la búsqueda y las portadas](../../docs/superpow
 
 ## Logo animado
 
-`AnimatedLogo` (en `ui/components/`) es el indicador para las esperas de pantalla completa. Lo usa la pantalla principal durante la primera revisión de carpetas.
+`AnimatedLogo`, del módulo `design`, es el indicador para las esperas de pantalla completa. Lo usa la pantalla principal durante la primera revisión de carpetas.
 
 - Con "Quitar animaciones" activado en el celular muestra el logo quieto, y cambia al momento si se modifica con la app abierta.
 - No espera por su cuenta: aparecer después de 1 segundo y quedarse al menos medio, como pide [Interfaz y navegación](../../docs/interfaz-y-navegacion.md#cargas-y-estados-vacíos), le toca a la pantalla que lo use. En la principal lo hace `withoutFlicker`, en `MainUiState.kt`.

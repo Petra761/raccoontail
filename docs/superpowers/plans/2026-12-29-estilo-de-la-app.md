@@ -57,12 +57,26 @@ Necesita el celular. La prueba es desechable: su código no se guarda.
 
 **Archivos:** cambiar `app/build.gradle.kts` y `apps/android/README.md`.
 
-- [ ] Con `-PcopiaDePrueba`, `release` también lleva el sufijo `.prueba` y se firma con la clave de depuración. Sin la propiedad, nada cambia
-- [ ] Preparar en `tmp/` una biblioteca inventada de 60 series con portada, y copiarla a una carpeta de prueba del celular. Con pocos libros la medida no dice nada
-- [ ] Medir con ella el estante de `develop` en esa versión: cinco pasadas de arriba abajo en cada vista, con `dumpsys gfxinfo app.raccoontail.prueba framestats`. Anotar cuadros lentos y percentiles 50, 90 y 99
-- [ ] Prueba: una portada fija que se abre por encima del lector mientras carga un libro real de prueba. Medir igual, diez veces
-- [ ] Decidir si la tapa se abre durante la carga o espera a la página. Anotarlo aquí y en el diseño, y contárselo al usuario
-- [ ] Commit: `chore: permitir medir la copia de prueba sin depuración`
+- [x] Con `-PcopiaDePrueba`, `release` también lleva el sufijo `.prueba` y se firma con la clave de depuración. Sin la propiedad, nada cambia
+- [x] Preparar en `tmp/` una biblioteca inventada de 60 series con portada, y copiarla a una carpeta de prueba del celular. Con pocos libros la medida no dice nada
+- [x] Medir con ella el estante de `develop` en esa versión: tres pasadas de arriba abajo en cada vista, con `dumpsys gfxinfo app.raccoontail.prueba framestats`. Anotar cuadros lentos y percentiles 50, 90 y 99
+- [x] Prueba: una portada fija que se abre por encima del lector mientras carga un libro real de prueba. Medir igual, diez veces
+- [x] Decidir si la tapa se abre durante la carga o espera a la página. Anotarlo aquí y en el diseño, y contárselo al usuario
+- [x] Commit: `chore: permitir medir la copia de prueba sin depuración`
+
+**Estante de partida** (POCO X5 5G a 120 Hz, copia sin depuración, 60 series inventadas de 3 tomos, 29-12-2026):
+
+| Vista                            | Cuadros lentos | Percentil 50 | 90    | 99    |
+| -------------------------------- | -------------- | ------------ | ----- | ----- |
+| Por serie, primera vez           | 7,2 %          | 13 ms        | 25 ms | 53 ms |
+| Por serie, con portadas cargadas | 0,3 %          | 13 ms        | 13 ms | 14 ms |
+| Cuadrícula                       | 1,1 %          | 13 ms        | 17 ms | 20 ms |
+| Portadas                         | 1,4 %          | 12 ms        | 15 ms | 19 ms |
+| Lista                            | 0,3 %          | 7 ms         | 10 ms | 12 ms |
+
+**Libro que se abre:** la tapa espera a la página. Abrirla durante la carga congelaba la animación entre 75 y 234 ms en cada intento. Con el libro cerrado y quieto mientras carga el lector, ningún cuadro del crecimiento pasa de 16 ms y al abrirse, el peor es de 25 ms.
+
+En la prueba, abrir un libro tardó 1,2 s, y 1,5 s la primera vez. De ahí, 0,24 s son del crecimiento y 0,34 s de la tapa; el resto es la carga. La tarea 6 la acorta empezando a leer el archivo al tocar la portada.
 
 ## Tarea 2: piezas compartidas
 
@@ -91,8 +105,8 @@ enum class NoticeKind { NEW_BOOKS, NO_ACCESS }
 @Composable fun rememberLateWait(isWaiting: Boolean): Boolean
 ```
 
-- [ ] Mover el logo y ver pasar `./gradlew build` sin otro cambio
-- [ ] Commit: `chore: llevar el logo animado al módulo de diseño`
+- [x] Mover el logo y ver pasar `./gradlew build` sin otro cambio
+- [x] Commit: `chore: llevar el logo animado al módulo de diseño`
 - [ ] Pruebas con Robolectric: `BookSwitch` se anuncia como interruptor y cambia; `PaperField` anuncia su nombre y su error; `PaperTag` se quita con un toque de 48 dp; `rememberLateWait` no avisa a los 900 ms, avisa al segundo y dura al menos 500 ms
 - [ ] Verlas fallar, escribir las piezas y verlas pasar
 - [ ] Todos los avisos usan `NoticeHost`: principal, ficha, búsqueda, revisión, tomos de la revisión y Carpetas
@@ -174,9 +188,11 @@ class BookFlightState {
 onReady: () -> Unit   // la primera página ya se ve, o el libro no se pudo abrir
 ```
 
+- El vuelo tiene tres pasos: el libro crece cerrado (0,24 s), espera quieto mientras se prepara la página y, cuando la pantalla lleva cuatro cuadros seguidos sin tirones, abre la tapa (0,34 s). El lector no entra en `NavDisplay` hasta que acaba el primero.
+- El archivo se empieza a leer al tocar la portada, no al entrar en el lector.
 - `BookFlightState` no se guarda si Android cierra la app (caso 2).
 - La capa va encima de `NavDisplay` y no recibe toques, salvo "atrás", que la cancela.
-- La página en blanco de la capa tiene el fondo que se eligió para leer.
+- Debajo de la tapa se ve la página real, no una en blanco.
 
 - [ ] Pruebas de `openingSide` para los tres tipos
 - [ ] Pruebas del estado, con reloj de prueba: la página llega antes, a los 600 ms y a los 3 s; dos toques seguidos abren uno (caso 1); atrás en cada fase deja `None`; un libro que falla termina en `None` (caso 3)

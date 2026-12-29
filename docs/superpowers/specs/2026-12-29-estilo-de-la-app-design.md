@@ -101,17 +101,17 @@ Las medidas y los dibujos exactos salen de los mockups.
 
 ## Abrir un libro
 
-Láminas 11 y 12. La portada que se tocó sale de su sitio, se abre y su página en blanco se convierte en la del lector.
+Láminas 11 y 12. La portada que se tocó sale de su sitio, crece hasta llenar la pantalla y se abre sobre la página del lector.
 
-| Momento                   | Duración | Qué se ve                                                                           |
-| ------------------------- | -------- | ----------------------------------------------------------------------------------- |
-| Seguir                    | 0,6 s    | La portada crece, se abre y queda la página                                         |
-| Empezar                   | 1 s      | Antes de abrirse, se le quita la faja                                               |
-| Desde el mini reproductor | 0,82 s   | El libro tumbado gira, se pone de pie y se abre                                     |
-| Volver                    | 0,42 s   | El libro se cierra y vuelve a su sitio. Al mini reproductor, 0,62 s si la voz sigue |
+| Momento                   | Duración           | Qué se ve                                                                           |
+| ------------------------- | ------------------ | ----------------------------------------------------------------------------------- |
+| Seguir                    | 0,6 s más la carga | La portada crece, espera a la página y se abre                                      |
+| Empezar                   | 1 s más la carga   | Antes de abrirse, se le quita la faja                                               |
+| Desde el mini reproductor | 0,82 s             | El libro tumbado gira, se pone de pie y se abre                                     |
+| Volver                    | 0,42 s             | El libro se cierra y vuelve a su sitio. Al mini reproductor, 0,62 s si la voz sigue |
 
 - **Hacia dónde se abre** depende del origen de la obra y no del idioma: las novelas ligeras y el manga llevan el lomo a la derecha; los demás, a la izquierda.
-- **El libro se carga mientras tanto.** Si llega antes, la animación termina igual; si tarda más de 1 segundo, aparece el logo animado con el color de la obra, medio segundo como mínimo.
+- **El libro se carga mientras tanto.** La tapa espera, cerrada, a que la página esté lista; si la carga pasa de 1 segundo, aparece el logo animado con el color de la obra, medio segundo como mínimo.
 - **Si no se sabe de dónde sale la portada,** como al abrir desde otra app o desde el fin del tomo, el libro aparece desde el centro. Si al volver su portada ya no está a la vista, se cierra y se desvanece.
 - Tocar "atrás" durante la animación la corta y vuelve.
 
@@ -123,6 +123,8 @@ Láminas 11 y 12. La portada que se tocó sale de su sitio, se abre y su página
 | B. Una capa encima de todo que dibuja el libro que vuela | Hay que decirle de dónde sale cada portada                                    | **Elegido** |
 
 La capa tapa al lector mientras prepara su página: así no se ve en blanco ni saltando de página.
+
+**La tapa espera a la página.** Medido en el celular el 29-12-2026: si se abre mientras el lector carga, la animación se congela entre 75 y 234 ms. Con el libro cerrado y quieto durante la carga, el peor cuadro es de 25 ms. Los números están en la tarea 1 del [plan](../plans/2026-12-29-estilo-de-la-app.md#tarea-1-medida-de-partida-y-prueba-del-libro-que-se-abre).
 
 ## Pasar de una pantalla a otra
 
@@ -174,5 +176,4 @@ Sin cambios en la base de datos.
 
 ## Pendiente de comprobar
 
-- Que abrir el libro no dé tirones mientras el lector prepara la página. Se comprueba al principio, con una prueba desechable. Si los da, la tapa se abre cuando la página esté lista y no antes.
 - Que el gesto de volver se vea bien sobre el lector.

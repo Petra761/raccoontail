@@ -38,6 +38,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.data.series.ShelfSettings
+import app.raccoontail.design.AnimatedLogo
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.ShelfFilters
 import app.raccoontail.shelf.ScreenMargin
@@ -50,7 +51,6 @@ import app.raccoontail.shelf.ShelfViewSheet
 import app.raccoontail.shelf.previewShelf
 import app.raccoontail.shelf.shelfSection
 import app.raccoontail.shelf.shelfUiState
-import app.raccoontail.ui.components.AnimatedLogo
 import app.raccoontail.ui.components.CenteredMessage
 import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.LogoTitle

@@ -189,6 +189,21 @@ class ReviewListTest {
         assertEquals(2, list.size)
     }
 
+    @Test
+    fun `una sugerencia trae las portadas de su serie`() {
+        val volume = shelfVolume(file(9, "es")).copy(coverPath = "/overlord.jpg")
+        val suggestion = ReviewEntry.Suggestion(7, "Overlord", workTitle = null, entryId = null)
+
+        val list =
+            reviewList(
+                emptyList(),
+                listOf(shelfSeries("Overlord", volume = volume)),
+                listOf(suggestion)
+            )
+
+        assertEquals(listOf(suggestion.copy(covers = listOf("/overlord.jpg"))), list)
+    }
+
     private fun group(vararg books: PendingBook, shelf: List<ShelfSeries> = emptyList()) =
         reviewList(books.toList(), shelf).single() as ReviewEntry.SeriesGroup
 

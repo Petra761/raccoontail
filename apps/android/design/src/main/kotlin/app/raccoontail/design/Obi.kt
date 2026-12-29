@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -51,7 +52,10 @@ val LabelStyle =
 
 private val ButtonStyle = LabelStyle.copy(fontSize = 16.sp, lineHeight = 22.sp)
 
+private val SmallButtonStyle = LabelStyle.copy(fontSize = 15.sp)
+
 private val ButtonHeight = 52.dp
+private val SmallButtonHeight = 48.dp
 
 /** Rojo de lo que no se puede deshacer. */
 internal val Danger = Color(0xFFA3262A)
@@ -96,13 +100,19 @@ fun Obi(
     }
 }
 
-/** Botón principal. Con [isDangerous] va en rojo: lo que hace no se puede deshacer. */
+/**
+ * Botón principal. Con [isDangerous] va en rojo: lo que hace no se puede deshacer.
+ *
+ * @param isSmall para los que van en una tarjeta o de dos en dos.
+ */
 @Composable
 fun ObiButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isDangerous: Boolean = false
+    isDangerous: Boolean = false,
+    isSmall: Boolean = false,
+    enabled: Boolean = true
 ) {
     val colors = LocalBookColors.current
     val band =
@@ -115,25 +125,43 @@ fun ObiButton(
         text = text,
         color = if (isDangerous) Color.White else colors.onMain,
         onClick = onClick,
-        modifier = modifier.clip(PaperShape).then(band)
+        modifier = modifier.fadedUnless(enabled).clip(PaperShape).then(band),
+        isSmall = isSmall,
+        enabled = enabled
     )
 }
 
-/** Botón secundario: papel con el borde del color del texto. */
+/**
+ * Botón secundario: papel con el borde del color del texto.
+ *
+ * @param isSmall para los que van en una tarjeta o de dos en dos. Su borde es más fino.
+ */
 @Composable
-fun PaperButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val color = LocalBookColors.current.onPaper
+fun PaperButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSmall: Boolean = false,
+    enabled: Boolean = true
+) {
+    val colors = LocalBookColors.current
+    val paper =
+        if (isSmall) {
+            Modifier.background(colors.sheet).border(1.dp, colors.line, PaperShape)
+        } else {
+            Modifier.background(colors.paper).border(2.dp, colors.onPaper, PaperShape)
+        }
     BookButton(
         text = text,
-        color = color,
+        color = colors.onPaper,
         onClick = onClick,
-        modifier =
-            modifier
-                .clip(PaperShape)
-                .background(LocalBookColors.current.paper)
-                .border(2.dp, color, PaperShape)
+        modifier = modifier.fadedUnless(enabled).clip(PaperShape).then(paper),
+        isSmall = isSmall,
+        enabled = enabled
     )
 }
+
+private fun Modifier.fadedUnless(enabled: Boolean) = if (enabled) this else alpha(0.45f)
 
 /** Acción menor: un texto subrayado, sin caja. */
 @Composable
@@ -153,20 +181,22 @@ private fun BookButton(
     color: Color,
     onClick: () -> Unit,
     modifier: Modifier,
-    decoration: TextDecoration? = null
+    decoration: TextDecoration? = null,
+    isSmall: Boolean = false,
+    enabled: Boolean = true
 ) {
     Box(
         modifier =
             modifier
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = ButtonHeight)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .heightIn(min = if (isSmall) SmallButtonHeight else ButtonHeight)
+                .padding(horizontal = if (isSmall) 10.dp else 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             color = color,
-            style = ButtonStyle,
+            style = if (isSmall) SmallButtonStyle else ButtonStyle,
             textAlign = TextAlign.Center,
             textDecoration = decoration
         )

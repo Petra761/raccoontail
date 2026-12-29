@@ -30,6 +30,7 @@ import app.raccoontail.design.systemAnimationsEnabled
 import app.raccoontail.edit.EditBooksScreen
 import app.raccoontail.ending.EndOfVolumeScreen
 import app.raccoontail.flight.BookFlightState
+import app.raccoontail.flight.BooksEntrance
 import app.raccoontail.flight.CoverPlaces
 import app.raccoontail.flight.FlyingBook
 import app.raccoontail.flight.LastTouch
@@ -115,6 +116,8 @@ fun RaccoonTailApp(
     val shelfPlaces = remember { CoverPlaces(lastTouch) }
     val seriesPlaces = remember { CoverPlaces(lastTouch) }
     val seriesEntrance = remember { SeriesEntrance(shelfPlaces) }
+    val reviewPlaces = remember { CoverPlaces(lastTouch) }
+    val groupEntrance = remember { BooksEntrance(reviewPlaces) }
     val animates = rememberUpdatedState(systemAnimationsEnabled())
 
     /** Lo que el estante ya sabe de una serie, para no esperar a la base de datos. */
@@ -324,23 +327,29 @@ fun RaccoonTailApp(
                         )
                     }
                     entry<ReviewRoute> {
-                        ReviewScreen(
-                            viewModel = reviewViewModel,
-                            snackbar = snackbar,
-                            onBack = { backStack.goBack() },
-                            onOpenGroup = { fileIds -> backStack.open(ReviewGroupRoute(fileIds)) },
-                            onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) },
-                            onIdentify = { fileIds -> backStack.open(IdentifyRoute(fileIds)) },
-                            onIdentifySeries = { seriesId ->
-                                backStack.open(IdentifyRoute(seriesId = seriesId))
-                            }
-                        )
+                        CompositionLocalProvider(LocalCoverPlaces provides reviewPlaces) {
+                            ReviewScreen(
+                                viewModel = reviewViewModel,
+                                snackbar = snackbar,
+                                onBack = { backStack.goBack() },
+                                onOpenGroup = { fileIds ->
+                                    groupEntrance.enter(fileIds, animates.value)
+                                    backStack.open(ReviewGroupRoute(fileIds))
+                                },
+                                onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) },
+                                onIdentify = { fileIds -> backStack.open(IdentifyRoute(fileIds)) },
+                                onIdentifySeries = { seriesId ->
+                                    backStack.open(IdentifyRoute(seriesId = seriesId))
+                                }
+                            )
+                        }
                     }
-                    entry<ReviewGroupRoute> { route ->
+                    entry<ReviewGroupRoute>(metadata = groupEntrance.metadata) { route ->
                         ReviewGroupScreen(
                             fileIds = route.fileIds,
                             viewModel = reviewViewModel,
                             snackbar = snackbar,
+                            entrance = groupEntrance,
                             // Se cierra sola al aprobar todo: se quita ella y no la que esté encima.
                             onBack = { backStack.close(route) },
                             onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) },

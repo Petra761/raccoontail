@@ -21,7 +21,7 @@ import androidx.compose.ui.window.Dialog
 /**
  * Aviso que pide una respuesta, en una hoja de papel sobre la pantalla.
  *
- * @param buttons uno debajo del otro, con el principal primero.
+ * @param buttons uno debajo del otro, con el principal primero. Se ven aunque el texto no quepa.
  */
 @Composable
 fun PaperDialog(
@@ -48,24 +48,31 @@ internal fun PaperDialogContent(
         contentColor = colors.onPaper,
         modifier = Modifier.widthIn(max = 342.dp)
     ) {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            picture?.invoke()
+        Column {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState())
             ) {
-                Text(
-                    text = title,
-                    style = LabelStyle.copy(fontSize = 20.sp, lineHeight = 28.sp),
-                    modifier = Modifier.semantics { heading() }
-                )
-                content()
+                picture?.invoke()
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    content = buttons
-                )
+                    modifier = Modifier.padding(start = 20.dp, top = 20.dp, end = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = title,
+                        style = LabelStyle.copy(fontSize = 20.sp, lineHeight = 28.sp),
+                        modifier = Modifier.semantics { heading() }
+                    )
+                    content()
+                }
             }
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                content = buttons
+            )
         }
     }
 }

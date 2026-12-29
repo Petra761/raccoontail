@@ -170,6 +170,9 @@
   <string name="review_same_volume_in">Ya tienes este tomo en %1$s:</string>
   <string name="review_current_file">actual: %1$s</string>
   <string name="review_new_file">nuevo: %1$s</string>
+  <!-- En la faja de cada portada: el archivo que ya está y el que llega. -->
+  <string name="review_current">Actual</string>
+  <string name="review_new">Nuevo</string>
   <string name="review_add">Agregar</string>
   <string name="review_replace">Reemplazar</string>
   <string name="review_exact_copy">Copia exacta de %1$s</string>

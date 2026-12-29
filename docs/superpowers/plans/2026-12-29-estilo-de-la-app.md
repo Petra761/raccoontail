@@ -228,10 +228,10 @@ onReady: () -> Unit   // la primera página ya se ve, o el libro no se pudo abri
 - La caja que se va se queda en la lista hasta terminar su animación, con sus botones apagados.
 - "Aprobar N listos" queda fijo abajo; el aviso sale encima.
 
-- [ ] Pruebas: aprobar quita la caja y avisa; "Deshacer" a mitad de la animación la devuelve completa (caso 4); los botones de una caja que se va no responden; la lista de tomos marca el que no tiene número; el diálogo de reemplazo dice los dos archivos y qué pasa con los marcadores
-- [ ] Verlas fallar, escribir el código y verlas pasar
-- [ ] Comparar con las láminas 15 y 16
-- [ ] Commit: `feat: revisar los libros nuevos en sus cajas`
+- [x] Pruebas: aprobar quita la caja y avisa; "Deshacer" a mitad de la animación la devuelve completa (caso 4); los botones de una caja que se va no responden; la lista de tomos marca el que no tiene número; el diálogo de reemplazo dice los dos archivos y qué pasa con los marcadores
+- [x] Verlas fallar, escribir el código y verlas pasar
+- [x] Comparar con las láminas 15 y 16
+- [x] Commit: `feat: revisar los libros nuevos en sus cajas`
 
 ## Tarea 9: identificar y completar datos
 

@@ -75,12 +75,13 @@ sealed interface ReviewEntry {
     /**
      * Otro archivo de un tomo que ya está en el estante.
      *
-     * @property current el archivo del tomo que se reemplazaría.
+     * @property volume ese tomo.
+     * @property current el archivo suyo que se reemplazaría.
      */
     data class SameVolume(
         val book: PendingBook,
         val seriesTitle: String,
-        val volumeId: Long,
+        val volume: ShelfVolume,
         val current: ShelfFile
     ) : ReviewEntry {
         /** Lo más probable es que [book] sea una versión mejor, y no otro idioma. */
@@ -92,13 +93,15 @@ sealed interface ReviewEntry {
      *
      * @property entryId la obra encontrada, igual que [workTitle]. Son `null` si hay varias
      *   parecidas y hay que elegir: [optionCount] dice cuántas.
+     * @property covers las portadas de los tomos que ya tiene.
      */
     data class Suggestion(
         val seriesId: Long,
         val seriesTitle: String,
         val workTitle: String?,
         val entryId: Long?,
-        val optionCount: Int = 0
+        val optionCount: Int = 0,
+        val covers: List<String> = emptyList()
     ) : ReviewEntry
 
     data class ExactCopy(val book: PendingBook, val originalName: String) : ReviewEntry
@@ -135,7 +138,7 @@ fun reviewList(
         val volume = series?.volumes?.find { it.number == book.volumeNumber }
         val current = volume?.fileToCompare(book.language)
         if (current != null && !book.needsCheck && !book.needsChoice) {
-            sameVolume += ReviewEntry.SameVolume(book, series.title, volume.id, current)
+            sameVolume += ReviewEntry.SameVolume(book, series.title, volume, current)
         } else {
             bySeries.getOrPut(series ?: book.workKey) { mutableListOf() } += book
         }
@@ -153,9 +156,14 @@ fun reviewList(
 
     return groups.sortedBy { titleKey(it.title) } +
         sameVolume +
-        suggestions +
+        suggestions.map { it.withCovers(shelf) } +
         copies.map { ReviewEntry.ExactCopy(it, it.copyOf.orEmpty()) } +
         unreadable.map { ReviewEntry.Unreadable(it, checkNotNull(it.unreadableReason)) }
+}
+
+private fun ReviewEntry.Suggestion.withCovers(shelf: List<ShelfSeries>): ReviewEntry {
+    val series = shelf.find { it.id == seriesId } ?: return this
+    return copy(covers = series.volumes.mapNotNull { it.coverPath })
 }
 
 /** Los libros con la misma clave son de la misma obra. */

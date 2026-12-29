@@ -14,13 +14,14 @@ App nativa de Android de RaccoonTail, en Kotlin con Jetpack Compose. Las decisio
 
 Desde esta carpeta:
 
-| Comando                                  | Qué hace                                                                   |
-| ---------------------------------------- | -------------------------------------------------------------------------- |
-| `./gradlew build`                        | Compila todo, pasa Android Lint y ejecuta las pruebas                      |
-| `./gradlew spotlessApply`                | Da formato al código Kotlin y a los scripts de Gradle                      |
-| `./gradlew spotlessCheck`                | Solo revisa el formato, sin cambiar nada (lo usa el CI)                    |
-| `./gradlew installDebug`                 | Instala la versión de depuración en el celular conectado                   |
-| `./gradlew installDebug -PcopiaDePrueba` | Instala "RaccoonTail prueba" junto a la app real, con su propia biblioteca |
+| Comando                                    | Qué hace                                                                   |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `./gradlew build`                          | Compila todo, pasa Android Lint y ejecuta las pruebas                      |
+| `./gradlew spotlessApply`                  | Da formato al código Kotlin y a los scripts de Gradle                      |
+| `./gradlew spotlessCheck`                  | Solo revisa el formato, sin cambiar nada (lo usa el CI)                    |
+| `./gradlew installDebug`                   | Instala la versión de depuración en el celular conectado                   |
+| `./gradlew installDebug -PcopiaDePrueba`   | Instala "RaccoonTail prueba" junto a la app real, con su propia biblioteca |
+| `./gradlew installRelease -PcopiaDePrueba` | Lo mismo, sin depuración: para medir la fluidez como la verá quien la use  |
 
 ## Estructura
 

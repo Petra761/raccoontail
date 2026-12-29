@@ -108,11 +108,15 @@ El diseño está en [Diseño de la búsqueda y las portadas](../../docs/superpow
 
 ## Lector
 
-El módulo `reader` abre los EPUB con [Readium](https://github.com/readium/kotlin-toolkit) 3.4.0. El diseño está en [Diseño del lector EPUB mínimo](../../docs/superpowers/specs/2026-12-21-lector-epub-minimo-design.md).
+El módulo `reader` abre los EPUB con [Readium](https://github.com/readium/kotlin-toolkit) 3.4.0. El diseño está en [Diseño del lector EPUB mínimo](../../docs/superpowers/specs/2026-12-21-lector-epub-minimo-design.md) y en [Diseño del lector completo](../../docs/superpowers/specs/2026-12-27-lector-completo-design.md).
 
 - `BookOpener` abre el archivo y calcula sus posiciones en segundo plano.
 - `EpubPages` es el puente entre Compose y las páginas de Readium, que son un _fragment_ (una pieza de pantalla anterior a Compose). Por eso `MainActivity` es una `FragmentActivity`.
 - `ReaderViewModel` guarda la posición en cada cambio de página, con el repositorio del módulo `data`.
+- La apariencia se aplica con los ajustes propios de Readium. Al cambiarla, Readium solo conserva el porcentaje y la página se corre. Por eso, con la hoja abierta, un guion dentro de la página sujeta el párrafo que se leía (`PageHold.kt`) y mide lo que señalan las guías (`PageGuides.kt`). La foto que tapa la página mientras cambia está en `PageTransition.kt`.
+- En cascada, Readium no pasa de una parte del libro a la siguiente al deslizar: lo hace `ScrollListener`, en `ScrollPages.kt`.
+- Los controles toman los colores del tomo con `BookTheme`, del módulo `design`, que corrige los que no se leerían bien.
+- El fin del tomo está en `app` (`ending/`), porque necesita la serie entera; el lector solo avisa de que se pasó de la última página.
 
 ## Carpetas
 

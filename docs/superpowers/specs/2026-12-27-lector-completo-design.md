@@ -116,6 +116,20 @@ La hoja de apariencia (V23) se abre sobre la página, que cambia en vivo. Vale p
 - **Interlineado:** Readium solo lo cambia si se desactivan los estilos avanzados del libro. Por eso "Original" los deja como están, y elegir un valor puede cambiar también otros detalles del texto.
 - **Al cambiar algo se conserva el punto de lectura,** aunque el texto se reparta en otras páginas.
 
+### Cambios a la vista
+
+Aprobado el 29-12-2026, después de usar la hoja en el celular: los cambios eran bruscos y no se notaba qué hacía cada regla. Se ve en el mockup [Apariencia en movimiento](../../diagramas/mockups/06-apariencia-en-movimiento.png).
+
+- **El párrafo que se leía no se mueve** mientras la hoja está abierta: queda arriba de su página o, en cascada, a la altura en que estaba. Al cerrarla el texto se vuelve a repartir y el párrafo puede quedar a otra altura, en la página que se ve.
+- **La regla se maneja con una ficha** con punta hacia su marca. Lo recorrido se pinta, y mientras el valor es el del libro la ficha va vacía. Al arrastrar, las marcas cercanas crecen, una faja dice el valor encima del dedo y una silueta recuerda dónde se empezó.
+- **La hoja se aparta al arrastrar** y deja solo la regla que se usa. Con un toque, los botones o TalkBack no se aparta.
+- **Cada regla enseña en la página lo que mide:** el alto de la letra, los renglones o los márgenes. Las guías siguen un momento después de soltar.
+- **Las opciones cambian con una faja que se desliza.** Con la letra, la página se reescribe de arriba abajo; el fondo se extiende desde la muestra tocada; el modo hace una vez su gesto, hacia el lado o hacia abajo.
+- **Con "Quitar animaciones" todo eso es instantáneo** y la página no hace el gesto. Las guías siguen saliendo.
+- Mientras Readium vuelve a cargar la página o cambia la letra, se ve una foto de la anterior, para que no parpadee.
+
+### Paginado y cascada
+
 **Paginado:** se desliza o se toca un borde. La animación es la de Readium, corta.
 
 **Cascada:** el texto corre hacia abajo. Al llegar al final de una parte del libro, deslizar una vez más lleva al inicio de la siguiente, y al revés, al final de la anterior. Tocar un borde avanza o retrocede casi una pantalla (decisión de Claude). Deslizar de lado no hace nada, para no cambiar de capítulo sin querer (decisión de Claude).

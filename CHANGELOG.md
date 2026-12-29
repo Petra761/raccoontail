@@ -4,6 +4,24 @@ Fecha de redacción: 20-12-2026
 
 Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones usan [semver](https://semver.org/lang/es/).
 
+## Sin publicar
+
+### Agregado
+
+- Apariencia del lector: letra, tamaño, interlineado, márgenes y fondo, con el texto cambiando a la vista. Vale para todos los libros.
+- La hoja de apariencia enseña lo que cambia: el párrafo que se lee no se mueve, la hoja se aparta al arrastrar una regla y la página señala el alto de la letra, los renglones o los márgenes.
+- Lectura en cascada, además de por páginas.
+- Ilustraciones a pantalla completa, con sus colores intactos: zoom, giro de las horizontales y una miniatura que marca la parte visible.
+- Marcadores: una cinta en la página y su lista en el índice, con "Deshacer" al borrar.
+- La barra de progreso se divide en las partes del libro y dice adónde se salta al arrastrarla.
+- Fin del tomo: al pasar de la última página muestra el que sigue y lo abre, o dice cuál falta.
+- "Cambiar archivo" e "Identificar libro" desde el lector.
+- "Quitar de la biblioteca" en la ficha de cada serie. Los archivos siguen en su carpeta y se pueden recuperar en Ajustes.
+
+### Cambiado
+
+- El lector tiene aspecto propio, con piezas de libro, y toma los colores de la portada de cada tomo.
+
 ## 0.2.0 - 26-12-2026
 
 ### Agregado

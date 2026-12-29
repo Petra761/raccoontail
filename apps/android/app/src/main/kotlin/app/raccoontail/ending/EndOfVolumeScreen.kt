@@ -49,6 +49,8 @@ import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.ObiButton
 import app.raccoontail.design.PaperButton
 import app.raccoontail.design.RibbonMark
+import app.raccoontail.design.ShelfBoard
+import app.raccoontail.design.emptySpot
 import app.raccoontail.design.obi
 import app.raccoontail.design.rememberBookPalette
 import app.raccoontail.design.theme.DisplayFont
@@ -62,9 +64,7 @@ import app.raccoontail.shelf.previewShelf
 import app.raccoontail.shelf.shortNumber
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.COVER_RATIO
-import app.raccoontail.ui.components.ShelfBoard
 import app.raccoontail.ui.components.Spine
-import app.raccoontail.ui.components.emptySpot
 import app.raccoontail.ui.currentLocale
 
 private val SideMargin = 24.dp

@@ -54,7 +54,7 @@ private val ButtonStyle = LabelStyle.copy(fontSize = 16.sp, lineHeight = 22.sp)
 private val ButtonHeight = 52.dp
 
 /** Rojo de lo que no se puede deshacer. */
-private val Danger = Color(0xFFA3262A)
+internal val Danger = Color(0xFFA3262A)
 
 /** Color de una banda con un filete fino cerca de cada borde. */
 fun Modifier.obi(color: Color, line: Color, lineWidth: Dp = 2.dp): Modifier =
@@ -72,7 +72,7 @@ fun Modifier.slidingObi(color: Color, line: Color, offset: () -> Float): Modifie
         if (abs(left) < size.width) translate(left = left) { drawObi(color, line) }
     }
 
-private fun DrawScope.drawObi(color: Color, line: Color, lineWidth: Dp = 2.dp) {
+internal fun DrawScope.drawObi(color: Color, line: Color, lineWidth: Dp = 2.dp) {
     drawRect(color)
     val stripe = Size(size.width, lineWidth.toPx())
     val margin = 3.dp.toPx()

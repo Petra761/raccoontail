@@ -1,10 +1,13 @@
-<!-- Material Icons de Google (licencia Apache 2.0). -->
+<!-- Vista en lista. Dibujado para RaccoonTail. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-  android:width="24dp"
-  android:height="24dp"
-  android:viewportWidth="24"
-  android:viewportHeight="24">
+  android:width="28dp"
+  android:height="28dp"
+  android:viewportWidth="28"
+  android:viewportHeight="28">
   <path
-    android:fillColor="#FF000000"
-    android:pathData="M3,13h2v-2L3,11v2zM3,17h2v-2L3,15v2zM3,9h2L5,7L3,7v2zM7,13h14v-2L7,11v2zM7,17h14v-2L7,15v2zM7,7v2h14L21,7L7,7z" />
+    android:pathData="M4 5h5v7H4zM4 17h5v7H4zM14 8.5h10M14 20.5h10"
+    android:strokeWidth="2.4"
+    android:strokeColor="#000"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
 </vector>

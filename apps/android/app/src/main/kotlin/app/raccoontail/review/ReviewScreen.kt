@@ -12,7 +12,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +43,7 @@ import app.raccoontail.domain.readyBooks
 import app.raccoontail.importing.ImportProgress
 import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.CenteredMessage
+import app.raccoontail.ui.components.NoticeHost
 
 /** Lo que se puede hacer con las tarjetas de la revisión. */
 private class ReviewActions(
@@ -146,7 +146,7 @@ private fun ReviewContent(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { NoticeHost(snackbar) }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),

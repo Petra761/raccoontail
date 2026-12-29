@@ -1,4 +1,4 @@
-package app.raccoontail.ui.components
+package app.raccoontail.design
 
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth

@@ -165,7 +165,7 @@ private fun SearchField(field: TextFieldState, events: SearchEvents) {
         leadingIcon = {
             IconButton(onClick = events.onBack) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
+                    painter = painterResource(app.raccoontail.design.R.drawable.design_ic_back),
                     contentDescription = stringResource(R.string.action_back)
                 )
             }

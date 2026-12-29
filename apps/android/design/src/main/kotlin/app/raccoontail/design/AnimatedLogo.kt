@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.res.stringArrayResource
@@ -39,6 +40,8 @@ import app.raccoontail.design.theme.TintaDarkInk
 import app.raccoontail.design.theme.TintaDarkSpine
 import app.raccoontail.design.theme.TintaInk
 import app.raccoontail.design.theme.TintaSpine
+import app.raccoontail.design.theme.rgb
+import app.raccoontail.domain.BookPalette
 import kotlin.math.abs
 
 // El logo animado del kit de marca (docs/brand/), dibujado por la app.
@@ -73,13 +76,19 @@ private const val TAIL_OUTLINE_STROKE = 64f
  *
  * Es decorativo: quien lo use debe poner al lado un texto que diga qué se espera.
  * El alto sale solo a partir del ancho.
+ *
+ * @param palette los colores de la obra que se espera, para que el libro del logo vaya con ella;
+ *   `null` deja los de la marca.
  */
 @Composable
 fun AnimatedLogo(
     modifier: Modifier = Modifier,
+    palette: BookPalette? = null,
     animated: Boolean = systemAnimationsEnabled(),
     darkTheme: Boolean = isSystemInDarkTheme()
 ) {
+    val brand = if (darkTheme) DarkLogoColors else LightLogoColors
+    val colors = remember(palette, brand) { palette?.let(brand::withBook) ?: brand }
     if (animated) {
         val transition = rememberInfiniteTransition(label = "logo")
         val frame by transition.animateFloat(
@@ -94,17 +103,15 @@ fun AnimatedLogo(
         )
         // Se pasa como función para que cada cuadro solo repita el dibujo y no
         // vuelva a armar la pantalla.
-        LogoFrame(frame = { frame }, darkTheme = darkTheme, modifier = modifier)
+        LogoFrame(frame = { frame }, colors = colors, modifier = modifier)
     } else {
-        LogoFrame(frame = { 0f }, darkTheme = darkTheme, modifier = modifier)
+        LogoFrame(frame = { 0f }, colors = colors, modifier = modifier)
     }
 }
 
 /** Dibuja el logo en un cuadro de la animación, de atrás hacia adelante. */
 @Composable
-private fun LogoFrame(frame: () -> Float, darkTheme: Boolean, modifier: Modifier = Modifier) {
-    val colors = if (darkTheme) DarkLogoColors else LightLogoColors
-
+private fun LogoFrame(frame: () -> Float, colors: LogoColors, modifier: Modifier = Modifier) {
     val pagesBack =
         listOf(logoPath(R.string.logo_page_back_left), logoPath(R.string.logo_page_back_right))
     val pagesFront =
@@ -141,12 +148,21 @@ private fun LogoFrame(frame: () -> Float, darkTheme: Boolean, modifier: Modifier
     }
 }
 
+/** Cuánto más oscuro es el lomo que las tapas. */
+private const val SPINE_SHADE = 0.28f
+
 private class LogoColors(
     val cover: Color,
     val spine: Color,
     val tail: Color,
     val tailOutline: Color?
-)
+) {
+    /** Las tapas toman el color de la obra que se distingue del fondo; el lomo, el mismo más oscuro. */
+    fun withBook(palette: BookPalette): LogoColors {
+        val cover = rgb(palette.mark)
+        return LogoColors(cover, lerp(cover, Color.Black, SPINE_SHADE), tail, tailOutline)
+    }
+}
 
 private val LightLogoColors =
     LogoColors(cover = TintaCover, spine = TintaSpine, tail = TintaInk, tailOutline = null)

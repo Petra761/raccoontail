@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="design_back">Volver</string>
+  <!-- Quita un filtro puesto. %1$s es su nombre: "Leyendo". -->
+  <string name="design_remove">Quitar %1$s</string>
   <string name="design_ribbon">Marcador de esta página</string>
   <!-- Botones de una regla. %1$s es lo que cambian: "tamaño", "márgenes". -->
   <string name="design_less">Reducir %1$s</string>

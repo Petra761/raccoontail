@@ -1,4 +1,4 @@
-package app.raccoontail.ui.components
+package app.raccoontail.design
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind

@@ -1,10 +1,10 @@
-<!-- Material Icons de Google (licencia Apache 2.0). -->
+<!-- Pausar. Dibujado para RaccoonTail. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-  android:width="24dp"
-  android:height="24dp"
-  android:viewportWidth="24"
-  android:viewportHeight="24">
+  android:width="28dp"
+  android:height="28dp"
+  android:viewportWidth="28"
+  android:viewportHeight="28">
   <path
-    android:fillColor="#FF000000"
-    android:pathData="M6,19h4V5H6v14zM14,5v14h4V5h-4z" />
+    android:fillColor="#000"
+    android:pathData="M7.5 5h4.5v18H7.5zM16 5h4.5v18H16z" />
 </vector>

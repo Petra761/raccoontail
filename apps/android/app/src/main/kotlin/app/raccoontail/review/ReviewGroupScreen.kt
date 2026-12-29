@@ -19,7 +19,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +40,7 @@ import app.raccoontail.domain.SeriesKind
 import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.FileName
+import app.raccoontail.ui.components.NoticeHost
 import app.raccoontail.ui.components.SmallCoverWidth
 import app.raccoontail.ui.volumeName
 
@@ -97,7 +97,7 @@ private fun ReviewGroupContent(
                 )
             }
         },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { NoticeHost(snackbar) }
     ) { innerPadding ->
         LazyColumn(Modifier.fillMaxSize().padding(innerPadding)) {
             if (group == null) return@LazyColumn

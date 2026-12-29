@@ -23,7 +23,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,6 +46,7 @@ import app.raccoontail.R
 import app.raccoontail.data.folders.WatchedFolder
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.ui.components.BackTopBar
+import app.raccoontail.ui.components.NoticeHost
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -92,7 +92,7 @@ private fun FoldersContent(
 
     Scaffold(
         topBar = { BackTopBar(stringResource(R.string.folders_title), onBack) },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { NoticeHost(snackbar) }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),

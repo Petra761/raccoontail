@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.design.ShelfBoard
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.design.theme.rgb
@@ -41,7 +42,6 @@ import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.ProgressBand
-import app.raccoontail.ui.components.ShelfBoard
 import app.raccoontail.ui.components.Spine
 
 private val CardWidth = 330.dp

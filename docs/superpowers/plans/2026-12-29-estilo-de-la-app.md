@@ -82,9 +82,10 @@ En la prueba, abrir un libro tardó 1,2 s, y 1,5 s la primera vez. De ahí, 0,24
 
 **Archivos:**
 
-- `design`: crear `BookBar.kt`, `PaperField.kt`, `BookSwitch.kt`, `PaperTag.kt`, `Shelf.kt`, `Showcase.kt`, `NoticeObi.kt`, `SlidingObi.kt`, `LogoWait.kt` y sus pruebas; mover allí `AnimatedLogo.kt` y `res/values/logo_paths.xml` desde `app`; iconos en `res/drawable/design_ic_*.xml`.
+- `design`: crear `BookBar.kt`, `PaperField.kt`, `BookSwitch.kt`, `PaperTag.kt`, `NoticeObi.kt`, `LateWait.kt` y sus pruebas; mover allí `AnimatedLogo.kt`, `ShelfBoard.kt`, `EmptySpot.kt` y `res/values/logo_paths.xml` desde `app`. El escaparate (`Showcase`) y la faja de espera (`SlidingObi`) se crean en las tareas 3 y 4, con su primer uso.
+- `app`: los iconos de `res/drawable/ic_*.xml` se vuelven a dibujar con trazo grueso.
 - `docs/brand/tools/build_brand.py`: cambiar la ruta donde deja los trazados.
-- `app`: `ui/components/NoticeHost.kt`, `BackTopBar.kt`, `ShelfBoard.kt` y `EmptySpot.kt` pasan a las piezas nuevas o se quitan.
+- `app`: `ui/components/BackTopBar.kt` pasa a la barra nueva, y toda la app se envuelve en `BookTheme` con sus tonos.
 
 ```kotlin
 /** Barra de arriba. Con [isScrolled] enseña el doble filete. */
@@ -93,7 +94,7 @@ En la prueba, abrir un libro tardó 1,2 s, y 1,5 s la primera vez. De ahí, 0,24
 @Composable fun BookSwitch(text: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier)
 @Composable fun PaperTag(text: String, onRemove: () -> Unit)
 @Composable fun ShelfBoard(modifier: Modifier = Modifier)
-@Composable fun DashedSpot(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit = {})
+fun Modifier.emptySpot(color: Color, width: Dp = 3.dp): Modifier
 /** Vitrina del color de una portada, con [number] grande detrás. */
 @Composable fun Showcase(palette: BookPalette?, number: String?, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit)
 enum class NoticeKind { NEW_BOOKS, NO_ACCESS }
@@ -107,10 +108,10 @@ enum class NoticeKind { NEW_BOOKS, NO_ACCESS }
 
 - [x] Mover el logo y ver pasar `./gradlew build` sin otro cambio
 - [x] Commit: `chore: llevar el logo animado al módulo de diseño`
-- [ ] Pruebas con Robolectric: `BookSwitch` se anuncia como interruptor y cambia; `PaperField` anuncia su nombre y su error; `PaperTag` se quita con un toque de 48 dp; `rememberLateWait` no avisa a los 900 ms, avisa al segundo y dura al menos 500 ms
-- [ ] Verlas fallar, escribir las piezas y verlas pasar
-- [ ] Todos los avisos usan `NoticeHost`: principal, ficha, búsqueda, revisión, tomos de la revisión y Carpetas
-- [ ] Commit: `feat: agregar las piezas de libro para el resto de la app`
+- [x] Pruebas con Robolectric: `BookSwitch` se anuncia como interruptor y cambia; `PaperField` anuncia su nombre y su error; `PaperTag` se quita con un toque de 48 dp; `rememberLateWait` no avisa a los 900 ms, avisa al segundo y dura al menos 500 ms
+- [x] Verlas fallar, escribir las piezas y verlas pasar
+- [x] Todos los avisos usan `NoticeHost`: principal, ficha, búsqueda, revisión, tomos de la revisión y Carpetas
+- [x] Commit: `feat: agregar las piezas de libro para el resto de la app`
 
 ## Tarea 3: principal y estante
 

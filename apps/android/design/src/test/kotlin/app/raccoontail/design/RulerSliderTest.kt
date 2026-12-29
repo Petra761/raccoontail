@@ -1,17 +1,25 @@
 package app.raccoontail.design
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertRangeInfoEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import app.raccoontail.design.theme.RaccoonTailTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,6 +28,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @Config(qualifiers = "es-w411dp-h891dp")
 @RunWith(RobolectricTestRunner::class)
@@ -69,6 +78,36 @@ class RulerSliderTest {
         compose.onNodeWithContentDescription("Aumentar tamaño").performClick()
 
         assertEquals(110f, value)
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun `con la letra al 200 % el nombre no se parte por la mitad`() {
+        compose.setContent {
+            RaccoonTailTheme {
+                CompositionLocalProvider(
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)
+                ) {
+                    RulerSlider(
+                        label = "Interlineado",
+                        valueText = "Original",
+                        steps = listOf(1.2f, 1.3f, 1.4f),
+                        value = null,
+                        onChange = {},
+                        less = {},
+                        more = {},
+                        modifier = Modifier.width(361.dp)
+                    )
+                }
+            }
+        }
+
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose
+            .onNodeWithText("Interlineado", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+
+        assertEquals(1, layouts.single().lineCount)
     }
 
     private fun show(whenUnset: Float = 100f) = compose.setContent {

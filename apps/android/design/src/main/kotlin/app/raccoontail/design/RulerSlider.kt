@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -101,12 +102,13 @@ fun RulerSlider(
                         }
                     }
         ) {
-            Row(
+            // FlowRow: con letra grande, el valor pasa a otra línea en vez de partir el nombre.
+            FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = label, style = LabelStyle, modifier = Modifier.weight(1f))
+                Text(text = label, style = LabelStyle)
                 Text(text = valueText, style = ValueStyle)
             }
             Ticks(count = steps.size, chosen = if (value == null) null else current)

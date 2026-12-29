@@ -5,6 +5,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.getValue
@@ -32,6 +33,8 @@ private const val TO_CENTER_MILLIS = 300
 private const val UNWRAP_MILLIS = 230
 private const val GROW_MILLIS = 240
 private const val OPEN_MILLIS = 340
+private const val STAND_UP_MILLIS = 260
+private const val LIE_DOWN_MILLIS = 220
 private const val CLOSE_MILLIS = 190
 private const val SHRINK_MILLIS = 230
 private const val HIDE_LOGO_MILLIS = 180
@@ -81,6 +84,9 @@ class BookFlightState(private val scope: CoroutineScope, private val hasAnimatio
     /** De su sitio, en 0, al centro de la pantalla, en 1. Solo al empezar un libro. */
     internal val centered = Animatable(0f)
 
+    /** Tumbado en el mini reproductor, en 0, o de pie, en 1. */
+    internal val stood = Animatable(1f)
+
     /** De donde esté, en 0, a llenar la pantalla, en 1. */
     internal val grown = Animatable(0f)
 
@@ -104,6 +110,10 @@ class BookFlightState(private val scope: CoroutineScope, private val hasAnimatio
     internal var placeBounds: Rect? by mutableStateOf(null)
         private set
 
+    /** El libro tumbado del que sale o al que vuelve, o `null` si no es ese. */
+    internal var lyingBounds: Rect? by mutableStateOf(null)
+        private set
+
     private var place: CoverPlace? = null
     private var isPageReady by mutableStateOf(false)
     private var job: Job? = null
@@ -114,19 +124,24 @@ class BookFlightState(private val scope: CoroutineScope, private val hasAnimatio
     /**
      * Abre [book] desde su portada en [places]. Si ya hay un libro en camino, no hace nada.
      *
+     * @param lying el libro tumbado del mini reproductor, si es el que se tocó: se pone de pie
+     *   antes de crecer.
      * @param showReader pone el lector. Se llama cuando el libro ya tapa la pantalla.
      */
-    fun open(book: BookInLibrary, places: CoverPlaces, showReader: () -> Unit) {
+    fun open(book: BookInLibrary, places: CoverPlaces, lying: CoverPlace?, showReader: () -> Unit) {
         if (flight != BookFlight.None) return
         openedFrom = places.lastTouch.position
         if (!hasAnimations()) return showReader()
         isPageReady = false
         flight = BookFlight.Opening(book)
-        leaveFrom(places.find(book.volume.id))
+        if (lying == null) leaveFrom(places.find(book.volume.id)) else leaveFromLying(lying)
         job =
             scope.launch {
                 reset(isOpen = false)
-                if (book.volume.status == ReadingStatus.PENDING) {
+                if (lying != null) {
+                    stood.snapTo(0f)
+                    stood.animateTo(1f, tween(STAND_UP_MILLIS, easing = LinearEasing))
+                } else if (book.volume.status == ReadingStatus.PENDING) {
                     centered.animateTo(1f, tween(TO_CENTER_MILLIS, easing = Settling))
                     unwrapped.animateTo(1f, tween(UNWRAP_MILLIS))
                 }
@@ -153,9 +168,15 @@ class BookFlightState(private val scope: CoroutineScope, private val hasAnimatio
      * Cierra [book] y lo devuelve a su portada.
      *
      * @param places las portadas de la pantalla de antes. Se piden cuando ya ha vuelto.
+     * @param lying lo mismo con el libro tumbado del mini reproductor, si es este: la voz sigue.
      * @param hideReader quita el lector. Se llama cuando el libro ya lo tapa.
      */
-    fun close(book: BookInLibrary, places: () -> CoverPlaces, hideReader: () -> Unit) {
+    fun close(
+        book: BookInLibrary,
+        places: () -> CoverPlaces,
+        lying: () -> CoverPlace?,
+        hideReader: () -> Unit
+    ) {
         if (flight != BookFlight.None) return
         if (!hasAnimations()) return hideReader()
         flight = BookFlight.Closing(book)
@@ -169,8 +190,16 @@ class BookFlightState(private val scope: CoroutineScope, private val hasAnimatio
                 // En dos cuadros la pantalla de antes ya está colocada.
                 repeat(2) { withFrameNanos {} }
                 waitForCalm()
-                leaveFrom(places().find(book.volume.id, openedFrom))
+                val spine = lying()
+                if (spine == null) {
+                    leaveFrom(places().find(book.volume.id, openedFrom))
+                } else {
+                    leaveFromLying(spine)
+                }
                 grown.animateTo(0f, tween(SHRINK_MILLIS, easing = FastOutSlowInEasing))
+                if (spine != null) {
+                    stood.animateTo(0f, tween(LIE_DOWN_MILLIS, easing = LinearEasing))
+                }
                 land()
             }
     }
@@ -184,6 +213,7 @@ class BookFlightState(private val scope: CoroutineScope, private val hasAnimatio
     }
 
     private suspend fun reset(isOpen: Boolean) {
+        stood.snapTo(1f)
         centered.snapTo(0f)
         unwrapped.snapTo(0f)
         waitingSheet.snapTo(0f)
@@ -196,10 +226,16 @@ class BookFlightState(private val scope: CoroutineScope, private val hasAnimatio
         placeBounds = cover?.bounds
     }
 
+    private fun leaveFromLying(book: CoverPlace) {
+        place = book.also { it.isHidden = true }
+        lyingBounds = book.bounds
+    }
+
     private fun land() {
         place?.isHidden = false
         place = null
         placeBounds = null
+        lyingBounds = null
         showsLogo = false
         isReaderBelow = false
         flight = BookFlight.None

@@ -272,20 +272,22 @@ class CoverColorsRepository {
 **Archivos:**
 
 - `data`: cambiar `series/SeriesRepository.kt` y su prueba.
-- `app`: cambiar `player/MiniPlayer.kt`, `player/MiniPlayerViewModel.kt`, `flight/FlyingBook.kt`, `RaccoonTailApp.kt` y sus pruebas.
+- `app`: crear `player/LyingBook.kt`; cambiar `player/MiniPlayer.kt`, `flight/BookFlight.kt`, `flight/FlyingBook.kt`, `RaccoonTailApp.kt` y sus pruebas.
 
 ```kotlin
 data class BookLabel(
     val title: String, val volumeNumber: Double?,
-    val volumeId: Long? = null, val coverPath: String? = null,
-    val spineColor: Int? = null, val accentColor: Int? = null, val kind: SeriesKind? = null
+    val volumeId: Long? = null,
+    val spineColor: Int? = null, val accentColor: Int? = null
 )
 ```
 
-- [ ] Pruebas: el nombre trae portada, colores y tipo, y ninguno en un libro fuera de la biblioteca; el botón dice "Pausar" o "Seguir" según suene; preparando la voz no se puede pausar; al detenerla la barra se va; al 200 % el texto cabe en dos líneas
-- [ ] Verlas fallar, escribir el código y verlas pasar
-- [ ] Comparar con la lámina 22 y comprobar el aviso encima, con botón fijo (caso 6)
-- [ ] Commit: `feat: escuchar un libro visto por su lomo`
+La portada y el tipo de obra no van aquí: el libro que vuela ya los trae.
+
+- [x] Pruebas: el nombre trae tomo y colores, y ninguno en un libro fuera de la biblioteca; el botón dice "Pausar" o "Seguir" según suene; preparando la voz no se puede pausar; al detenerla la barra se va; al 200 % el texto cabe en dos líneas
+- [x] Verlas fallar, escribir el código y verlas pasar
+- [x] Comparar con la lámina 22 y comprobar el aviso encima, con botón fijo (caso 6)
+- [x] Commit: `feat: escuchar un libro visto por su lomo`
 
 ## Tarea 12: primera vez, cargas y errores
 

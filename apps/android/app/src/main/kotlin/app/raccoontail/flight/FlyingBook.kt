@@ -1,11 +1,14 @@
 package app.raccoontail.flight
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.EaseInOutCubic
+import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -30,6 +33,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,6 +42,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.util.lerp
 import app.raccoontail.R
 import app.raccoontail.data.series.BookInLibrary
 import app.raccoontail.design.AnimatedLogo
@@ -66,9 +71,24 @@ private const val CENTER_WIDTH = 0.64f
 /** Con cuánta perspectiva gira la tapa. */
 private const val CAMERA_DISTANCE = 24f
 
-/** El libro que va o viene del lector, encima de toda la app. Ver [BookFlightState]. */
+/** Dónde se pone de pie el libro del mini reproductor, en partes de la pantalla. */
+private const val STANDING_WIDTH = 0.37f
+private const val STANDING_CENTER = 0.77f
+
+/** Lo grueso que se ve de canto el libro tumbado, en partes de su alto, al girarse. */
+private const val SPINE_THICKNESS = 0.34f
+
+/**
+ * El libro que va o viene del lector, encima de toda la app. Ver [BookFlightState].
+ *
+ * @param lyingBook dibuja el libro tumbado del mini reproductor.
+ */
 @Composable
-fun FlyingBook(state: BookFlightState, onCancelReader: () -> Unit) {
+fun FlyingBook(
+    state: BookFlightState,
+    lyingBook: @Composable () -> Unit,
+    onCancelReader: () -> Unit
+) {
     val book = state.flight.book ?: return
     val palette = rememberBookPalette(book.volume.spineColor, book.volume.accentColor)
     var screen by remember { mutableStateOf(IntSize.Zero) }
@@ -115,7 +135,13 @@ fun FlyingBook(state: BookFlightState, onCancelReader: () -> Unit) {
                     AnimatedLogo(Modifier.width(LogoWidth), palette)
                 }
             }
-            if (screen != IntSize.Zero) ClosedBook(book, state, screen)
+            if (screen != IntSize.Zero) {
+                ClosedBook(book, state, screen)
+                state.lyingBounds?.let { bounds ->
+                    val side = openingSide(book.series.kind)
+                    TurningBook(bounds, screen.toSize(), side, state, lyingBook)
+                }
+            }
         }
     }
 }
@@ -159,6 +185,41 @@ private fun ClosedBook(book: BookInLibrary, state: BookFlightState, screen: IntS
     }
 }
 
+/** El libro tumbado, que gira hasta ponerse de pie y enseña la portada, o al revés. */
+@Composable
+private fun TurningBook(
+    lying: Rect,
+    screen: Size,
+    side: OpeningSide,
+    state: BookFlightState,
+    content: @Composable () -> Unit
+) {
+    val size = with(LocalDensity.current) { lying.size.toDpSize() }
+    Box(
+        Modifier
+            .requiredSize(size)
+            .clearAndSetSemantics {}
+            .graphicsLayer {
+                val turned = EaseInOutCubic.transform(part(state.stood.value, 0f, 0.8f))
+                val narrowed = state.unfolded
+                val standing = standingRect(screen)
+                val isRight = side == OpeningSide.RIGHT_SPINE
+                val spine = if (isRight) standing.right else standing.left
+                translationX = lerp(lying.center.x, spine, turned) - size.width.toPx() / 2
+                translationY =
+                    lerp(lying.center.y, standing.center.y, turned) - size.height.toPx() / 2
+                rotationZ = 90f * turned * if (isRight) 1 else -1
+                scaleX = lerp(1f, standing.height / lying.width, turned)
+                scaleY = lerp(1f, SPINE_THICKNESS, turned) * (1 - narrowed)
+                alpha = if (narrowed < 1f) 1f else 0f
+            }
+    ) { content() }
+}
+
+/** Con el libro ya casi de pie, cuánto se ha girado para enseñar la portada. */
+private val BookFlightState.unfolded: Float
+    get() = EaseOutCubic.transform(part(stood.value, 0.65f, 1f))
+
 /** La portada con más detalle, encima de la pequeña: a pantalla completa se vería borrosa. */
 @Composable
 private fun LargeCover(path: String?, screen: IntSize) {
@@ -199,13 +260,15 @@ private fun Modifier.bookInFlight(state: BookFlightState, screen: Size, side: Op
         transformOrigin = TransformOrigin(spine / size.width, 0.5f)
         translationX = (if (isRight) rect.right else rect.left) - spine
         translationY = rect.center.y - size.height / 2
-        scaleX = scale
+        scaleX = scale * state.unfolded
         scaleY = scale
         cameraDistance = CAMERA_DISTANCE
         rotationY = 90f * state.opened.value * if (isRight) 1 else -1
         // Sin un sitio del que salir, aparece en el centro.
         alpha =
-            if (state.placeBounds == null) {
+            if (state.lyingBounds != null) {
+                if (state.unfolded > 0f) 1f else 0f
+            } else if (state.placeBounds == null) {
                 part(max(state.grown.value, state.centered.value), 0f, 0.4f)
             } else {
                 1f
@@ -232,10 +295,17 @@ private fun coverScale(rect: Rect, cover: Size) =
 
 /** Dónde está el libro: en su sitio, en el centro, llenando la pantalla o a medio camino. */
 private fun BookFlightState.bookRect(screen: Size): Rect {
-    val from = placeBounds ?: centerRect(screen, width = CENTER_WIDTH * 0.8f)
+    val from =
+        when {
+            lyingBounds != null -> standingRect(screen)
+            else -> placeBounds ?: centerRect(screen, width = CENTER_WIDTH * 0.8f)
+        }
     val near = lerp(from, centerRect(screen, CENTER_WIDTH), centered.value)
     return lerp(near, screen.toRect(), grown.value)
 }
+
+private fun standingRect(screen: Size) = centerRect(screen, STANDING_WIDTH)
+    .translate(0f, (STANDING_CENTER - 0.5f) * screen.height)
 
 private fun centerRect(screen: Size, width: Float): Rect {
     val halfWidth = screen.width * width / 2

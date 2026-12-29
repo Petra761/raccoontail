@@ -30,6 +30,7 @@ import app.raccoontail.design.systemAnimationsEnabled
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.edit.EditBooksScreen
 import app.raccoontail.ending.EndOfVolumeScreen
+import app.raccoontail.flight.BookFlight
 import app.raccoontail.flight.BookFlightState
 import app.raccoontail.flight.CoverPlaces
 import app.raccoontail.flight.FlyingBook
@@ -76,8 +77,11 @@ import app.raccoontail.navigation.replaceSeries
 import app.raccoontail.navigation.sheetEdge
 import app.raccoontail.navigation.sheetEnters
 import app.raccoontail.navigation.sheetLeaves
-import app.raccoontail.player.MiniPlayer
+import app.raccoontail.player.LyingBook
+import app.raccoontail.player.MiniPlayerBar
 import app.raccoontail.player.MiniPlayerViewModel
+import app.raccoontail.player.isSettled
+import app.raccoontail.player.rememberMiniPlayerVisibility
 import app.raccoontail.reader.ReaderScreen
 import app.raccoontail.reader.VolumeLinks
 import app.raccoontail.review.ReviewGroupScreen
@@ -151,13 +155,25 @@ fun RaccoonTailApp(
     /** Las portadas de la pantalla que se ve. */
     fun places() = if (backStack.last() is SeriesRoute) seriesPlaces else shelfPlaces
 
-    /** Abre el libro con su portada. Los que no están en la biblioteca entran como una hoja. */
-    fun openReader(bookUri: String) {
+    // El libro tumbado del mini reproductor.
+    val voicePlaces = remember { CoverPlaces(lastTouch) }
+
+    /**
+     * Abre el libro con su portada. Los que no están en la biblioteca entran como una hoja.
+     *
+     * @param isFromPlayer se tocó en el mini reproductor.
+     */
+    fun openReader(bookUri: String, isFromPlayer: Boolean = false) {
         openBook.prepare(bookUri)
         scope.launch {
             val showReader = { backStack.openInsteadOfCurrentBook(ReaderRoute(bookUri)) }
             val book = openBook.find(bookUri)
-            if (book == null) showReader() else bookFlight.open(book, places(), showReader)
+            if (book == null) {
+                showReader()
+            } else {
+                val lying = if (isFromPlayer) voicePlaces.find(book.volume.id) else null
+                bookFlight.open(book, places(), lying, showReader)
+            }
         }
     }
 
@@ -165,7 +181,13 @@ fun RaccoonTailApp(
         scope.launch {
             val hideReader = { backStack.close(ReaderRoute(bookUri)) }
             val book = openBook.find(bookUri)
-            if (book == null) hideReader() else bookFlight.close(book, ::places, hideReader)
+            if (book == null) {
+                hideReader()
+            } else {
+                // Si la voz sigue, es el libro del mini reproductor.
+                val lying = { voicePlaces.find(book.volume.id) }
+                bookFlight.close(book, ::places, lying, hideReader)
+            }
         }
     }
 
@@ -213,16 +235,20 @@ fun RaccoonTailApp(
         onSeries = ::openSeries
     )
 
+    // El lector tiene sus propios controles.
     val voice by miniPlayer.state.collectAsStateWithLifecycle()
+    val playing = voice?.takeIf { backStack.last() !is ReaderRoute }
+    val playerVisibility = rememberMiniPlayerVisibility(playing != null)
     Scaffold(
         modifier = Modifier.remembersTouches(lastTouch),
         bottomBar = {
-            // El lector tiene sus propios controles.
-            val playing = voice?.takeIf { backStack.last() !is ReaderRoute }
-            if (playing != null) {
-                MiniPlayer(
+            CompositionLocalProvider(LocalCoverPlaces provides voicePlaces) {
+                MiniPlayerBar(
                     state = playing,
-                    onOpen = { openReader(playing.bookUri) },
+                    visibility = playerVisibility,
+                    // El libro que va o viene del lector lo tapa: no hace falta que se mueva.
+                    slides = bookFlight.flight == BookFlight.None,
+                    onOpen = { voice?.let { openReader(it.bookUri, isFromPlayer = true) } },
                     onPlayPause = miniPlayer::playPause,
                     onStop = miniPlayer::stop
                 )
@@ -230,7 +256,9 @@ fun RaccoonTailApp(
         },
         // De la barra de Android se encarga cada pantalla.
         contentWindowInsets = WindowInsets(0)
-    ) { spaceForPlayer ->
+    ) { playerHeight ->
+        // Mientras sube o baja, pasa por encima de la pantalla.
+        val spaceForPlayer = if (playerVisibility.isSettled) playerHeight else PaddingValues()
         NavDisplay(
             backStack = backStack,
             onBack = { backStack.goBack() },
@@ -475,7 +503,11 @@ fun RaccoonTailApp(
     }
 
     // Encima de todo, también de la barra del mini reproductor.
-    FlyingBook(bookFlight, onCancelReader = { backStack.goBack() })
+    FlyingBook(
+        state = bookFlight,
+        lyingBook = { voice?.let { LyingBook(it) } },
+        onCancelReader = { backStack.goBack() }
+    )
 }
 
 private const val FULL_SCREEN = "pantalla completa"

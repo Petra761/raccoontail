@@ -149,7 +149,7 @@ El gesto de volver de Android funciona en todas: la pantalla sigue al dedo como 
 
 Sin cambios en la base de datos.
 
-- El mini reproductor necesita, además del título y el tomo, la portada, los dos colores y el tipo de obra.
+- El mini reproductor necesita, además del título y el tomo, los dos colores de la obra.
 - Los colores de una portada del catálogo se calculan al mostrarla y se recuerdan mientras la pantalla está abierta. No se guardan.
 
 ## Accesibilidad

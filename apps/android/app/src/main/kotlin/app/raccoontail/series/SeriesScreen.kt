@@ -67,6 +67,7 @@ import app.raccoontail.design.PaperMenuItem
 import app.raccoontail.design.RibbonMark
 import app.raccoontail.design.dashedBorder
 import app.raccoontail.design.rememberBookPalette
+import app.raccoontail.design.systemAnimationsEnabled
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.design.theme.Paper
 import app.raccoontail.design.theme.RaccoonTailTheme
@@ -75,6 +76,10 @@ import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
+import app.raccoontail.flight.SeriesEntrance
+import app.raccoontail.flight.SeriesEntranceBox
+import app.raccoontail.flight.appearsAfterCover
+import app.raccoontail.flight.coverPlace
 import app.raccoontail.shelf.ScreenMargin
 import app.raccoontail.shelf.ShelfActions
 import app.raccoontail.shelf.bookEdge
@@ -94,7 +99,11 @@ import app.raccoontail.ui.volumeName
 /** Lo que se ve la portada de un tomo cuyo archivo no está. */
 private const val MISSING_ALPHA = 0.4f
 
-/** Ficha de una serie o de un libro suelto (V07). */
+/**
+ * Ficha de una serie o de un libro suelto (V07).
+ *
+ * @param known lo que ya sabía el estante: se ve mientras se lee de la base de datos.
+ */
 @Composable
 fun SeriesScreen(
     seriesId: Long,
@@ -104,20 +113,32 @@ fun SeriesScreen(
     onFinishSeries: () -> Unit,
     onRemove: (ShelfSeries) -> Unit,
     snackbar: SnackbarHostState,
+    entrance: SeriesEntrance,
+    known: SeriesUiState?,
     viewModel: SeriesViewModel =
         hiltViewModel<SeriesViewModel, SeriesViewModel.Factory> { it.create(seriesId) }
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    SeriesContent(
-        uiState = uiState,
-        onBack = onBack,
-        actions = actions,
-        onFavorite = viewModel::setFavorite,
-        onIdentify = onIdentify,
-        onFinishSeries = onFinishSeries,
-        onRemove = onRemove,
-        snackbar = snackbar
-    )
+    val loaded by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState = loaded ?: known
+    val animates = systemAnimationsEnabled()
+    SeriesEntranceBox(
+        entrance = entrance,
+        cover = uiState?.let { { FlyingHeaderCover(it.series) } }
+    ) {
+        SeriesContent(
+            uiState = uiState,
+            onBack = {
+                uiState?.let { entrance.leave(it.series.currentVolume.id, animates) }
+                onBack()
+            },
+            actions = actions,
+            onFavorite = viewModel::setFavorite,
+            onIdentify = onIdentify,
+            onFinishSeries = onFinishSeries,
+            onRemove = onRemove,
+            snackbar = snackbar
+        )
+    }
 }
 
 /** Toda la ficha toma los colores del tomo por el que se va. */
@@ -142,15 +163,17 @@ internal fun SeriesContent(
             Scaffold(
                 containerColor = LocalBookColors.current.background,
                 topBar = {
-                    BackTopBar(
-                        title = if (headerIsGone) series?.title.orEmpty() else "",
-                        onBack = onBack,
-                        isScrolled = headerIsGone,
-                        titleStyle = WorkTitleStyle
-                    ) {
-                        if (series != null) {
-                            FavoriteButton(series.isFavorite, onFavorite)
-                            SeriesMenu(series, onIdentify, onFinishSeries, onRemove)
+                    Box(Modifier.appearsAfterCover(slides = false)) {
+                        BackTopBar(
+                            title = if (headerIsGone) series?.title.orEmpty() else "",
+                            onBack = onBack,
+                            isScrolled = headerIsGone,
+                            titleStyle = WorkTitleStyle
+                        ) {
+                            if (series != null) {
+                                FavoriteButton(series.isFavorite, onFavorite)
+                                SeriesMenu(series, onIdentify, onFinishSeries, onRemove)
+                            }
                         }
                     }
                 },
@@ -164,9 +187,11 @@ internal fun SeriesContent(
                 ) {
                     item { SeriesHeader(series, uiState.showSpines) }
                     item {
-                        ReadButton(series, onClick = {
-                            actions.onOpen(series, series.currentVolume)
-                        })
+                        ReadButton(
+                            series = series,
+                            onClick = { actions.onOpen(series, series.currentVolume) },
+                            modifier = Modifier.appearsAfterCover()
+                        )
                     }
                     item {
                         val isBook = series.isStandalone
@@ -177,6 +202,7 @@ internal fun SeriesContent(
                                 ),
                             modifier =
                                 Modifier
+                                    .appearsAfterCover()
                                     .padding(horizontal = ScreenMargin)
                                     .padding(top = 22.dp, bottom = 2.dp)
                                     .semantics { heading() },
@@ -184,7 +210,7 @@ internal fun SeriesContent(
                         )
                     }
                     items(series.volumes, key = { it.id }) { volume ->
-                        VolumeRow(series, volume, actions)
+                        VolumeRow(series, volume, actions, Modifier.appearsAfterCover())
                     }
                 }
             }
@@ -288,7 +314,7 @@ private fun SeriesMenu(
 
 /** Lleva al tomo por el que se va. Con todo leído no aparece: abriría la última página. */
 @Composable
-private fun ReadButton(series: ShelfSeries, onClick: () -> Unit) {
+private fun ReadButton(series: ShelfSeries, onClick: () -> Unit, modifier: Modifier) {
     if (series.status == ReadingStatus.FINISHED) return
     val volume = series.currentVolume
     val isReading = volume.status == ReadingStatus.READING
@@ -303,15 +329,20 @@ private fun ReadButton(series: ShelfSeries, onClick: () -> Unit) {
             },
         onClick = onClick,
         modifier =
-            Modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 16.dp)
+            modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 16.dp)
     )
 }
 
 /** Un tomo: tocarlo lo abre; mantenerlo pulsado o los tres puntos abren su menú. */
 @Composable
-private fun VolumeRow(series: ShelfSeries, volume: ShelfVolume, actions: ShelfActions) {
+private fun VolumeRow(
+    series: ShelfSeries,
+    volume: ShelfVolume,
+    actions: ShelfActions,
+    modifier: Modifier
+) {
     val name = volumeName(volume.number, withoutNumber = series.title)
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Row(
             modifier =
                 Modifier
@@ -346,7 +377,7 @@ private fun VolumeRow(series: ShelfSeries, volume: ShelfVolume, actions: ShelfAc
 /** Su portada: con una cinta si se está leyendo y a trazos si falta el archivo. */
 @Composable
 private fun VolumeCover(volume: ShelfVolume, title: String) {
-    Box {
+    Box(Modifier.coverPlace(volume.id)) {
         BookCover(
             path = volume.coverPath,
             modifier =

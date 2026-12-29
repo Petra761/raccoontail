@@ -155,9 +155,9 @@ fun Modifier.coverPlace(volumeId: Long): Modifier
 - `coverPlace` guarda la referencia del dibujo y no su posición: `placeOf` la calcula al pedirla. Así no trabaja mientras se desliza.
 - La hoja desde la derecha va en `transitionSpec`, `popTransitionSpec` y `predictivePopTransitionSpec` de `NavDisplay`. Las pantallas con entrada propia la cambian en sus metadatos.
 
-- [ ] Pruebas: `placeOf` da `null` si la portada salió de la pantalla; sin animaciones, la ficha aparece entera en el primer cuadro; al volver, el estante sigue en la misma posición
-- [ ] Verlas fallar, escribir el código y verlas pasar
-- [ ] Commit: `feat: enseñar de dónde sale cada pantalla`
+- [x] Pruebas: `placeOf` da `null` si la portada salió de la pantalla; sin animaciones, la ficha aparece entera en el primer cuadro; al volver, el estante sigue en la misma posición
+- [x] Verlas fallar, escribir el código y verlas pasar
+- [x] Commit: `feat: enseñar de dónde sale cada pantalla`
 
 ## Tarea 6: abrir y cerrar un libro
 

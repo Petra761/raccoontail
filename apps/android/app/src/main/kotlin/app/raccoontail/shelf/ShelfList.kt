@@ -29,6 +29,7 @@ import app.raccoontail.R
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.domain.ShelfSeries
+import app.raccoontail.flight.coverPlace
 import app.raccoontail.ui.components.BookCover
 
 private val ListCoverWidth = 52.dp
@@ -53,7 +54,14 @@ private fun SeriesItem(series: ShelfSeries, modifier: Modifier, onClick: () -> U
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        BookCover(series.currentVolume.coverPath, Modifier.width(ListCoverWidth).bookEdge())
+        BookCover(
+            path = series.currentVolume.coverPath,
+            modifier =
+                Modifier
+                    .coverPlace(series.currentVolume.id)
+                    .width(ListCoverWidth)
+                    .bookEdge()
+        )
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

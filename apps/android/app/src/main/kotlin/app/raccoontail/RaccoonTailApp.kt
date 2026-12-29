@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -23,8 +24,14 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.raccoontail.data.catalog.Identification
+import app.raccoontail.design.systemAnimationsEnabled
 import app.raccoontail.edit.EditBooksScreen
 import app.raccoontail.ending.EndOfVolumeScreen
+import app.raccoontail.flight.CoverPlaces
+import app.raccoontail.flight.LastTouch
+import app.raccoontail.flight.LocalCoverPlaces
+import app.raccoontail.flight.SeriesEntrance
+import app.raccoontail.flight.remembersTouches
 import app.raccoontail.folders.FolderResultMessage
 import app.raccoontail.folders.FoldersScreen
 import app.raccoontail.folders.rememberFolderPicker
@@ -53,6 +60,9 @@ import app.raccoontail.navigation.open
 import app.raccoontail.navigation.openInsteadOfCurrentBook
 import app.raccoontail.navigation.openOrReturnTo
 import app.raccoontail.navigation.replaceSeries
+import app.raccoontail.navigation.sheetEdge
+import app.raccoontail.navigation.sheetEnters
+import app.raccoontail.navigation.sheetLeaves
 import app.raccoontail.player.MiniPlayer
 import app.raccoontail.player.MiniPlayerViewModel
 import app.raccoontail.reader.ReaderScreen
@@ -63,6 +73,7 @@ import app.raccoontail.review.ReviewScreen
 import app.raccoontail.review.ReviewViewModel
 import app.raccoontail.search.SearchScreen
 import app.raccoontail.series.SeriesScreen
+import app.raccoontail.series.SeriesUiState
 import app.raccoontail.settings.SettingsScreen
 import app.raccoontail.shelf.ShelfActions
 import app.raccoontail.shelf.ShelfOptions
@@ -89,6 +100,25 @@ fun RaccoonTailApp(
     // plano.
     val backStack = rememberNavBackStack(MainRoute)
 
+    // Un libro sale volando de su sitio, y para eso hay que saber dónde está.
+    val lastTouch = remember { LastTouch() }
+    val shelfPlaces = remember { CoverPlaces(lastTouch) }
+    val seriesPlaces = remember { CoverPlaces(lastTouch) }
+    val seriesEntrance = remember { SeriesEntrance(shelfPlaces) }
+    val animates = rememberUpdatedState(systemAnimationsEnabled())
+
+    /** Lo que el estante ya sabe de una serie, para no esperar a la base de datos. */
+    fun known(seriesId: Long): SeriesUiState? = viewModel.shelf.value?.let { shelf ->
+        val series = shelf.series.find { it.id == seriesId } ?: return@let null
+        SeriesUiState(series, shelf.settings.showSpines)
+    }
+
+    fun openSeries(seriesId: Long) {
+        val volumeId = known(seriesId)?.series?.currentVolume?.id ?: NO_VOLUME
+        seriesEntrance.enter(volumeId, animates.value)
+        backStack.open(SeriesRoute(seriesId))
+    }
+
     LaunchedEffect(openRequest) {
         val bookUri =
             when (openRequest) {
@@ -107,7 +137,7 @@ fun RaccoonTailApp(
     VolumeMessages(volumeActions, snackbar)
     VolumeDialogs(
         viewModel = volumeActions,
-        onSeries = { id -> backStack.open(SeriesRoute(id)) },
+        onSeries = ::openSeries,
         onIdentify = { id -> backStack.open(IdentifyRoute(volumeId = id)) }
     )
 
@@ -124,11 +154,12 @@ fun RaccoonTailApp(
     fun shelfActions(fromShelf: Boolean) = ShelfActions(
         onOpen = { series, volume -> volumeActions.open(volume, series) },
         onMenu = { series, volume -> volumeActions.showMenu(series, volume, fromShelf) },
-        onSeries = { seriesId -> backStack.open(SeriesRoute(seriesId)) }
+        onSeries = ::openSeries
     )
 
     val voice by miniPlayer.state.collectAsStateWithLifecycle()
     Scaffold(
+        modifier = Modifier.remembersTouches(lastTouch),
         bottomBar = {
             // El lector tiene sus propios controles.
             val playing = voice?.takeIf { backStack.last() !is ReaderRoute }
@@ -149,6 +180,9 @@ fun RaccoonTailApp(
         NavDisplay(
             backStack = backStack,
             onBack = { backStack.goBack() },
+            transitionSpec = { sheetEnters() },
+            popTransitionSpec = { sheetLeaves() },
+            predictivePopTransitionSpec = { sheetLeaves() },
             // Cada pantalla abierta guarda su propio estado (desplazamiento de
             // listas, ViewModel...) y lo pierde al cerrarse.
             entryDecorators =
@@ -168,51 +202,61 @@ fun RaccoonTailApp(
                         FolderResultMessage(folderResult, snackbar, viewModel::onFolderResultShown)
 
                         val actions = remember(volumeActions) { shelfActions(fromShelf = true) }
+                        val chooseFolder = rememberFolderPicker(viewModel::onFolderPicked)
 
-                        MainScreen(
-                            content = content,
-                            shelf = shelf,
-                            shelfActions = actions,
-                            shelfOptions =
-                                ShelfOptions(
-                                    onView = viewModel::setView,
-                                    onOrder = viewModel::setOrder,
-                                    onShowSpines = viewModel::setShowSpines,
-                                    onFilters = viewModel::setFilters
-                                ),
-                            snackbar = snackbar,
-                            onChooseFolderClick = rememberFolderPicker(viewModel::onFolderPicked),
-                            onFoldersClick = { backStack.open(FoldersRoute) },
-                            onSearchClick = { backStack.open(SearchRoute) },
-                            onSettingsClick = { backStack.open(SettingsRoute) },
-                            onReviewClick = { backStack.open(ReviewRoute) }
-                        )
+                        CompositionLocalProvider(LocalCoverPlaces provides shelfPlaces) {
+                            MainScreen(
+                                content = content,
+                                shelf = shelf,
+                                shelfActions = actions,
+                                shelfOptions =
+                                    ShelfOptions(
+                                        onView = viewModel::setView,
+                                        onOrder = viewModel::setOrder,
+                                        onShowSpines = viewModel::setShowSpines,
+                                        onFilters = viewModel::setFilters
+                                    ),
+                                snackbar = snackbar,
+                                onChooseFolderClick = chooseFolder,
+                                onFoldersClick = { backStack.open(FoldersRoute) },
+                                onSearchClick = { backStack.open(SearchRoute) },
+                                onSettingsClick = { backStack.open(SettingsRoute) },
+                                onReviewClick = { backStack.open(ReviewRoute) }
+                            )
+                        }
                     }
                     entry<SearchRoute> {
-                        SearchScreen(
-                            actions = remember(volumeActions) { shelfActions(fromShelf = true) },
-                            onReviewClick = { backStack.open(ReviewRoute) },
-                            onBack = { backStack.goBack() },
-                            snackbar = snackbar
-                        )
+                        CompositionLocalProvider(LocalCoverPlaces provides shelfPlaces) {
+                            SearchScreen(
+                                actions =
+                                    remember(volumeActions) { shelfActions(fromShelf = true) },
+                                onReviewClick = { backStack.open(ReviewRoute) },
+                                onBack = { backStack.goBack() },
+                                snackbar = snackbar
+                            )
+                        }
                     }
-                    entry<SeriesRoute> { route ->
-                        SeriesScreen(
-                            seriesId = route.seriesId,
-                            onBack = { backStack.goBack() },
-                            actions =
-                                remember(volumeActions) { shelfActions(fromShelf = false) },
-                            onIdentify = {
-                                backStack.open(IdentifyRoute(seriesId = route.seriesId))
-                            },
-                            onFinishSeries = { volumeActions.finishSeries(route.seriesId) },
-                            onRemove = { series ->
-                                volumeActions.removeSeries(series) {
-                                    backStack.openOrReturnTo(MainRoute)
-                                }
-                            },
-                            snackbar = snackbar
-                        )
+                    entry<SeriesRoute>(metadata = seriesEntrance.metadata) { route ->
+                        CompositionLocalProvider(LocalCoverPlaces provides seriesPlaces) {
+                            SeriesScreen(
+                                seriesId = route.seriesId,
+                                onBack = { backStack.goBack() },
+                                actions =
+                                    remember(volumeActions) { shelfActions(fromShelf = false) },
+                                onIdentify = {
+                                    backStack.open(IdentifyRoute(seriesId = route.seriesId))
+                                },
+                                onFinishSeries = { volumeActions.finishSeries(route.seriesId) },
+                                onRemove = { series ->
+                                    volumeActions.removeSeries(series) {
+                                        backStack.openOrReturnTo(MainRoute)
+                                    }
+                                },
+                                snackbar = snackbar,
+                                entrance = seriesEntrance,
+                                known = remember(route) { known(route.seriesId) }
+                            )
+                        }
                     }
                     entry<ReaderRoute>(metadata = FullScreen) { route ->
                         ReaderScreen(
@@ -331,6 +375,9 @@ fun RaccoonTailApp(
 
 private const val FULL_SCREEN = "pantalla completa"
 
+/** Ninguna portada tiene este número: el libro llega desde fuera de la pantalla. */
+private const val NO_VOLUME = -1L
+
 /** Para las pantallas sobre las que nunca se ve el mini reproductor. */
 private val FullScreen = mapOf<String, Any>(FULL_SCREEN to true)
 
@@ -344,9 +391,9 @@ private fun rememberSpaceForPlayer(space: PaddingValues): NavEntryDecorator<NavK
     return remember {
         NavEntryDecorator { entry ->
             if (FULL_SCREEN in entry.metadata) {
-                entry.Content()
+                Box(Modifier.sheetEdge()) { entry.Content() }
             } else {
-                Box(Modifier.padding(currentSpace).consumeWindowInsets(currentSpace)) {
+                Box(Modifier.sheetEdge().padding(currentSpace).consumeWindowInsets(currentSpace)) {
                     entry.Content()
                 }
             }

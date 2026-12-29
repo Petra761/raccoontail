@@ -34,6 +34,7 @@ import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
+import app.raccoontail.flight.coverPlace
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.ProgressBand
 
@@ -65,6 +66,7 @@ fun ShelfCover(
     Box(
         modifier =
             modifier
+                .coverPlace(volume.id)
                 .combinedClickable(
                     onLongClickLabel = options,
                     onLongClick = { actions.onMenu(series, volume) },

@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -38,6 +38,11 @@ import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
+import app.raccoontail.flight.appearsAfterCover
+import app.raccoontail.flight.dropsBeside
+import app.raccoontail.flight.growsUnderCover
+import app.raccoontail.flight.landsHere
+import app.raccoontail.flight.wrapsAfterCover
 import app.raccoontail.shelf.BackgroundNumber
 import app.raccoontail.shelf.ScreenMargin
 import app.raccoontail.shelf.StandingCover
@@ -47,6 +52,7 @@ import app.raccoontail.shelf.statusName
 import app.raccoontail.ui.components.ProgressBand
 import app.raccoontail.ui.components.Spine
 import app.raccoontail.ui.kindName
+import kotlin.math.abs
 
 // Medidas de la cabecera, en dp.
 private const val MARGIN = 16
@@ -76,9 +82,13 @@ fun headerVolumes(series: ShelfSeries, width: Int, showSpines: Boolean): HeaderV
 fun SeriesHeader(series: ShelfSeries, showSpines: Boolean) {
     Column(Modifier.fillMaxWidth()) {
         HeaderShelf(series, showSpines)
-        ShelfBoard(isThick = true)
+        ShelfBoard(Modifier.growsUnderCover(), isThick = true)
         Column(
-            modifier = Modifier.padding(horizontal = ScreenMargin).padding(top = 14.dp),
+            modifier =
+                Modifier
+                    .appearsAfterCover()
+                    .padding(horizontal = ScreenMargin)
+                    .padding(top = 14.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
             Text(
@@ -113,7 +123,11 @@ private fun HeaderShelf(series: ShelfSeries, showSpines: Boolean) {
             BackgroundNumber(
                 number = it,
                 color = LocalBookColors.current.main.copy(alpha = 0.22f),
-                modifier = Modifier.align(Alignment.TopEnd).offset(x = (-8).dp, y = (-26).dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = (-8).dp, y = (-26).dp)
+                        .appearsAfterCover(slides = false),
                 size = 150.dp
             )
         }
@@ -125,8 +139,13 @@ private fun HeaderShelf(series: ShelfSeries, showSpines: Boolean) {
             verticalAlignment = Alignment.Bottom,
             userScrollEnabled = false
         ) {
-            items(before + current + after, key = { it.id }) { volume ->
-                Box(Modifier.animateItem()) {
+            itemsIndexed(before + current + after, key = { _, it -> it.id }) { index, volume ->
+                val distance = abs(index - before.size)
+                Box(
+                    Modifier
+                        .animateItem()
+                        .then(if (distance == 0) Modifier else Modifier.dropsBeside(distance))
+                ) {
                     when {
                         volume.id == current.id -> CurrentCover(volume, series.title)
                         showSpines -> HeaderSpine(volume, series.title)
@@ -137,6 +156,11 @@ private fun HeaderShelf(series: ShelfSeries, showSpines: Boolean) {
         }
     }
 }
+
+/** El tomo que vuela del estante a la ficha: el mismo de la cabecera, todavía sin faja. */
+@Composable
+fun FlyingHeaderCover(series: ShelfSeries) =
+    StandingCover(series.currentVolume, series.title, CURRENT_WIDTH.dp)
 
 /** El tomo por el que se va, con su faja. */
 @Composable
@@ -149,7 +173,7 @@ private fun CurrentCover(volume: ShelfVolume, title: String) {
         shown = volume
         turn.animateTo(1f, tween(230))
     }
-    Box(Modifier.graphicsLayer { scaleX = turn.value }) {
+    Box(Modifier.landsHere().graphicsLayer { scaleX = turn.value }) {
         StandingCover(shown, title, CURRENT_WIDTH.dp) {
             ProgressBand(
                 text =
@@ -159,7 +183,11 @@ private fun CurrentCover(volume: ShelfVolume, title: String) {
                         statusName(volume.status)
                     },
                 isNext = false,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 20.dp)
+                        .wrapsAfterCover(),
                 spineColor = volume.spineColor
             )
         }

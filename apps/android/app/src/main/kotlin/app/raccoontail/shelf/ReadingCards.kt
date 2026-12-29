@@ -39,6 +39,7 @@ import app.raccoontail.design.theme.rgb
 import app.raccoontail.domain.ContinueReading
 import app.raccoontail.domain.PAPER_SPINE
 import app.raccoontail.domain.ShelfVolume
+import app.raccoontail.flight.coverPlace
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.ProgressBand
@@ -186,7 +187,7 @@ fun StandingCover(
     width: Dp,
     band: @Composable BoxScope.() -> Unit = {}
 ) {
-    Box(Modifier.width(width)) {
+    Box(Modifier.coverPlace(volume.id).width(width)) {
         BookCover(volume.coverPath, Modifier.fillMaxWidth().bookEdge(), title)
         band()
     }

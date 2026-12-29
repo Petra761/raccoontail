@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.raccoontail.R
@@ -65,34 +66,7 @@ internal fun NothingFound(query: String) {
             },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(
-            modifier = Modifier.clearAndSetSemantics {},
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Before.forEach { NeighborSpine(it) }
-            Box(
-                modifier =
-                    Modifier
-                        .padding(horizontal = 4.dp)
-                        .size(width = 112.dp, height = 150.dp)
-                        .emptySpot(colors.onBackgroundSoft, width = 2.5.dp)
-                        .padding(8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = query,
-                    color = colors.onBackgroundSoft,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 20.sp),
-                    fontFamily = DisplayFont,
-                    textAlign = TextAlign.Center,
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 4
-                )
-            }
-            After.forEach { NeighborSpine(it) }
-        }
-        ShelfBoard()
+        EmptySpotOnShelf(query)
         Text(
             text = stringResource(R.string.search_nothing_title, query),
             modifier = Modifier.padding(top = 18.dp, bottom = 6.dp).semantics { heading() },
@@ -105,6 +79,42 @@ internal fun NothingFound(query: String) {
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center
         )
+    }
+}
+
+/** El hueco de un libro en una repisa llena, con su nombre. Es un dibujo. */
+@Composable
+internal fun EmptySpotOnShelf(name: String, size: DpSize = DpSize(112.dp, 150.dp)) {
+    val colors = LocalBookColors.current
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(
+            modifier = Modifier.clearAndSetSemantics {},
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            Before.forEach { NeighborSpine(it) }
+            Box(
+                modifier =
+                    Modifier
+                        .padding(horizontal = 4.dp)
+                        .size(size)
+                        .emptySpot(colors.onBackgroundSoft, width = 2.5.dp)
+                        .padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = name,
+                    color = colors.onBackgroundSoft,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 20.sp),
+                    fontFamily = DisplayFont,
+                    textAlign = TextAlign.Center,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 4
+                )
+            }
+            After.forEach { NeighborSpine(it) }
+        }
+        ShelfBoard()
     }
 }
 

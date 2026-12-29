@@ -1,41 +1,27 @@
 package app.raccoontail.data.series
 
-import android.graphics.BitmapFactory
 import app.raccoontail.data.database.RaccoonTailDatabase
-import app.raccoontail.domain.CoverColor
-import app.raccoontail.domain.accentColor
-import app.raccoontail.domain.spineColor
+import app.raccoontail.domain.PAPER_SPINE
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-
-/** Las portadas se guardan grandes. Para saber sus colores basta una octava parte. */
-private const val SHRINK_BY = 8
 
 /**
- * Calcula el color del lomo de cada tomo, y el segundo, a partir de su portada. Se hace una sola vez y se
- * guarda: así el estante no tiene que leer las portadas de los tomos que muestra de lomo.
+ * Guarda el color del lomo de cada tomo, y el segundo, que salen de su portada. Se hace una sola
+ * vez: así el estante no tiene que leer las portadas de los tomos que muestra de lomo.
  */
-class SpineColorRepository @Inject constructor(database: RaccoonTailDatabase) {
+class SpineColorRepository @Inject constructor(
+    database: RaccoonTailDatabase,
+    private val covers: CoverColorsRepository
+) {
     private val dao = database.seriesDao()
 
     /** Calcula los que faltan y espera a los siguientes. No termina: se cancela. */
     suspend fun fillMissing() {
         dao.observeWithoutSpineColor().collect { volumes ->
             for (volume in volumes) {
-                val colors = volume.coverPath?.let { colorsOf(it) }.orEmpty()
-                val spine = spineColor(colors)
-                dao.saveSpineColor(volume.id, volume.coverPath, spine, accentColor(colors, spine))
+                val colors = volume.coverPath?.let { covers.colorsOf(it) }
+                val spine = colors?.spine ?: PAPER_SPINE
+                dao.saveSpineColor(volume.id, volume.coverPath, spine, colors?.accent)
             }
         }
     }
-
-    /** Los colores de la portada. Si falta el archivo o está dañado, ninguno. */
-    private suspend fun colorsOf(path: String): List<CoverColor> =
-        withContext(Dispatchers.Default) {
-            val options = BitmapFactory.Options().apply { inSampleSize = SHRINK_BY }
-            val cover =
-                BitmapFactory.decodeFile(path, options) ?: return@withContext emptyList()
-            imageColors(cover)
-        }
 }

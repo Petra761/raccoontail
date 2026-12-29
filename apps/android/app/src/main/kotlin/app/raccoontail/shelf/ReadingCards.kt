@@ -60,7 +60,11 @@ private const val TINT = 0.26f
 
 /** El color de una serie, suave: el del lomo de [volume] sobre el fondo del tema. */
 @Composable
-fun seriesTint(volume: ShelfVolume): Color = rgb(volume.spineColor ?: PAPER_SPINE)
+fun seriesTint(volume: ShelfVolume): Color = coverTint(volume.spineColor)
+
+/** Lo mismo, con el color del lomo que sale de una portada. */
+@Composable
+fun coverTint(spine: Int?): Color = rgb(spine ?: PAPER_SPINE)
     .copy(alpha = TINT)
     .compositeOver(MaterialTheme.colorScheme.background)
 

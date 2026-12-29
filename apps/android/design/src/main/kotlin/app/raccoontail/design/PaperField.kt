@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
  * Campo para escribir en un renglón de papel, con su nombre encima.
  *
  * @param error qué hay que corregir. Va debajo, en rojo, y TalkBack lo lee con el campo.
+ * @param singleLine en `false`, crece con lo que se escribe.
  * @param leading un dibujo delante del texto, como la lupa de una búsqueda.
  */
 @Composable
@@ -43,6 +44,7 @@ fun PaperField(
     label: String,
     modifier: Modifier = Modifier,
     error: String? = null,
+    singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     leading: (@Composable () -> Unit)? = null
@@ -65,10 +67,11 @@ fun PaperField(
                     contentDescription = label
                     if (error != null) error(error)
                 },
-            textStyle = LabelStyle.copy(color = colors.onPaper, fontSize = 16.sp),
+            textStyle =
+                LabelStyle.copy(color = colors.onPaper, fontSize = 17.sp, lineHeight = 24.sp),
             keyboardOptions = keyboardOptions,
             keyboardActions = keyboardActions,
-            singleLine = true,
+            singleLine = singleLine,
             cursorBrush = SolidColor(colors.mark),
             decorationBox = { text ->
                 Row(
@@ -76,7 +79,7 @@ fun PaperField(
                         Modifier
                             .paperLine(colors, if (error == null) colors.mark else errorColor)
                             .heightIn(min = 52.dp)
-                            .padding(horizontal = 14.dp),
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {

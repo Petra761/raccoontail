@@ -27,10 +27,10 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.raccoontail.data.catalog.Identification
 import app.raccoontail.design.systemAnimationsEnabled
+import app.raccoontail.domain.PendingBook
 import app.raccoontail.edit.EditBooksScreen
 import app.raccoontail.ending.EndOfVolumeScreen
 import app.raccoontail.flight.BookFlightState
-import app.raccoontail.flight.BooksEntrance
 import app.raccoontail.flight.CoverPlaces
 import app.raccoontail.flight.FlyingBook
 import app.raccoontail.flight.LastTouch
@@ -44,9 +44,14 @@ import app.raccoontail.folders.FoldersScreen
 import app.raccoontail.folders.rememberFolderPicker
 import app.raccoontail.identify.IdentifyDetailsScreen
 import app.raccoontail.identify.IdentifySearchScreen
+import app.raccoontail.identify.IdentifySubject
+import app.raccoontail.identify.filesSubject
+import app.raccoontail.identify.inOrderOf
+import app.raccoontail.identify.subjectOf
 import app.raccoontail.ignored.IgnoredFilesScreen
 import app.raccoontail.main.MainScreen
 import app.raccoontail.main.MainViewModel
+import app.raccoontail.navigation.Corrections
 import app.raccoontail.navigation.EditBooksRoute
 import app.raccoontail.navigation.EndOfVolumeRoute
 import app.raccoontail.navigation.FoldersRoute
@@ -61,7 +66,6 @@ import app.raccoontail.navigation.SearchRoute
 import app.raccoontail.navigation.SeriesRoute
 import app.raccoontail.navigation.SettingsRoute
 import app.raccoontail.navigation.close
-import app.raccoontail.navigation.closeCorrection
 import app.raccoontail.navigation.goBack
 import app.raccoontail.navigation.hasBackButton
 import app.raccoontail.navigation.open
@@ -79,6 +83,7 @@ import app.raccoontail.review.ReviewGroupScreen
 import app.raccoontail.review.ReviewMessages
 import app.raccoontail.review.ReviewScreen
 import app.raccoontail.review.ReviewViewModel
+import app.raccoontail.review.pendingBooks
 import app.raccoontail.search.SearchScreen
 import app.raccoontail.search.SearchTransitions
 import app.raccoontail.search.searchUnfolding
@@ -116,14 +121,25 @@ fun RaccoonTailApp(
     val shelfPlaces = remember { CoverPlaces(lastTouch) }
     val seriesPlaces = remember { CoverPlaces(lastTouch) }
     val seriesEntrance = remember { SeriesEntrance(shelfPlaces) }
-    val reviewPlaces = remember { CoverPlaces(lastTouch) }
-    val groupEntrance = remember { BooksEntrance(reviewPlaces) }
     val animates = rememberUpdatedState(systemAnimationsEnabled())
+    val corrections = remember { Corrections(backStack, lastTouch) { animates.value } }
 
     /** Lo que el estante ya sabe de una serie, para no esperar a la base de datos. */
     fun known(seriesId: Long): SeriesUiState? = viewModel.shelf.value?.let { shelf ->
         val series = shelf.series.find { it.id == seriesId } ?: return@let null
         SeriesUiState(series, shelf.settings.showSpines)
+    }
+
+    /** Los libros en revisión que ya se conocen, también para no esperar. */
+    fun knownBooks(fileIds: List<Long>): List<PendingBook>? = reviewViewModel.entries.value
+        ?.flatMap { it.pendingBooks }
+        ?.inOrderOf(fileIds)
+        ?.ifEmpty { null }
+
+    fun knownSubject(target: IdentifyRoute): IdentifySubject? = if (target.fileIds.isEmpty()) {
+        viewModel.shelf.value?.series?.subjectOf(target)
+    } else {
+        knownBooks(target.fileIds)?.let(::filesSubject)
     }
 
     val openBook: OpenBookViewModel = hiltViewModel()
@@ -176,7 +192,7 @@ fun RaccoonTailApp(
     VolumeDialogs(
         viewModel = volumeActions,
         onSeries = ::openSeries,
-        onIdentify = { id -> backStack.open(IdentifyRoute(volumeId = id)) }
+        onIdentify = { id -> corrections.identify(IdentifyRoute(volumeId = id)) }
     )
 
     val bookToOpen by volumeActions.bookToOpen.collectAsStateWithLifecycle()
@@ -286,7 +302,7 @@ fun RaccoonTailApp(
                                 actions =
                                     remember(volumeActions) { shelfActions(fromShelf = false) },
                                 onIdentify = {
-                                    backStack.open(IdentifyRoute(seriesId = route.seriesId))
+                                    corrections.identify(IdentifyRoute(seriesId = route.seriesId))
                                 },
                                 onFinishSeries = { volumeActions.finishSeries(route.seriesId) },
                                 onRemove = { series ->
@@ -313,7 +329,7 @@ fun RaccoonTailApp(
                                     onEnd = { id -> backStack.open(EndOfVolumeRoute(id)) },
                                     onChooseFile = volumeActions::chooseFile,
                                     onIdentify = { id ->
-                                        backStack.open(IdentifyRoute(volumeId = id))
+                                        corrections.identify(IdentifyRoute(volumeId = id))
                                     }
                                 )
                         )
@@ -327,69 +343,89 @@ fun RaccoonTailApp(
                         )
                     }
                     entry<ReviewRoute> {
-                        CompositionLocalProvider(LocalCoverPlaces provides reviewPlaces) {
+                        CompositionLocalProvider(
+                            LocalCoverPlaces provides corrections.reviewPlaces
+                        ) {
                             ReviewScreen(
                                 viewModel = reviewViewModel,
                                 snackbar = snackbar,
                                 onBack = { backStack.goBack() },
-                                onOpenGroup = { fileIds ->
-                                    groupEntrance.enter(fileIds, animates.value)
-                                    backStack.open(ReviewGroupRoute(fileIds))
-                                },
-                                onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) },
-                                onIdentify = { fileIds -> backStack.open(IdentifyRoute(fileIds)) },
+                                onOpenGroup = corrections::openGroup,
+                                onEdit = corrections::editByHand,
+                                onIdentify = { corrections.identify(IdentifyRoute(it)) },
                                 onIdentifySeries = { seriesId ->
-                                    backStack.open(IdentifyRoute(seriesId = seriesId))
+                                    corrections.identify(IdentifyRoute(seriesId = seriesId))
                                 }
                             )
                         }
                     }
-                    entry<ReviewGroupRoute>(metadata = groupEntrance.metadata) { route ->
-                        ReviewGroupScreen(
-                            fileIds = route.fileIds,
-                            viewModel = reviewViewModel,
-                            snackbar = snackbar,
-                            entrance = groupEntrance,
-                            // Se cierra sola al aprobar todo: se quita ella y no la que esté encima.
-                            onBack = { backStack.close(route) },
-                            onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) },
-                            onEdit = { fileIds -> backStack.open(EditBooksRoute(fileIds)) },
-                            onIdentify = { fileIds -> backStack.open(IdentifyRoute(fileIds)) }
-                        )
-                    }
-                    entry<EditBooksRoute> { route ->
-                        EditBooksScreen(
-                            fileIds = route.fileIds,
-                            onClose = { backStack.close(route) },
-                            onSaved = { backStack.closeCorrection() },
-                            onSearchInCatalog = {
-                                backStack.openOrReturnTo(IdentifyRoute(route.fileIds))
-                            }
-                        )
-                    }
-                    entry<IdentifyRoute> { route ->
-                        val editByHand = {
-                            backStack.openOrReturnTo(EditBooksRoute(route.fileIds))
+                    entry<ReviewGroupRoute>(metadata = corrections.group.metadata) { route ->
+                        CompositionLocalProvider(
+                            LocalCoverPlaces provides corrections.groupPlaces
+                        ) {
+                            ReviewGroupScreen(
+                                fileIds = route.fileIds,
+                                viewModel = reviewViewModel,
+                                snackbar = snackbar,
+                                entrance = corrections.group,
+                                onBack = { corrections.close(route) },
+                                // Se cierra sola al aprobar todo: se quita ella y no la que esté
+                                // encima.
+                                onFinish = {
+                                    corrections.group.vanish()
+                                    backStack.close(route)
+                                },
+                                onBookClick = { bookUri -> backStack.open(ReaderRoute(bookUri)) },
+                                onEdit = corrections::editByHand,
+                                onIdentify = { corrections.identify(IdentifyRoute(it)) }
+                            )
                         }
-                        IdentifySearchScreen(
-                            target = route,
-                            onClose = { backStack.close(route) },
-                            onWorkClick = { entryId ->
-                                backStack.open(IdentifyDetailsRoute(route, entryId))
-                            },
-                            onEditByHand = editByHand.takeIf { route.fileIds.isNotEmpty() }
-                        )
                     }
-                    entry<IdentifyDetailsRoute> { route ->
+                    entry<EditBooksRoute>(metadata = corrections.edit.metadata) { route ->
+                        CompositionLocalProvider(
+                            LocalCoverPlaces provides corrections.editPlaces
+                        ) {
+                            EditBooksScreen(
+                                fileIds = route.fileIds,
+                                known = remember(route) { knownBooks(route.fileIds) },
+                                entrance = corrections.edit,
+                                onClose = { corrections.close(route) },
+                                onSaved = corrections::finish,
+                                onSearchInCatalog = {
+                                    corrections.identify(IdentifyRoute(route.fileIds))
+                                }
+                            )
+                        }
+                    }
+                    entry<IdentifyRoute>(metadata = corrections.search.metadata) { route ->
+                        val editByHand = { corrections.editByHand(route.fileIds) }
+                        CompositionLocalProvider(
+                            LocalCoverPlaces provides corrections.searchPlaces
+                        ) {
+                            IdentifySearchScreen(
+                                target = route,
+                                known = remember(route) { knownSubject(route) },
+                                entrance = corrections.search,
+                                onClose = { corrections.close(route) },
+                                onWorkClick = { entryId, books ->
+                                    corrections.choose(route, entryId, books)
+                                },
+                                onEditByHand = editByHand.takeIf { route.fileIds.isNotEmpty() }
+                            )
+                        }
+                    }
+                    entry<IdentifyDetailsRoute>(metadata = corrections.details.metadata) { route ->
                         val onIdentified: (Identification?) -> Unit = { done ->
-                            backStack.closeCorrection()
+                            corrections.finish()
                             done?.goneSeriesId?.let { backStack.replaceSeries(it, done.seriesId) }
                         }
                         IdentifyDetailsScreen(
                             target = route.target,
                             entryId = route.entryId,
-                            onBack = { backStack.close(route) },
-                            onFilesSaved = { backStack.closeCorrection() },
+                            known = remember(route) { knownSubject(route.target) },
+                            entrance = corrections.details,
+                            onBack = { corrections.close(route) },
+                            onFilesSaved = corrections::finish,
                             onSaveSeries = { seriesId, title ->
                                 reviewViewModel.identifySeries(
                                     seriesId,

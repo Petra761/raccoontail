@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -31,11 +32,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.util.lerp
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import app.raccoontail.navigation.sheetEnters
 import app.raccoontail.navigation.sheetLeaves
+import kotlinx.coroutines.flow.first
 
 private const val FLY_MILLIS = 380
 private const val TURN_MILLIS = 25
@@ -45,20 +48,24 @@ private const val MOST_TURNS = 8
 private const val ENTER_MILLIS = FLY_MILLIS + TURN_MILLIS * MOST_TURNS
 private const val LEAVE_MILLIS = 280
 
+/** Lo que queda de la vuelta cuando los libros ya están, a la vista, en su sitio. */
+private const val BACK_HOME = 0.04f
+
 private val Flying = CubicBezierEasing(0.3f, 0.8f, 0.3f, 1f)
 private val Returning = CubicBezierEasing(0.4f, 0f, 0.3f, 1f)
 
 /**
  * Los libros que pasan de una pantalla a la siguiente, como los que salen de su caja y se reparten
  * en las repisas. Al volver con la flecha, lo contrario.
- *
- * @param places las portadas de la pantalla de antes, por su archivo.
  */
-class BooksEntrance(private val places: CoverPlaces) {
+class BooksEntrance {
     private enum class Mode { SHEET, FLIGHT, CUT }
 
     private var mode by mutableStateOf(Mode.SHEET)
     private var fileIds = emptyList<Long>()
+
+    /** Las portadas de la pantalla de antes, por su archivo. */
+    private var places: CoverPlaces? = null
     private var sources = emptyList<CoverPlace>()
 
     /** Se guardan aparte: la pantalla de antes se quita mientras se ve esta. */
@@ -67,17 +74,22 @@ class BooksEntrance(private val places: CoverPlaces) {
     /** En `false`, la pantalla está quieta o se mueve como una hoja cualquiera. */
     internal val isFlying get() = mode == Mode.FLIGHT
 
-    /** Antes de abrir la pantalla con los libros de [fileIds]. */
-    fun enter(fileIds: List<Long>, animates: Boolean) {
+    /**
+     * Antes de abrir la pantalla con los libros de [fileIds], que salen de [places]. Con `null` no
+     * vuelan: de la pantalla de antes no salen libros.
+     */
+    fun enter(places: CoverPlaces?, fileIds: List<Long>, animates: Boolean) {
+        this.places = places
         this.fileIds = fileIds
         findSources()
         mode = if (animates && sources.isNotEmpty()) Mode.FLIGHT else Mode.SHEET
         if (!isFlying) finish()
     }
 
-    /** Antes de cerrarla con la flecha. */
-    fun leave(animates: Boolean) {
-        mode = if (animates) Mode.FLIGHT else Mode.SHEET
+    /** Antes de cerrarla. Los libros van a [places], que puede ser otra pantalla. */
+    fun leave(places: CoverPlaces?, animates: Boolean) {
+        this.places = places
+        mode = if (animates && places != null) Mode.FLIGHT else Mode.SHEET
     }
 
     /** Antes de quitarla de golpe, porque ya no le queda ningún libro. */
@@ -86,7 +98,7 @@ class BooksEntrance(private val places: CoverPlaces) {
     }
 
     internal fun findSources() {
-        val found = fileIds.mapNotNull { id -> places.find(id)?.let { id to it } }
+        val found = fileIds.mapNotNull { id -> places?.find(id)?.let { id to it } }
         bounds = found.mapNotNull { (id, place) -> place.bounds?.let { id to it } }.toMap()
         sources = found.map { (_, place) -> place }
     }
@@ -96,8 +108,12 @@ class BooksEntrance(private val places: CoverPlaces) {
         sources.forEach { it.isHidden = true }
     }
 
-    internal fun finish() {
+    internal fun showSources() {
         sources.forEach { it.isHidden = false }
+    }
+
+    internal fun finish() {
+        showSources()
         sources = emptyList()
         mode = Mode.SHEET
     }
@@ -189,7 +205,14 @@ fun BooksEntranceBox(entrance: BooksEntrance, background: Color, content: @Compo
         withFrameNanos {}
         if (isLeaving) entrance.findSources()
         entrance.hideSources()
+        if (!isLeaving) return@LaunchedEffect
+        // Al quitar esta pantalla ya tienen que verse: si no, su sitio parpadea.
+        snapshotFlow { elapsed.value }.first { it < BACK_HOME * ENTER_MILLIS }
+        entrance.showSources()
     }
+    // Si se estaba escribiendo, la marca del cursor se quedaría a la vista hasta el final.
+    val focus = LocalFocusManager.current
+    LaunchedEffect(isLeaving) { if (isLeaving) focus.clearFocus() }
     val hasEntered = transition.currentState == EnterExitState.Visible && !isLeaving
     LaunchedEffect(hasEntered) { if (hasEntered) entrance.finish() }
     DisposableEffect(entrance) { onDispose { entrance.finish() } }

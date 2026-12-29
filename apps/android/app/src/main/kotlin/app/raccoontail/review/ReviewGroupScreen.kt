@@ -55,7 +55,6 @@ import app.raccoontail.design.ObiButton
 import app.raccoontail.design.PaperButton
 import app.raccoontail.design.ShelfBoard
 import app.raccoontail.design.obi
-import app.raccoontail.design.systemAnimationsEnabled
 import app.raccoontail.design.theme.Paper
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.design.theme.SectionStyle
@@ -68,6 +67,7 @@ import app.raccoontail.flight.BooksEntrance
 import app.raccoontail.flight.BooksEntranceBox
 import app.raccoontail.flight.appearsAfterBooks
 import app.raccoontail.flight.appearsWithBooks
+import app.raccoontail.flight.coverPlace
 import app.raccoontail.flight.fliesFromBefore
 import app.raccoontail.flight.part
 import app.raccoontail.navigation.hasBackButton
@@ -90,20 +90,15 @@ fun ReviewGroupScreen(
     snackbar: SnackbarHostState,
     entrance: BooksEntrance,
     onBack: () -> Unit,
+    onFinish: () -> Unit,
     onBookClick: (bookUri: String) -> Unit,
     onEdit: (fileIds: List<Long>) -> Unit,
     onIdentify: (fileIds: List<Long>) -> Unit
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val group = entries?.groupOf(fileIds)
-    val animates = systemAnimationsEnabled()
-
     val finished = entries != null && group == null
-    val leave = {
-        entrance.leave(animates)
-        onBack()
-    }
-    BackHandler(enabled = hasBackButton() && !finished, onBack = leave)
+    BackHandler(enabled = hasBackButton() && !finished, onBack = onBack)
 
     BookTheme(palette = null) {
         BooksEntranceBox(entrance, LocalBookColors.current.background) {
@@ -111,15 +106,12 @@ fun ReviewGroupScreen(
                 group = group,
                 isFinished = finished,
                 snackbar = snackbar,
-                onBack = leave,
+                onBack = onBack,
                 onBookClick = onBookClick,
                 onEdit = onEdit,
                 onIdentify = onIdentify,
                 // En la revisión se ve cómo se va la caja.
-                onFinish = {
-                    entrance.vanish()
-                    onBack()
-                },
+                onFinish = onFinish,
                 onApprove = { books ->
                     // Si queda alguno, los demás saltan aquí mismo.
                     viewModel.approve(books, showsMove = books.size == group?.books?.size)
@@ -310,6 +302,7 @@ private fun OpenableCover(volume: VolumeInReview, onOpen: () -> Unit, modifier: 
         modifier =
             modifier
                 .fliesFromBefore(book.fileId, volume.index)
+                .coverPlace(book.fileId)
                 .clickable(
                     onClickLabel = stringResource(R.string.review_open_book),
                     role = Role.Button,

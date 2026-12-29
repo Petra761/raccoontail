@@ -45,8 +45,11 @@ fun MutableList<NavKey>.openOrReturnTo(route: NavKey) {
 
 /** Cierra las pantallas con las que se corrige un libro o una serie: ya se guardó. */
 fun MutableList<NavKey>.closeCorrection() {
-    removeAll { it is IdentifyRoute || it is IdentifyDetailsRoute || it is EditBooksRoute }
+    removeAll { it.isCorrection }
 }
+
+internal val NavKey.isCorrection: Boolean
+    get() = this is IdentifyRoute || this is IdentifyDetailsRoute || this is EditBooksRoute
 
 /** La serie se unió a otra: su ficha pasa a ser la de la que queda. */
 fun MutableList<NavKey>.replaceSeries(oldId: Long, newId: Long) {

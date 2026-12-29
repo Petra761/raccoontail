@@ -3,12 +3,15 @@ package app.raccoontail.design
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -135,6 +139,7 @@ fun ObiButton(
  * Botón secundario: papel con el borde del color del texto.
  *
  * @param isSmall para los que van en una tarjeta o de dos en dos. Su borde es más fino.
+ * @param icon un dibujo delante del texto.
  */
 @Composable
 fun PaperButton(
@@ -142,7 +147,8 @@ fun PaperButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isSmall: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    icon: Painter? = null
 ) {
     val colors = LocalBookColors.current
     val paper =
@@ -157,21 +163,33 @@ fun PaperButton(
         onClick = onClick,
         modifier = modifier.fadedUnless(enabled).clip(PaperShape).then(paper),
         isSmall = isSmall,
-        enabled = enabled
+        enabled = enabled,
+        icon = icon
     )
 }
 
 private fun Modifier.fadedUnless(enabled: Boolean) = if (enabled) this else alpha(0.45f)
 
-/** Acción menor: un texto subrayado, sin caja. */
+/**
+ * Acción menor: un texto subrayado, sin caja.
+ *
+ * @param isInText empieza donde el texto de encima, y es algo más pequeño.
+ */
 @Composable
-fun LinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun LinkButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isInText: Boolean = false
+) {
     BookButton(
         text = text,
         color = LocalContentColor.current,
         onClick = onClick,
         modifier = modifier.clip(PaperShape),
-        decoration = TextDecoration.Underline
+        decoration = TextDecoration.Underline,
+        isSmall = isInText,
+        sidePadding = if (isInText) 0.dp else 16.dp
     )
 }
 
@@ -183,16 +201,20 @@ private fun BookButton(
     modifier: Modifier,
     decoration: TextDecoration? = null,
     isSmall: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    icon: Painter? = null,
+    sidePadding: Dp = if (isSmall) 10.dp else 16.dp
 ) {
-    Box(
+    Row(
         modifier =
             modifier
                 .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
                 .heightIn(min = if (isSmall) SmallButtonHeight else ButtonHeight)
-                .padding(horizontal = if (isSmall) 10.dp else 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
+                .padding(horizontal = sidePadding, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = color)
         Text(
             text = text,
             color = color,

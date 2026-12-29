@@ -23,9 +23,11 @@ private const val STILL = 0.5f
 /**
  * Un libro que aún no llega: una faja sube y baja por su sitio. El tamaño lo pone [modifier].
  * TalkBack no la lee: quien la usa dice qué se espera.
+ *
+ * @param isOverPicture debajo ya hay algo que se tiene que ver.
  */
 @Composable
-fun SlidingObi(modifier: Modifier = Modifier) {
+fun SlidingObi(modifier: Modifier = Modifier, isOverPicture: Boolean = false) {
     val colors = LocalBookColors.current
     val place =
         if (systemAnimationsEnabled()) {
@@ -44,7 +46,7 @@ fun SlidingObi(modifier: Modifier = Modifier) {
         }
     Spacer(
         modifier.clipToBounds().drawBehind {
-            drawRect(colors.paperStrong)
+            if (!isOverPicture) drawRect(colors.paperStrong)
             drawBand(colors, place?.value ?: STILL)
         }
     )

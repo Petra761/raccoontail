@@ -1,10 +1,8 @@
 package app.raccoontail.review
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -13,27 +11,21 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.GenericShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
-import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.dashedBorder
 import app.raccoontail.design.obi
@@ -50,6 +42,7 @@ import app.raccoontail.flight.coverPlace
 import app.raccoontail.shelf.bookEdge
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.COVER_RATIO
+import app.raccoontail.ui.components.ClothCover
 
 // Los libros que asoman de cada caja. Son dibujos: TalkBack lee la etiqueta.
 
@@ -62,7 +55,6 @@ private val BookHeight = BookWidth / COVER_RATIO
 /** Lo que asoma cada libro por detrás del siguiente, si caben. */
 private val MostStep = 31.dp
 
-private val Cloth = Color(0xFF5D6478)
 private val LockedBand = Color(0xFFA3262A)
 
 /** Los libros nuevos de una serie, uno detrás de otro. */
@@ -104,6 +96,7 @@ internal fun BoxScope.SameVolumeBooks(entry: ReviewEntry.SameVolume, box: Review
         Modifier
             .inBox(BookWidth + 14.dp)
             .movesWith(box, BoxedBook(entry.book.fileId, index = 1))
+            .coverPlace(entry.book.fileId)
     ) {
         PendingCover(entry.book, Modifier.fillMaxWidth())
         CoverBand(
@@ -189,66 +182,6 @@ internal fun PendingCover(book: PendingBook, modifier: Modifier = Modifier) {
     } else {
         val isUnknown = book.lookup != LookupState.DONE || book.needsCheck || book.needsChoice
         ClothCover(if (isUnknown) null else book.title, modifier, showsDoubt = isUnknown)
-    }
-}
-
-/** Una tapa de tela lisa, para un libro sin portada. */
-@Composable
-internal fun ClothCover(
-    title: String?,
-    modifier: Modifier = Modifier,
-    showsDoubt: Boolean = false
-) {
-    Box(
-        modifier =
-            modifier
-                .aspectRatio(COVER_RATIO)
-                .clip(RoundedCornerShape(2.dp, 4.dp, 4.dp, 2.dp))
-                .background(Cloth)
-                .weave()
-                .bookEdge()
-                .clearAndSetSemantics {}
-                .padding(start = 10.dp, top = 8.dp, end = 6.dp),
-        contentAlignment = Alignment.TopCenter
-    ) {
-        val density = LocalDensity.current
-        if (showsDoubt) {
-            Text(
-                text = "?",
-                modifier = Modifier.padding(top = 18.dp),
-                color = Color.White,
-                fontFamily = DisplayFont,
-                // Fijo: la portada no crece con la letra.
-                fontSize = with(density) { 34.dp.toSp() },
-                lineHeight = with(density) { 40.dp.toSp() }
-            )
-        } else if (title != null) {
-            Text(
-                text = title,
-                color = Color.White,
-                style = LabelStyle.copy(
-                    fontSize = with(density) { 13.dp.toSp() },
-                    lineHeight = with(density) { 17.dp.toSp() }
-                ),
-                textAlign = TextAlign.Center,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 5
-            )
-        }
-    }
-}
-
-/** La trama de la tela: rayas claras en diagonal. */
-private fun Modifier.weave() = drawWithCache {
-    val gap = 7.dp.toPx()
-    val width = 2.dp.toPx()
-    val color = Color.White.copy(alpha = 0.06f)
-    onDrawBehind {
-        var start = 0f
-        while (start < size.width + size.height) {
-            drawLine(color, Offset(start, 0f), Offset(start - size.height, size.height), width)
-            start += gap
-        }
     }
 }
 

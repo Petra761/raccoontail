@@ -10,6 +10,9 @@ import androidx.compose.ui.unit.dp
 import app.raccoontail.design.ButtonRow
 import app.raccoontail.design.LocalBookColors
 
+/** Lo que tarda en desvanecerse, desde arriba, lo que pasa por debajo de [BottomBar]. */
+internal val BottomBarFade = 14.dp
+
 /** Los botones fijos de abajo. Lo que se desliza se desvanece al llegar a ellos. */
 @Composable
 fun BottomBar(modifier: Modifier = Modifier, buttons: @Composable () -> Unit) {
@@ -18,7 +21,7 @@ fun BottomBar(modifier: Modifier = Modifier, buttons: @Composable () -> Unit) {
         modifier =
             modifier
                 .drawBehind {
-                    val fade = 14.dp.toPx()
+                    val fade = BottomBarFade.toPx()
                     drawRect(
                         Brush.verticalGradient(
                             listOf(background.copy(alpha = 0f), background),

@@ -160,15 +160,7 @@ class ReviewBoxes {
 private fun fileKey(fileId: Long) = "file-$fileId"
 
 /** Los archivos nuevos de una caja. */
-internal val ReviewEntry.fileIds: Set<Long>
-    get() =
-        when (this) {
-            is ReviewEntry.SeriesGroup -> books.mapTo(mutableSetOf()) { it.fileId }
-            is ReviewEntry.SameVolume -> setOf(book.fileId)
-            is ReviewEntry.ExactCopy -> setOf(book.fileId)
-            is ReviewEntry.Unreadable -> setOf(book.fileId)
-            is ReviewEntry.Suggestion -> emptySet()
-        }
+internal val ReviewEntry.fileIds: Set<Long> get() = pendingBooks.mapTo(mutableSetOf()) { it.fileId }
 
 /** Con qué se reconoce una caja aunque cambien su título o sus libros. */
 private val ReviewEntry.keys: Set<String>

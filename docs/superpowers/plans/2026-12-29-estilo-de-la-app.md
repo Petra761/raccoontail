@@ -251,10 +251,10 @@ class CoverColorsRepository {
 - En "Completar datos", lo que se escribe en el campo Título aparece a la vez en la tapa del libro. El error sale debajo del campo.
 - Cada tipo se elige con un libro que enseña hacia dónde se abre, según `openingSide`. Se ofrecen los mismos tipos que hoy.
 
-- [ ] Pruebas: `colorsOf` da lo mismo que se guarda hoy para el estante, y `null` con un archivo dañado; elegir "Del catálogo" cambia la portada y sus colores; el botón − no baja de 0; buscando, sin resultados y sin conexión muestran su texto
-- [ ] Verlas fallar, escribir el código y verlas pasar
-- [ ] Comparar con las láminas 17 a 19
-- [ ] Commit: `feat: identificar un libro con su portada delante`
+- [x] Pruebas: `colorsOf` da lo mismo que se guarda hoy para el estante, y `null` con un archivo dañado; elegir "Del catálogo" cambia la portada y sus colores; el botón − no baja de 0; buscando, sin resultados y sin conexión muestran su texto
+- [x] Verlas fallar, escribir el código y verlas pasar
+- [x] Comparar con las láminas 17 a 19
+- [x] Commit: `feat: identificar un libro con su portada delante`
 
 ## Tarea 10: ajustes, carpetas e ignorados
 

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.design.ShelfBoard
+import app.raccoontail.design.bookEdge
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.design.theme.rgb

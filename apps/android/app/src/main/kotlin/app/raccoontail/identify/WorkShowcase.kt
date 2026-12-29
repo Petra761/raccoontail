@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import app.raccoontail.R
 import app.raccoontail.data.catalog.SavedWork
 import app.raccoontail.data.series.coverColors
+import app.raccoontail.design.COVER_RATIO
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.ShelfBoard
 import app.raccoontail.design.SlidingObi
@@ -47,7 +48,6 @@ import app.raccoontail.domain.SeriesKind
 import app.raccoontail.flight.coverPlace
 import app.raccoontail.shelf.ScreenMargin
 import app.raccoontail.shelf.coverTint
-import app.raccoontail.ui.components.COVER_RATIO
 import app.raccoontail.ui.components.CatalogCover
 import app.raccoontail.ui.kindName
 import kotlinx.coroutines.Dispatchers

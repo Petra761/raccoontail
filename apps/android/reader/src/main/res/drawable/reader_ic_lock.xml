@@ -1,0 +1,13 @@
+<!-- Un libro protegido. Dibujado para RaccoonTail. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="28dp"
+  android:height="28dp"
+  android:viewportWidth="28"
+  android:viewportHeight="28">
+  <path
+    android:pathData="M8 13h12a2 2 0 0 1 2 2v7a2 2 0 0 1 -2 2H8a2 2 0 0 1 -2 -2v-7a2 2 0 0 1 2 -2zM9.5 13V9.5a4.5 4.5 0 0 1 9 0V13"
+    android:strokeWidth="2.4"
+    android:strokeColor="#000"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
+</vector>

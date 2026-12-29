@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,6 +72,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.PaperShape
+import app.raccoontail.design.SlidingObi
+import app.raccoontail.design.dashedBorder
+import app.raccoontail.design.rememberLateWait
 import app.raccoontail.design.systemAnimationsEnabled
 import app.raccoontail.design.theme.rgb
 import kotlin.math.abs
@@ -81,6 +85,11 @@ private val ButtonBackground = Color(0xD1141A26)
 
 /** Papel de la miniatura, como el de una foto instantánea. */
 private val PhotoPaper = Color(0xFFF7F2EA)
+
+/** Mientras no se conoce la ilustración, se le da esta forma. */
+private const val LOADING_RATIO = 4f / 3f
+private val LoadingBackground = Color(0xFF24262D)
+private val FrameColor = Color(0xFFC3C8D6)
 
 /** Lado largo de la miniatura. */
 private val ThumbnailSide = 104.dp
@@ -236,6 +245,35 @@ private sealed interface LoadState {
     data class Ready(val image: ImageBitmap) : LoadState
 }
 
+/** El marco vacío de una ilustración que no se abre. */
+@Composable
+private fun FailedIllustration() {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxWidth(0.62f)
+                    .aspectRatio(LOADING_RATIO)
+                    .dashedBorder(FrameColor, width = 2.5.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.reader_ic_no_image),
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = FrameColor
+            )
+        }
+        Text(
+            text = stringResource(R.string.reader_illustration_failed),
+            color = Color.White,
+            style = LabelStyle.copy(fontSize = 16.sp, lineHeight = 24.sp),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 36.dp).padding(top = 22.dp)
+        )
+    }
+}
+
 @Composable
 private fun IllustrationPage(
     illustration: Illustration,
@@ -255,17 +293,21 @@ private fun IllustrationPage(
         modifier = Modifier.fillMaxSize().background(background),
         contentAlignment = Alignment.Center
     ) {
+        val isLate = rememberLateWait(state == LoadState.Loading)
         when (val loaded = state) {
-            LoadState.Loading -> CircularProgressIndicator(color = Color.White)
+            LoadState.Loading ->
+                if (isLate) {
+                    SlidingObi(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(LOADING_RATIO)
+                                .background(LoadingBackground),
+                        isOverPicture = true
+                    )
+                }
 
-            LoadState.Failed ->
-                Text(
-                    text = stringResource(R.string.reader_illustration_failed),
-                    color = Color.White,
-                    style = LabelStyle.copy(fontSize = 16.sp, lineHeight = 24.sp),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(32.dp)
-                )
+            LoadState.Failed -> FailedIllustration()
 
             is LoadState.Ready -> {
                 val screen =

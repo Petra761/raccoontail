@@ -51,6 +51,7 @@ import app.raccoontail.design.OptionRows
 import app.raccoontail.design.PaperDialog
 import app.raccoontail.design.ShelfBoard
 import app.raccoontail.design.TabSheet
+import app.raccoontail.design.bookEdge
 import app.raccoontail.design.emptySpot
 import app.raccoontail.design.rememberBookPalette
 import app.raccoontail.design.theme.DisplayFont
@@ -59,7 +60,6 @@ import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.shelf.VolumeStatusSample
-import app.raccoontail.shelf.bookEdge
 import app.raccoontail.shelf.previewShelf
 import app.raccoontail.shelf.shortNumber
 import app.raccoontail.shelf.statusName

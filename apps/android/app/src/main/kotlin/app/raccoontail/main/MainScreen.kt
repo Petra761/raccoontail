@@ -8,19 +8,13 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.plus
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -30,6 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -40,7 +37,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.data.series.ShelfSettings
-import app.raccoontail.design.AnimatedLogo
 import app.raccoontail.design.BookBar
 import app.raccoontail.design.NoticeKind
 import app.raccoontail.design.NoticeObi
@@ -56,7 +52,6 @@ import app.raccoontail.shelf.ShelfViewSheet
 import app.raccoontail.shelf.previewShelf
 import app.raccoontail.shelf.shelfSection
 import app.raccoontail.shelf.shelfUiState
-import app.raccoontail.ui.components.CenteredMessage
 import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.LogoTitle
 import app.raccoontail.ui.components.NoticeHost
@@ -116,6 +111,7 @@ fun MainScreen(
     ) { innerPadding ->
         val parts = remember(shelf) { shelf?.let(::ShelfParts) }
         val above = noticesAndCards(content, shelf)
+        val farewell = rememberScanFarewell(content)
         KeepAtStart(list, firstKey = above)
         // Con una hoja abierta, "Tu estante" sube para ver detrás lo que cambia.
         LaunchedEffect(openSheet, shelf?.settings, shelf?.filters) {
@@ -144,12 +140,15 @@ fun MainScreen(
                 when (content) {
                     is MainContent.Loading -> Unit
 
-                    is MainContent.NoFolders -> item { NoFoldersMessage(onChooseFolderClick) }
-
-                    is MainContent.FirstScan -> item { FirstScanMessage(content) }
-
-                    is MainContent.NoBooks ->
-                        item { NoBooksMessage(content.folderName, onChooseFolderClick) }
+                    is MainContent.NoFolders, is MainContent.FirstScan, is MainContent.NoBooks ->
+                        // La misma escena en los tres: así pasa de uno a otro sin cortes.
+                        item(key = "scene", contentType = "scene") {
+                            FirstScanScene(
+                                content = content,
+                                onChooseFolder = onChooseFolderClick,
+                                farewell = farewell
+                            )
+                        }
 
                     is MainContent.Library -> {
                         content.folderWithoutAccess?.let { folderName ->
@@ -159,7 +158,11 @@ fun MainScreen(
                         }
                         content.reviewNotice?.let { notice ->
                             item(key = "review", contentType = "notice") {
-                                ReviewNoticeCard(notice, onClick = onReviewClick)
+                                ReviewNoticeCard(
+                                    notice = notice,
+                                    onClick = onReviewClick,
+                                    onPlaced = { farewell.notice = it }
+                                )
                             }
                         }
                         if (shelf != null && parts != null) {
@@ -176,6 +179,7 @@ fun MainScreen(
                     }
                 }
             }
+            ScanFarewellOverlay(farewell, content)
         }
     }
 
@@ -212,79 +216,9 @@ private fun noticesAndCards(content: MainContent, shelf: ShelfUiState?): List<Bo
     )
 }
 
-/** Primera vez (V02): qué hacer para tener libros. */
-@Composable
-private fun NoFoldersMessage(onChooseFolderClick: () -> Unit) {
-    CenteredMessage(
-        title = stringResource(R.string.main_no_folders_title),
-        message = stringResource(R.string.main_no_folders),
-        image = { FolderImage() },
-        action = {
-            Button(onClick = onChooseFolderClick) {
-                Text(stringResource(R.string.main_choose_folder))
-            }
-        }
-    )
-}
-
-/** Primera revisión (V03): por dónde va. */
-@Composable
-private fun FirstScanMessage(scan: MainContent.FirstScan) {
-    CenteredMessage(
-        title = stringResource(R.string.main_first_scan_title, scan.folderName),
-        message = stringResource(R.string.main_first_scan),
-        image = { AnimatedLogo(Modifier.width(120.dp)) },
-        action = {
-            if (scan.total == 0) {
-                LinearProgressIndicator()
-            } else {
-                LinearProgressIndicator(progress = { scan.done.toFloat() / scan.total })
-                Text(
-                    pluralStringResource(
-                        R.plurals.main_first_scan_count,
-                        scan.total,
-                        scan.done,
-                        scan.total
-                    )
-                )
-            }
-        }
-    )
-}
-
-/** Carpeta sin EPUB (V04): por qué no hay libros y qué hacer. */
-@Composable
-private fun NoBooksMessage(folderName: String?, onChooseFolderClick: () -> Unit) {
-    CenteredMessage(
-        title =
-            if (folderName == null) {
-                stringResource(R.string.main_no_books_title_several)
-            } else {
-                stringResource(R.string.main_no_books_title, folderName)
-            },
-        message = stringResource(R.string.main_no_books),
-        image = { FolderImage() },
-        action = {
-            Button(onClick = onChooseFolderClick) {
-                Text(stringResource(R.string.main_choose_other_folder))
-            }
-        }
-    )
-}
-
-@Composable
-private fun FolderImage() {
-    Icon(
-        painter = painterResource(R.drawable.ic_folder),
-        contentDescription = null,
-        modifier = Modifier.size(48.dp),
-        tint = MaterialTheme.colorScheme.primary
-    )
-}
-
 /** Aviso de que hay algo por revisar. Tocarlo abre la revisión. */
 @Composable
-private fun ReviewNoticeCard(notice: ReviewNotice, onClick: () -> Unit) {
+private fun ReviewNoticeCard(notice: ReviewNotice, onClick: () -> Unit, onPlaced: (Rect) -> Unit) {
     val text =
         when (notice) {
             is ReviewNotice.NewBooks -> R.plurals.main_review_notice
@@ -296,7 +230,10 @@ private fun ReviewNoticeCard(notice: ReviewNotice, onClick: () -> Unit) {
         // escribe en el texto.
         text = pluralStringResource(text, notice.count, notice.count),
         onClick = onClick,
-        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+        modifier =
+            Modifier
+                .padding(top = 4.dp, bottom = 8.dp)
+                .onPlaced { onPlaced(it.boundsInRoot()) }
     )
 }
 

@@ -4,7 +4,7 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.raccoontail.data.catalog.SavedWork
-import app.raccoontail.shelf.bookEdge
+import app.raccoontail.design.bookEdge
 
 /**
  * Portada de una obra del catálogo, como [BookCover]. Si no está guardada en el celular se ve

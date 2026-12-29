@@ -301,10 +301,10 @@ La portada y el tipo de obra no van aquí: el libro que vuela ya los trae.
 fun filledSpots(done: Int, total: Int, spots: Int): Int
 ```
 
-- [ ] Pruebas: `filledSpots` con 0 de 0, 1 de 124, 124 de 124 y 3 de 3; sin total no se muestra ningún número; el contador se anuncia sin repetirse en cada libro; cada error del libro muestra su texto y "Volver"
-- [ ] Verlas fallar, escribir el código y verlas pasar
-- [ ] Comparar con las láminas 23 a 25
-- [ ] Commit: `feat: llenar la repisa en la primera revisión`
+- [x] Pruebas: `filledSpots` con 0 de 0, 1 de 124, 124 de 124 y 3 de 3; sin total no se muestra ningún número; el contador se anuncia sin repetirse en cada libro; cada error del libro muestra su texto y "Volver"
+- [x] Verlas fallar, escribir el código y verlas pasar
+- [x] Comparar con las láminas 23 a 25
+- [x] Commit: `feat: llenar la repisa en la primera revisión`
 
 ## Tarea 13: comprobación y documentos
 

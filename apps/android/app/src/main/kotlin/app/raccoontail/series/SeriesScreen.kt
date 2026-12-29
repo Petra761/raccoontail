@@ -66,6 +66,7 @@ import app.raccoontail.design.ObiButton
 import app.raccoontail.design.PaperMenu
 import app.raccoontail.design.PaperMenuItem
 import app.raccoontail.design.RibbonMark
+import app.raccoontail.design.bookEdge
 import app.raccoontail.design.dashedBorder
 import app.raccoontail.design.rememberBookPalette
 import app.raccoontail.design.systemAnimationsEnabled
@@ -84,7 +85,6 @@ import app.raccoontail.flight.coverPlace
 import app.raccoontail.navigation.hasBackButton
 import app.raccoontail.shelf.ScreenMargin
 import app.raccoontail.shelf.ShelfActions
-import app.raccoontail.shelf.bookEdge
 import app.raccoontail.shelf.dottedLine
 import app.raccoontail.shelf.isMissing
 import app.raccoontail.shelf.previewShelf

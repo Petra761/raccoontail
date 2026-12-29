@@ -426,28 +426,6 @@ private fun LoadingBook() {
     }
 }
 
-@Composable
-private fun OpenBookFailed(error: OpenBookError, onBack: () -> Unit) {
-    val message =
-        when (error) {
-            OpenBookError.UNREADABLE -> R.string.reader_error_unreadable
-            OpenBookError.UNSUPPORTED -> R.string.reader_error_unsupported
-            OpenBookError.PROTECTED -> R.string.reader_error_protected
-        }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = stringResource(message),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center
-        )
-        ObiButton(stringResource(R.string.reader_back), onClick = onBack)
-    }
-}
-
 /**
  * Oculta la hora y los botones de Android mientras se lee, para que el texto ocupe
  * toda la pantalla. Deslizar desde el borde los trae un momento.

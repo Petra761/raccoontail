@@ -16,14 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.raccoontail.design.ClothCover
 import app.raccoontail.design.ShelfBoard
+import app.raccoontail.design.bookEdge
 import app.raccoontail.flight.appearsAfterBooks
 import app.raccoontail.flight.coverPlace
 import app.raccoontail.flight.fliesFromBefore
 import app.raccoontail.shelf.ScreenMargin
-import app.raccoontail.shelf.bookEdge
 import app.raccoontail.ui.components.BookCover
-import app.raccoontail.ui.components.ClothCover
 
 // Los libros que se corrigen. Llegan volando desde la pantalla de antes, y de aquí salen a la
 // siguiente. Son dibujos: TalkBack lee el nombre del archivo.

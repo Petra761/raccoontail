@@ -37,10 +37,10 @@ import app.raccoontail.design.ObiButton
 import app.raccoontail.design.PaperButton
 import app.raccoontail.design.PaperDialog
 import app.raccoontail.design.ShelfBoard
+import app.raccoontail.design.bookEdge
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.formatVolume
 import app.raccoontail.flight.part
-import app.raccoontail.shelf.bookEdge
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.FileName
 import app.raccoontail.ui.components.PaperSlip

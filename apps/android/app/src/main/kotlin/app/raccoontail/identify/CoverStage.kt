@@ -39,6 +39,7 @@ import androidx.compose.ui.util.lerp
 import app.raccoontail.R
 import app.raccoontail.data.catalog.CoverChoice
 import app.raccoontail.data.catalog.SavedWork
+import app.raccoontail.design.COVER_RATIO
 import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.PaperShape
@@ -47,7 +48,6 @@ import app.raccoontail.design.obi
 import app.raccoontail.design.systemAnimationsEnabled
 import app.raccoontail.flight.appearsAfterBooks
 import app.raccoontail.flight.fliesFromBefore
-import app.raccoontail.ui.components.COVER_RATIO
 import app.raccoontail.ui.components.CatalogCover
 
 /** Lo que mide la portada que no se elige. */

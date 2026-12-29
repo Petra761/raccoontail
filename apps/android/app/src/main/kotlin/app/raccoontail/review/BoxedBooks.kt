@@ -26,7 +26,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.design.COVER_RATIO
+import app.raccoontail.design.ClothCover
 import app.raccoontail.design.LocalBookColors
+import app.raccoontail.design.bookEdge
 import app.raccoontail.design.dashedBorder
 import app.raccoontail.design.obi
 import app.raccoontail.design.theme.DisplayFont
@@ -39,10 +42,7 @@ import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.UnreadableReason
 import app.raccoontail.flight.coverPlace
-import app.raccoontail.shelf.bookEdge
 import app.raccoontail.ui.components.BookCover
-import app.raccoontail.ui.components.COVER_RATIO
-import app.raccoontail.ui.components.ClothCover
 
 // Los libros que asoman de cada caja. Son dibujos: TalkBack lee la etiqueta.
 

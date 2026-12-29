@@ -43,6 +43,8 @@ class MainScreenTest {
 
     private var settings by mutableStateOf(ShelfSettings())
     private var filters by mutableStateOf(ShelfFilters())
+    private var content by mutableStateOf<MainContent>(MainContent.Library())
+    private var isReviewOpen = false
 
     @Test
     fun `la solapa de filtros anuncia cuantos hay`() {
@@ -140,7 +142,8 @@ class MainScreenTest {
 
     @Test
     fun `la carpeta sin acceso va antes que los libros nuevos`() {
-        show(content = MainContent.Library(newBookCount = 3, folderWithoutAccess = "Novelas"))
+        content = MainContent.Library(newBookCount = 3, folderWithoutAccess = "Novelas")
+        show()
 
         val access = compose.onNodeWithText("Novelas", substring = true).getUnclippedBoundsInRoot()
         val review = compose.onNodeWithText("3 libros", substring = true).getUnclippedBoundsInRoot()
@@ -148,13 +151,26 @@ class MainScreenTest {
         assertTrue(access.bottom <= review.top)
     }
 
+    @Test
+    fun `al acabar la primera revision espera al aviso y se quita de en medio`() {
+        content = MainContent.FirstScan("Novelas", done = 20, total = 20)
+        show(series = emptyList())
+        compose.waitForIdle()
+
+        // Primero termina la revisión y, un poco después, se sabe cuántos hay.
+        content = MainContent.Library()
+        compose.waitForIdle()
+        content = MainContent.Library(newBookCount = 20)
+
+        compose.onNodeWithText("Revisando", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("20 libros nuevos para revisar").performClick()
+        assertTrue(isReviewOpen)
+    }
+
     /** Una opción de la hoja, y no el mismo texto en el estante de detrás. */
     private fun option(name: String) = compose.onNode(hasText(name) and isToggleable())
 
-    private fun show(
-        series: List<ShelfSeries> = previewShelf(),
-        content: MainContent = MainContent.Library()
-    ) = compose.setContent {
+    private fun show(series: List<ShelfSeries> = previewShelf()) = compose.setContent {
         RaccoonTailTheme {
             MainScreen(
                 content = content,
@@ -172,7 +188,7 @@ class MainScreenTest {
                 onFoldersClick = {},
                 onSearchClick = {},
                 onSettingsClick = {},
-                onReviewClick = {}
+                onReviewClick = { isReviewOpen = true }
             )
         }
     }

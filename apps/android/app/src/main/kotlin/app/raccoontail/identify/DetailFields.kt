@@ -26,15 +26,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.raccoontail.design.CardRows
+import app.raccoontail.design.ClothCover
 import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.PaperShape
 import app.raccoontail.design.ShelfBoard
+import app.raccoontail.design.bookEdge
 import app.raccoontail.design.obi
 import app.raccoontail.shelf.ScreenMargin
-import app.raccoontail.shelf.bookEdge
 import app.raccoontail.ui.components.BookCover
-import app.raccoontail.ui.components.ClothCover
 import app.raccoontail.ui.components.FileName
 import app.raccoontail.ui.components.VolumeField
 

@@ -62,7 +62,7 @@ private val ButtonHeight = 52.dp
 private val SmallButtonHeight = 48.dp
 
 /** Rojo de lo que no se puede deshacer. */
-internal val Danger = Color(0xFFA3262A)
+val Danger = Color(0xFFA3262A)
 
 /** Color de una banda con un filete fino cerca de cada borde. */
 fun Modifier.obi(color: Color, line: Color, lineWidth: Dp = 2.dp): Modifier =

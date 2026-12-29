@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.design.bookEdge
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
@@ -118,18 +119,6 @@ fun ShelfCover(
         }
         if (volume.isMissing) MissingIcon(Modifier.align(Alignment.TopEnd))
     }
-}
-
-/** La sombra y el brillo del lomo, a la izquierda de una portada de pie. */
-fun Modifier.bookEdge() = drawWithContent {
-    drawContent()
-    val shade = 2.dp.toPx()
-    drawRect(Color.Black.copy(alpha = 0.3f), size = Size(shade, size.height))
-    drawRect(
-        color = Color.White.copy(alpha = 0.22f),
-        topLeft = Offset(shade, 0f),
-        size = Size(3.dp.toPx(), size.height)
-    )
 }
 
 @Composable

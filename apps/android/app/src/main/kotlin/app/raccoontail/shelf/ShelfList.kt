@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.raccoontail.R
 import app.raccoontail.design.LocalBookColors
+import app.raccoontail.design.bookEdge
 import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.flight.coverPlace

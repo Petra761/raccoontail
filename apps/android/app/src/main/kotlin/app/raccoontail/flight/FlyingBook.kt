@@ -47,13 +47,13 @@ import app.raccoontail.R
 import app.raccoontail.data.series.BookInLibrary
 import app.raccoontail.design.AnimatedLogo
 import app.raccoontail.design.BookTheme
+import app.raccoontail.design.COVER_RATIO
 import app.raccoontail.design.rememberBookPalette
 import app.raccoontail.domain.OpeningSide
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.openingSide
 import app.raccoontail.shelf.StandingCover
 import app.raccoontail.shelf.progressText
-import app.raccoontail.ui.components.COVER_RATIO
 import app.raccoontail.ui.components.ProgressBand
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest

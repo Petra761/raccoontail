@@ -49,7 +49,10 @@ enum class CoverMark {
     PROGRESS,
 
     /** Su número y, si se está leyendo o es el que sigue, la faja. */
-    BAND
+    BAND,
+
+    /** Siempre la faja, con su número y cómo está: "Pendiente", "38 %"... */
+    STATE
 }
 
 /** Portada de un tomo del estante: tocarla abre el libro y mantenerla pulsada, su menú. */
@@ -98,6 +101,20 @@ fun ShelfCover(
                 if (volume.status == ReadingStatus.READING) BandOrNumber(series, volume)
 
             CoverMark.BAND -> BandOrNumber(series, volume)
+
+            CoverMark.STATE ->
+                ProgressBand(
+                    text =
+                        if (volume.status == ReadingStatus.READING) {
+                            progressText(volume)
+                        } else {
+                            statusName(volume.status)
+                        },
+                    isNext = false,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 9.dp),
+                    number = shortNumber(volume),
+                    spineColor = volume.spineColor
+                )
         }
         if (volume.isMissing) MissingIcon(Modifier.align(Alignment.TopEnd))
     }

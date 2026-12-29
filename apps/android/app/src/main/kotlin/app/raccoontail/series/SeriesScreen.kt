@@ -1,6 +1,7 @@
 package app.raccoontail.series
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -80,6 +81,7 @@ import app.raccoontail.flight.SeriesEntrance
 import app.raccoontail.flight.SeriesEntranceBox
 import app.raccoontail.flight.appearsAfterCover
 import app.raccoontail.flight.coverPlace
+import app.raccoontail.navigation.hasBackButton
 import app.raccoontail.shelf.ScreenMargin
 import app.raccoontail.shelf.ShelfActions
 import app.raccoontail.shelf.bookEdge
@@ -121,16 +123,18 @@ fun SeriesScreen(
     val loaded by viewModel.uiState.collectAsStateWithLifecycle()
     val uiState = loaded ?: known
     val animates = systemAnimationsEnabled()
+    val leave = {
+        uiState?.let { entrance.leave(it.series.currentVolume.id, animates) }
+        onBack()
+    }
+    BackHandler(enabled = hasBackButton(), onBack = leave)
     SeriesEntranceBox(
         entrance = entrance,
         cover = uiState?.let { { FlyingHeaderCover(it.series) } }
     ) {
         SeriesContent(
             uiState = uiState,
-            onBack = {
-                uiState?.let { entrance.leave(it.series.currentVolume.id, animates) }
-                onBack()
-            },
+            onBack = leave,
             actions = actions,
             onFavorite = viewModel::setFavorite,
             onIdentify = onIdentify,

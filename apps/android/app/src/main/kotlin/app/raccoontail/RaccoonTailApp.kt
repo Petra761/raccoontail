@@ -16,9 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -65,6 +62,7 @@ import app.raccoontail.navigation.SettingsRoute
 import app.raccoontail.navigation.close
 import app.raccoontail.navigation.closeCorrection
 import app.raccoontail.navigation.goBack
+import app.raccoontail.navigation.hasBackButton
 import app.raccoontail.navigation.open
 import app.raccoontail.navigation.openInsteadOfCurrentBook
 import app.raccoontail.navigation.openOrReturnTo
@@ -81,6 +79,8 @@ import app.raccoontail.review.ReviewMessages
 import app.raccoontail.review.ReviewScreen
 import app.raccoontail.review.ReviewViewModel
 import app.raccoontail.search.SearchScreen
+import app.raccoontail.search.SearchTransitions
+import app.raccoontail.search.searchUnfolding
 import app.raccoontail.series.SeriesScreen
 import app.raccoontail.series.SeriesUiState
 import app.raccoontail.settings.SettingsScreen
@@ -258,14 +258,20 @@ fun RaccoonTailApp(
                             )
                         }
                     }
-                    entry<SearchRoute> {
+                    entry<SearchRoute>(metadata = SearchTransitions) {
+                        val unfolded =
+                            searchUnfolding(
+                                isCovered =
+                                    SearchRoute in backStack && backStack.last() != SearchRoute
+                            )
                         CompositionLocalProvider(LocalCoverPlaces provides shelfPlaces) {
                             SearchScreen(
                                 actions =
                                     remember(volumeActions) { shelfActions(fromShelf = true) },
                                 onReviewClick = { backStack.open(ReviewRoute) },
                                 onBack = { backStack.goBack() },
-                                snackbar = snackbar
+                                snackbar = snackbar,
+                                unfolded = { unfolded.value }
                             )
                         }
                     }
@@ -294,8 +300,6 @@ fun RaccoonTailApp(
                     entry<ReaderRoute>(
                         metadata = FullScreen + remember { bookFlight.readerTransitions() }
                     ) { route ->
-                        // El gesto de volver mueve una hoja con el dedo. El botón no: ahí el libro
-                        // se cierra, como con la flecha.
                         BackHandler(enabled = hasBackButton()) { closeReader(route.bookUri) }
                         ReaderScreen(
                             bookUri = route.bookUri,
@@ -413,19 +417,6 @@ fun RaccoonTailApp(
 
     // Encima de todo, también de la barra del mini reproductor.
     FlyingBook(bookFlight, onCancelReader = { backStack.goBack() })
-}
-
-/** El celular tiene un botón para volver, y no el gesto desde el borde. */
-@Composable
-private fun hasBackButton(): Boolean {
-    val view = LocalView.current
-    return remember(view) {
-        val edges =
-            ViewCompat
-                .getRootWindowInsets(view)
-                ?.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemGestures())
-        edges != null && edges.left == 0 && edges.right == 0
-    }
 }
 
 private const val FULL_SCREEN = "pantalla completa"

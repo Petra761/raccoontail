@@ -109,8 +109,6 @@
   <string name="search_clear">Borrar lo escrito</string>
   <string name="search_recent">Búsquedas recientes</string>
   <string name="search_forget">Borrar «%1$s» de las búsquedas</string>
-  <string name="search_series">Series</string>
-  <string name="search_books">Libros</string>
   <!-- %1$s es otro título de la serie. -->
   <string name="search_match_title">Coincide con: %1$s</string>
   <string name="search_match_file">Archivo: %1$s</string>

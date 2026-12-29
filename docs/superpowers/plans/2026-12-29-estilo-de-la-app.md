@@ -210,10 +210,10 @@ onReady: () -> Unit   // la primera página ya se ve, o el libro no se pudo abri
 
 - El resaltador marca en el título, en el otro nombre o en el archivo la parte que coincide, sin distinguir tildes ni mayúsculas, igual que la búsqueda.
 
-- [ ] Pruebas: el tramo resaltado con tildes y mayúsculas distintas; un tomo concreto muestra su número y su estado; sin resultados, el texto lleva lo que se escribió; borrar una reciente no lanza la búsqueda
-- [ ] Verlas fallar, escribir el código y verlas pasar
-- [ ] Comparar con las láminas 13 y 14
-- [ ] Commit: `feat: mostrar cada resultado en su escaparate`
+- [x] Pruebas: el tramo resaltado con tildes y mayúsculas distintas; un tomo concreto muestra su número y su estado; sin resultados, el texto lleva lo que se escribió; borrar una reciente no lanza la búsqueda
+- [x] Verlas fallar, escribir el código y verlas pasar
+- [x] Comparar con las láminas 13 y 14
+- [x] Commit: `feat: mostrar cada resultado en su escaparate`
 
 ## Tarea 8: revisión
 

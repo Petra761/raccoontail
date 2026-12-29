@@ -34,13 +34,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.raccoontail.R
-import app.raccoontail.design.BookTheme
 import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.ObiButton
 import app.raccoontail.design.TabSheet
 import app.raccoontail.design.obi
-import app.raccoontail.design.rememberBookPalette
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.domain.ShelfFile
 import app.raccoontail.ui.formatPercent
@@ -59,11 +57,8 @@ fun ChooseFileSheet(
     onRead: (ShelfFile) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val volume = dialog.volume
-    BookTheme(rememberBookPalette(volume.spineColor, volume.accentColor)) {
-        TabSheet(stringResource(R.string.choose_file_title), onDismiss) {
-            FileChoices(dialog, onRead)
-        }
+    TabSheet(stringResource(R.string.choose_file_title), onDismiss) {
+        FileChoices(dialog, onRead)
     }
 }
 

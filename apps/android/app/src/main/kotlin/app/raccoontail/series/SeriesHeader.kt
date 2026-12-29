@@ -1,34 +1,47 @@
 package app.raccoontail.series
 
-import androidx.compose.foundation.background
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.raccoontail.R
+import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.ShelfBoard
 import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
+import app.raccoontail.shelf.BackgroundNumber
 import app.raccoontail.shelf.ScreenMargin
 import app.raccoontail.shelf.StandingCover
 import app.raccoontail.shelf.progressText
-import app.raccoontail.shelf.seriesTint
 import app.raccoontail.shelf.shortNumber
 import app.raccoontail.shelf.statusName
 import app.raccoontail.ui.components.ProgressBand
@@ -63,7 +76,7 @@ fun headerVolumes(series: ShelfSeries, width: Int, showSpines: Boolean): HeaderV
 fun SeriesHeader(series: ShelfSeries, showSpines: Boolean) {
     Column(Modifier.fillMaxWidth()) {
         HeaderShelf(series, showSpines)
-        ShelfBoard()
+        ShelfBoard(isThick = true)
         Column(
             modifier = Modifier.padding(horizontal = ScreenMargin).padding(top = 14.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -79,45 +92,76 @@ fun SeriesHeader(series: ShelfSeries, showSpines: Boolean) {
                 listOfNotNull(authors, kindName(series.kind), readSoFar(series))
                     .joinToString(" · ")
             )) {
-                Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(detail, color = LocalBookColors.current.onBackgroundSoft)
             }
         }
     }
 }
 
-/** Es un adorno: TalkBack lee los tomos en la lista de abajo. */
+/**
+ * Es un adorno: TalkBack lee los tomos en la lista de abajo. Al cambiar el estado de un tomo, los
+ * demás se corren hasta su nuevo sitio.
+ */
 @Composable
 private fun HeaderShelf(series: ShelfSeries, showSpines: Boolean) {
     val current = series.currentVolume
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().height(226.dp).background(seriesTint(current))
-    ) {
-        val (before, after) = headerVolumes(series, maxWidth.value.toInt(), showSpines)
-        Row(
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = MARGIN.dp),
+    BoxWithConstraints(Modifier.fillMaxWidth().height(226.dp).clearAndSetSemantics {}) {
+        val width = maxWidth.value.toInt()
+        val (before, after) =
+            remember(series, width, showSpines) { headerVolumes(series, width, showSpines) }
+        shortNumber(current)?.let {
+            BackgroundNumber(
+                number = it,
+                color = LocalBookColors.current.main.copy(alpha = 0.22f),
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = (-8).dp, y = (-26).dp),
+                size = 150.dp
+            )
+        }
+        // Una lista que no se desliza: mueve sola los que cambian de sitio.
+        LazyRow(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = MARGIN.dp),
             horizontalArrangement = Arrangement.spacedBy(GAP.dp),
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.Bottom,
+            userScrollEnabled = false
         ) {
-            for (volume in before) HeaderSpine(volume, series.title)
-            StandingCover(current, series.title, CURRENT_WIDTH.dp) {
-                ProgressBand(
-                    text =
-                        if (current.status == ReadingStatus.READING) {
-                            progressText(current)
-                        } else {
-                            statusName(current.status)
-                        },
-                    isNext = false,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp)
-                )
-            }
-            for (volume in after) {
-                if (showSpines) {
-                    HeaderSpine(volume, series.title)
-                } else {
-                    StandingCover(volume, series.title, COVER_WIDTH.dp)
+            items(before + current + after, key = { it.id }) { volume ->
+                Box(Modifier.animateItem()) {
+                    when {
+                        volume.id == current.id -> CurrentCover(volume, series.title)
+                        showSpines -> HeaderSpine(volume, series.title)
+                        else -> StandingCover(volume, series.title, COVER_WIDTH.dp)
+                    }
                 }
             }
+        }
+    }
+}
+
+/** El tomo por el que se va, con su faja. */
+@Composable
+private fun CurrentCover(volume: ShelfVolume, title: String) {
+    // Al cambiarle la portada, el libro se da la vuelta y vuelve con la nueva.
+    var shown by remember { mutableStateOf(volume) }
+    val turn = remember { Animatable(1f) }
+    LaunchedEffect(volume) {
+        if (shown.coverPath != volume.coverPath) turn.animateTo(0f, tween(190))
+        shown = volume
+        turn.animateTo(1f, tween(230))
+    }
+    Box(Modifier.graphicsLayer { scaleX = turn.value }) {
+        StandingCover(shown, title, CURRENT_WIDTH.dp) {
+            ProgressBand(
+                text =
+                    if (volume.status == ReadingStatus.READING) {
+                        progressText(volume)
+                    } else {
+                        statusName(volume.status)
+                    },
+                isNext = false,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp),
+                spineColor = volume.spineColor
+            )
         }
     }
 }

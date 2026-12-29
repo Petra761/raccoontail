@@ -110,7 +110,14 @@ private fun ReadingCard(
                 .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                 .background(seriesTint(volume))
         ) {
-            shortNumber(volume)?.let { BackgroundNumber(it, volume) }
+            shortNumber(volume)?.let {
+                BackgroundNumber(
+                    number = it,
+                    color = rgb(volume.spineColor ?: PAPER_SPINE).copy(alpha = 0.28f),
+                    modifier =
+                        Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = (-30).dp)
+                )
+            }
             Row(
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = CardMargin),
                 horizontalArrangement = Arrangement.spacedBy(BookGap),
@@ -187,19 +194,16 @@ fun StandingCover(
 
 /** El número del tomo, enorme, detrás de los libros. Es un adorno. */
 @Composable
-private fun BoxScope.BackgroundNumber(number: String, volume: ShelfVolume) {
+internal fun BackgroundNumber(number: String, color: Color, modifier: Modifier, size: Dp = 132.dp) {
+    val density = LocalDensity.current
     Text(
         text = number,
-        modifier =
-            Modifier
-                .clearAndSetSemantics {}
-                .align(Alignment.TopEnd)
-                .offset(x = (-6).dp, y = (-30).dp),
-        color = rgb(volume.spineColor ?: PAPER_SPINE).copy(alpha = 0.28f),
+        modifier = modifier.clearAndSetSemantics {},
+        color = color,
         fontFamily = DisplayFont,
         // Fijo: no crece con la letra del sistema.
-        fontSize = with(LocalDensity.current) { 132.dp.toSp() },
-        lineHeight = with(LocalDensity.current) { 160.dp.toSp() },
+        fontSize = with(density) { size.toSp() },
+        lineHeight = with(density) { (size * 1.2f).toSp() },
         softWrap = false,
         maxLines = 1
     )

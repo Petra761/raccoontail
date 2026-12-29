@@ -62,6 +62,7 @@ private val TabTitleStyle =
  * @param paperAlpha cuánto se ve el papel. En 0 la hoja se aparta y deja solo lo que siga dibujando
  *   [content], para ver lo de detrás.
  * @param action acción menor, en una solapa a la derecha.
+ * @param picture lo que asoma por detrás del papel, a la derecha.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,6 +72,7 @@ fun TabSheet(
     dimsBehind: Boolean = true,
     paperAlpha: () -> Float = { 1f },
     action: (@Composable () -> Unit)? = null,
+    picture: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     ModalBottomSheet(
@@ -89,7 +91,7 @@ fun TabSheet(
         // El papel llega hasta el borde de la pantalla y lo de dentro no.
         contentWindowInsets = { WindowInsets(0) }
     ) {
-        TabSheetContent(title, action, paperAlpha, content)
+        TabSheetContent(title, action, paperAlpha, picture, content)
     }
 }
 
@@ -98,6 +100,7 @@ internal fun TabSheetContent(
     title: String,
     action: (@Composable () -> Unit)?,
     paperAlpha: () -> Float = { 1f },
+    picture: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalBookColors.current
@@ -125,6 +128,7 @@ internal fun TabSheetContent(
                             .semantics { heading() }
                 )
                 if (!actionInside) action?.invoke()
+                picture?.invoke()
             }
             Column(
                 modifier =

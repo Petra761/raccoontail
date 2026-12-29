@@ -1,32 +1,17 @@
 package app.raccoontail.shelf
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -44,13 +29,10 @@ import app.raccoontail.design.OptionRows
 import app.raccoontail.design.PaperTag
 import app.raccoontail.design.TabAction
 import app.raccoontail.design.TabSheet
-import app.raccoontail.design.theme.SectionStyle
 import app.raccoontail.domain.KindFilter
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfFilters
 import app.raccoontail.domain.ShelfOrder
-
-internal val SheetMargin = 24.dp
 
 /** Hoja "Ver el estante": vista, lomos y orden. Se aplica al momento y se ve detrás. */
 @Composable
@@ -196,34 +178,6 @@ private fun ShelfFilters.toggle(kind: KindFilter) =
 private fun ShelfFilters.toggle(status: ReadingStatus) =
     copy(statuses = if (status in statuses) statuses - status else statuses + status)
 
-/** Una hoja que sube desde abajo. Con letra grande se desplaza por dentro. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun ShelfSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                // Sin parada a media altura: se vería cortada.
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-            )
-    ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
-            Text(
-                text = title,
-                modifier =
-                    Modifier
-                        .padding(horizontal = SheetMargin)
-                        .padding(bottom = 8.dp)
-                        .semantics { heading() },
-                style = SectionStyle
-            )
-            content()
-        }
-    }
-}
-
 /** El nombre de un grupo de opciones de una hoja. */
 @Composable
 internal fun GroupTitle(text: String) {
@@ -233,36 +187,6 @@ internal fun GroupTitle(text: String) {
         style = LabelStyle,
         color = LocalBookColors.current.onPaperSoft
     )
-}
-
-/** Una opción de una hoja, de las que solo se elige una. */
-@Composable
-internal fun SheetChoice(
-    name: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    detail: String? = null
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .selectable(selected, role = Role.RadioButton, onClick = onClick)
-                .heightIn(min = 48.dp)
-                .padding(horizontal = SheetMargin),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(name, Modifier.weight(1f))
-        if (detail != null) {
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
 }
 
 @Composable

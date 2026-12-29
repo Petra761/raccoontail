@@ -66,15 +66,37 @@ internal fun StatusSample(status: ReadingStatus) {
 
             ReadingStatus.READING -> {
                 drawStandingBook(Pink)
-                drawBook(28f, 28f, 25f, 11f, Paper)
-                drawRect(Pink, Offset(28f, 30f), Size(25f, 1.2f))
-                drawRect(Pink, Offset(28f, 36f), Size(25f, 1.2f))
+                drawBand(Pink)
             }
 
             ReadingStatus.FINISHED -> {
                 drawBook(25f, 8f, 9f, 38f, Green)
                 drawBook(35.5f, 8f, 9f, 38f, Ochre)
                 drawBook(46f, 8f, 9f, 38f, Blue)
+            }
+        }
+        drawBoard(board, top = 46f, left = 16f, width = 48f)
+    }
+}
+
+/** Los estados de un tomo, con sus colores: cerrado, con la faja o ya de lomo. */
+@Composable
+internal fun VolumeStatusSample(status: ReadingStatus) {
+    val board = LocalBoardColors.current
+    val colors = LocalBookColors.current
+    CardSample {
+        when (status) {
+            ReadingStatus.PENDING -> drawStandingBook(colors.mark)
+
+            ReadingStatus.READING -> {
+                drawStandingBook(colors.mark)
+                drawBand(colors.main)
+            }
+
+            ReadingStatus.FINISHED -> {
+                drawBook(36f, 8f, 9f, 38f, colors.mark)
+                drawRect(Color.White.copy(alpha = 0.27f), Offset(36f, 8f), Size(2f, 38f))
+                drawRect(Color.Black.copy(alpha = 0.2f), Offset(43f, 8f), Size(2f, 38f))
             }
         }
         drawBoard(board, top = 46f, left = 16f, width = 48f)
@@ -181,6 +203,13 @@ private fun DrawScope.drawList(line: Color) {
 private fun DrawScope.drawStandingBook(color: Color) {
     drawBook(28f, 8f, 25f, 38f, color)
     drawRect(Color.Black.copy(alpha = 0.2f), Offset(28f, 8f), Size(3f, 38f))
+}
+
+/** La faja del libro de [drawStandingBook]. */
+private fun DrawScope.drawBand(line: Color) {
+    drawBook(28f, 28f, 25f, 11f, Paper)
+    drawRect(line, Offset(28f, 30f), Size(25f, 1.2f))
+    drawRect(line, Offset(28f, 36f), Size(25f, 1.2f))
 }
 
 private fun DrawScope.drawBook(left: Float, top: Float, width: Float, height: Float, color: Color) =

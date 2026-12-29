@@ -134,10 +134,10 @@ enum class NoticeKind { NEW_BOOKS, NO_ACCESS }
 - `SeriesScreen` se envuelve en `BookTheme` con los colores del tomo por el que se va; las hojas y los diálogos, con los del tomo tocado.
 - El botón de atrás, el corazón y los tres puntos usan los iconos nuevos. El menú pasa a `PaperMenu`; los diálogos, a `PaperDialog`.
 
-- [ ] Pruebas: el tomo que se lee se anuncia con su porcentaje; "Archivo no encontrado" se lee en su tomo; los tres estados se anuncian como opciones y uno está elegido, también al 200 %; el diálogo del archivo que falta dice su carpeta
-- [ ] Verlas fallar, escribir el código y verlas pasar
-- [ ] Comparar con las láminas 9 y 10
-- [ ] Commit: `feat: dar a la ficha los colores del tomo`
+- [x] Pruebas: el tomo que se lee se anuncia con su porcentaje; "Archivo no encontrado" se lee en su tomo; los tres estados se anuncian como opciones y uno está elegido, también al 200 %; el diálogo del archivo que falta dice su carpeta
+- [x] Verlas fallar, escribir el código y verlas pasar
+- [x] Comparar con las láminas 9 y 10
+- [x] Commit: `feat: dar a la ficha los colores del tomo`
 
 ## Tarea 5: pasar de una pantalla a otra
 

@@ -4,8 +4,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -48,21 +50,28 @@ fun <T> OptionRows(
     }
 }
 
-/** Fichas del mismo ancho: todas en una fila o, con la letra grande, de [perRowLarge]. */
+/**
+ * Fichas del mismo ancho, en filas de [perRow] o, con la letra grande, de [perRowLarge].
+ *
+ * @param sameHeight las de una fila miden lo mismo que la más alta. Cada una debe llenar su alto.
+ */
 @Composable
 fun <T> CardRows(
     options: List<T>,
     modifier: Modifier = Modifier,
+    perRow: Int = options.size,
     perRowLarge: Int = 2,
+    sameHeight: Boolean = false,
     card: @Composable (T, Modifier) -> Unit
 ) {
     val isLarge = LocalDensity.current.fontScale > LARGE_TEXT
-    val perRow = if (isLarge) minOf(perRowLarge, options.size) else options.size
+    val columns = if (isLarge) minOf(perRowLarge, perRow) else perRow
+    val rowModifier = if (sameHeight) Modifier.height(IntrinsicSize.Max) else Modifier
     Column(modifier, verticalArrangement = Arrangement.spacedBy(OptionGap)) {
-        for (row in options.chunked(perRow)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(OptionGap)) {
+        for (row in options.chunked(columns)) {
+            Row(rowModifier, horizontalArrangement = Arrangement.spacedBy(OptionGap)) {
                 for (option in row) card(option, Modifier.weight(1f))
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

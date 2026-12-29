@@ -34,26 +34,41 @@ private val VOICE_STOPS = 2.seconds
 
 /** Lo que se abre encima de la pantalla al tocar un tomo. */
 sealed interface VolumeDialog {
+    /** De qué tomo es: pone sus colores. */
+    val volume: ShelfVolume
+
     /** @property fromShelf se abrió desde el estante, y no desde la ficha de la serie. */
-    data class Menu(val series: ShelfSeries, val volume: ShelfVolume, val fromShelf: Boolean) :
-        VolumeDialog
+    data class Menu(
+        val series: ShelfSeries,
+        override val volume: ShelfVolume,
+        val fromShelf: Boolean
+    ) : VolumeDialog
 
     /** El tomo tiene varios archivos: el usuario elige cuál leer. */
     data class ChooseFile(
-        val volume: ShelfVolume,
+        override val volume: ShelfVolume,
         val files: List<ShelfFile>,
         val suggested: ShelfFile
     ) : VolumeDialog
 
-    /** El archivo ya no está en [location]. */
-    data class Missing(val location: FileLocation) : VolumeDialog
+    /**
+     * El archivo ya no está en [location].
+     *
+     * @property series la suya, para dibujar el hueco entre sus vecinos. `null` si no se sabe.
+     */
+    data class Missing(
+        override val volume: ShelfVolume,
+        val location: FileLocation,
+        val series: ShelfSeries?
+    ) : VolumeDialog
 
-    data class FileInfo(val locations: List<FileLocation>) : VolumeDialog
+    data class FileInfo(override val volume: ShelfVolume, val locations: List<FileLocation>) :
+        VolumeDialog
 
     /** @property catalogFailed no se pudo descargar la portada del catálogo. */
     data class Cover(
         val series: ShelfSeries,
-        val volume: ShelfVolume,
+        override val volume: ShelfVolume,
         val options: CoverOptions,
         val catalogFailed: Boolean = false
     ) : VolumeDialog {
@@ -115,14 +130,15 @@ class VolumeActionsViewModel @Inject constructor(
     val message: StateFlow<VolumeMessage?> = _message.asStateFlow()
 
     /** Abre [volume] o, si no se puede sin más, pregunta o explica por qué. */
-    fun open(volume: ShelfVolume) {
+    fun open(volume: ShelfVolume, series: ShelfSeries? = null) {
         when (val toOpen = volume.toOpen()) {
             is VolumeToOpen.Open -> read(toOpen.file)
 
             is VolumeToOpen.Choose ->
                 _dialog.value = VolumeDialog.ChooseFile(volume, toOpen.files, toOpen.suggested)
 
-            is VolumeToOpen.Missing -> explainMissing(volume.currentFile ?: toOpen.files.first())
+            is VolumeToOpen.Missing ->
+                explainMissing(volume, series, volume.currentFile ?: toOpen.files.first())
         }
     }
 
@@ -149,7 +165,7 @@ class VolumeActionsViewModel @Inject constructor(
     fun showFiles(volume: ShelfVolume) {
         viewModelScope.launch {
             val locations = volume.files.mapNotNull { repository.fileLocation(it.fileId) }
-            _dialog.value = VolumeDialog.FileInfo(locations)
+            _dialog.value = VolumeDialog.FileInfo(volume, locations)
         }
     }
 
@@ -269,10 +285,10 @@ class VolumeActionsViewModel @Inject constructor(
         }
     }
 
-    private fun explainMissing(file: ShelfFile) {
+    private fun explainMissing(volume: ShelfVolume, series: ShelfSeries?, file: ShelfFile) {
         viewModelScope.launch {
             val location = repository.fileLocation(file.fileId) ?: return@launch
-            _dialog.value = VolumeDialog.Missing(location)
+            _dialog.value = VolumeDialog.Missing(volume, location, series)
         }
     }
 }

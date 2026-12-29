@@ -82,8 +82,8 @@ private fun SeriesItem(series: ShelfSeries, modifier: Modifier, onClick: () -> U
     }
 }
 
-/** Una línea de puntos abajo, como la de los índices de los libros. */
-private fun Modifier.dottedLine(color: Color) = drawWithCache {
+/** Una línea de puntos abajo, como las de los índices de los libros. */
+internal fun Modifier.dottedLine(color: Color) = drawWithCache {
     val dot = 2.4.dp.toPx()
     // Rayas de largo cero con la punta redonda: puntos.
     val dots = PathEffect.dashPathEffect(floatArrayOf(0f, 7.dp.toPx()))

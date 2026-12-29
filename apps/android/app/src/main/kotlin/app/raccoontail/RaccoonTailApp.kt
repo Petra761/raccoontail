@@ -122,7 +122,7 @@ fun RaccoonTailApp(
     // Lo mismo en el estante y en la ficha; solo cambia el menú, que desde el estante lleva
     // también a la ficha.
     fun shelfActions(fromShelf: Boolean) = ShelfActions(
-        onOpen = { _, volume -> volumeActions.open(volume) },
+        onOpen = { series, volume -> volumeActions.open(volume, series) },
         onMenu = { series, volume -> volumeActions.showMenu(series, volume, fromShelf) },
         onSeries = { seriesId -> backStack.open(SeriesRoute(seriesId)) }
     )
@@ -232,7 +232,7 @@ fun RaccoonTailApp(
                         EndOfVolumeScreen(
                             volumeId = route.volumeId,
                             onBack = { backStack.goBack() },
-                            onStart = volumeActions::open,
+                            onStart = { volume -> volumeActions.open(volume) },
                             onLibrary = { backStack.openOrReturnTo(MainRoute) }
                         )
                     }

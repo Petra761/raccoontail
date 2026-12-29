@@ -2,16 +2,14 @@ package app.raccoontail.volume
 
 import android.content.res.Configuration
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -19,47 +17,43 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.series.CoverOptions
 import app.raccoontail.data.series.FileCover
+import app.raccoontail.design.CardRows
+import app.raccoontail.design.LocalBookColors
+import app.raccoontail.design.SlidingObi
+import app.raccoontail.design.TabSheet
+import app.raccoontail.design.dashedBorder
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.formatVolume
-import app.raccoontail.shelf.SheetMargin
-import app.raccoontail.shelf.ShelfSheet
+import app.raccoontail.shelf.bookEdge
 import app.raccoontail.shelf.previewShelf
-import app.raccoontail.ui.components.SelectableCover
-import app.raccoontail.ui.components.SelectableCoverPadding
+import app.raccoontail.ui.components.BookCover
+import app.raccoontail.ui.components.COVER_RATIO
+import app.raccoontail.ui.components.CoverCard
 import app.raccoontail.ui.currentLocale
 import app.raccoontail.ui.languageName
 
-/** Con este ancho caben tres en un celular corriente. */
-private val CoverWidth = 88.dp
+/** Con la letra normal caben tres en cada fila, y con la grande, dos. */
+private const val PER_ROW = 3
 
-/** Lo que ocupa cada opción. Crece con la letra, para que "catálogo" no se parta. */
-private val ChoiceWidth: Dp
-    @Composable
-    get() {
-        val coverAndBorder = CoverWidth + SelectableCoverPadding * 2
-        return coverAndBorder * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)
-    }
+/** Una ficha de la hoja: su dibujo y su nombre, y lo que pasa al tocarla. */
+private class CoverOption(
+    val name: String,
+    val isSelected: Boolean = false,
+    val modifier: Modifier = Modifier,
+    val picture: @Composable () -> Unit
+)
 
 /** Cambiar portada (V33). Tocar una la pone al momento: el cambio se puede deshacer. */
 @Composable
@@ -76,14 +70,8 @@ internal fun CoverSheet(
         } else {
             stringResource(R.string.cover_title, formatVolume(number, currentLocale()))
         }
-    ShelfSheet(title, onDismiss) {
-        Text(
-            text = dialog.series.title,
-            modifier = Modifier.padding(horizontal = SheetMargin),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+    TabSheet(title, onDismiss) {
+        if (number != null) SheetSubtitle(dialog.series.title)
         CoverChoices(dialog, onChoose, onPickImage)
     }
 }
@@ -97,30 +85,65 @@ internal fun CoverChoices(
 ) {
     val options = dialog.options
     val catalogCover = options.catalog?.coverPath
-    Column(Modifier.padding(horizontal = SheetMargin, vertical = 12.dp)) {
-        FlowRow(
-            modifier = Modifier.selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            @Composable
-            fun Choice(path: String, name: String, source: CoverSource) =
-                CoverChoice(path, name, path == options.current) { onChoose(path, source) }
 
-            if (options.isCurrentElsewhere) CurrentCover(options.current)
+    fun choice(path: String, name: String, source: CoverSource): CoverOption {
+        val isSelected = path == options.current
+        return CoverOption(
+            name = name,
+            isSelected = isSelected,
+            modifier =
+                Modifier.selectable(isSelected, role = Role.RadioButton) {
+                    onChoose(path, source)
+                }
+        ) { CoverPicture(path) }
+    }
+    val cards =
+        buildList {
+            if (options.isCurrentElsewhere) {
+                // Ya está puesta: se ve, pero tocarla no hace nada.
+                add(
+                    CoverOption(
+                        name = stringResource(R.string.cover_current),
+                        isSelected = true,
+                        modifier = Modifier.selectable(true, role = Role.RadioButton) {}
+                    ) { CoverPicture(options.current) }
+                )
+            }
             for (file in options.files) {
-                Choice(file.path, fileCoverName(file, options.files), CoverSource.FILE)
+                add(choice(file.path, fileCoverName(file, options.files), CoverSource.FILE))
             }
             if (catalogCover != null) {
                 val name = stringResource(R.string.identify_cover_catalog)
-                Choice(catalogCover, name, CoverSource.CATALOG)
+                add(choice(catalogCover, name, CoverSource.CATALOG))
             } else if (dialog.isDownloading) {
-                DownloadingCover()
+                add(
+                    CoverOption(stringResource(R.string.cover_downloading)) {
+                        SlidingObi(Modifier.fillMaxWidth().aspectRatio(COVER_RATIO))
+                    }
+                )
             }
             options.user?.let {
-                Choice(it, stringResource(R.string.cover_user), CoverSource.USER)
+                add(choice(it, stringResource(R.string.cover_user), CoverSource.USER))
             }
-            PickImage(isAnother = options.user != null, onClick = onPickImage)
+            val isAnother = options.user != null
+            add(
+                CoverOption(
+                    name =
+                        stringResource(
+                            if (isAnother) R.string.cover_pick_other else R.string.cover_pick
+                        ),
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onPickImage)
+                ) { NewImage() }
+            )
+        }
+    Column {
+        CardRows(
+            options = cards,
+            modifier = Modifier.selectableGroup(),
+            perRow = PER_ROW,
+            sameHeight = true
+        ) { card, itemModifier ->
+            CoverCard(card.name, card.isSelected, itemModifier.then(card.modifier), card.picture)
         }
         if (dialog.catalogFailed) {
             Note(
@@ -156,91 +179,22 @@ private fun fileCoverName(file: FileCover, all: List<FileCover>): String {
 }
 
 @Composable
-private fun CoverChoice(path: String, name: String, isSelected: Boolean, onClick: () -> Unit) {
-    Column(
-        modifier =
-            Modifier
-                .width(ChoiceWidth)
-                .selectable(isSelected, role = Role.RadioButton, onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        SelectableCover(path, isSelected, CoverWidth)
-        ChoiceName(name, isSelected)
-    }
-}
+private fun CoverPicture(path: String?) = BookCover(path, Modifier.fillMaxWidth().bookEdge())
 
-/** Ya está puesta: se ve, pero tocarla no hace nada. */
+/** El sitio de una portada que todavía no está. */
 @Composable
-private fun CurrentCover(path: String?) {
-    CoverChoice(path.orEmpty(), stringResource(R.string.cover_current), isSelected = true) {}
-}
-
-@Composable
-private fun DownloadingCover() {
-    Column(
-        modifier = Modifier.width(ChoiceWidth),
-        horizontalAlignment = Alignment.CenterHorizontally
+private fun NewImage() {
+    val color = LocalBookColors.current.onPaperSoft
+    Box(
+        modifier = Modifier.fillMaxWidth().aspectRatio(COVER_RATIO).dashedBorder(color),
+        contentAlignment = Alignment.Center
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            SelectableCover(path = null, isSelected = false, CoverWidth)
-            CircularProgressIndicator()
-        }
-        ChoiceName(stringResource(R.string.cover_downloading), isSelected = false)
-    }
-}
-
-@Composable
-private fun PickImage(isAnother: Boolean, onClick: () -> Unit) {
-    val lineColor = MaterialTheme.colorScheme.outline
-    Column(
-        modifier = Modifier.width(ChoiceWidth).clickable(role = Role.Button, onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier =
-                Modifier
-                    .padding(SelectableCoverPadding)
-                    .width(CoverWidth)
-                    .aspectRatio(2f / 3f)
-                    .drawBehind {
-                        val dash = 4.dp.toPx()
-                        drawRoundRect(
-                            color = lineColor,
-                            cornerRadius = CornerRadius(4.dp.toPx()),
-                            style =
-                                Stroke(
-                                    width = 1.dp.toPx(),
-                                    pathEffect =
-                                        PathEffect.dashPathEffect(floatArrayOf(dash, dash))
-                                )
-                        )
-                    },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_image),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        ChoiceName(
-            stringResource(if (isAnother) R.string.cover_pick_other else R.string.cover_pick),
-            isSelected = false
+        Icon(
+            painter = painterResource(R.drawable.ic_image),
+            contentDescription = null,
+            modifier = Modifier.size(36.dp)
         )
     }
-}
-
-@Composable
-private fun ChoiceName(name: String, isSelected: Boolean) {
-    Text(
-        text = name,
-        modifier = Modifier.padding(horizontal = 2.dp),
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = if (isSelected) FontWeight.Bold else null,
-        textAlign = TextAlign.Center,
-        maxLines = 3,
-        overflow = TextOverflow.Ellipsis
-    )
 }
 
 @Composable
@@ -249,7 +203,7 @@ private fun Note(text: String, modifier: Modifier = Modifier) {
         text = text,
         modifier = modifier.padding(top = 12.dp),
         style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        color = LocalBookColors.current.onPaperSoft
     )
 }
 
@@ -261,7 +215,7 @@ private fun CoverChoicesPreview() {
     val series = previewShelf().first()
     val file = FileCover("/es.jpg", "es.epub", "es")
     RaccoonTailTheme {
-        Surface {
+        Surface(color = LocalBookColors.current.paper) {
             CoverChoices(
                 dialog =
                     VolumeDialog.Cover(

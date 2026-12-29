@@ -402,4 +402,7 @@
   <string name="player_pause">Pausar</string>
   <string name="player_resume">Seguir</string>
   <string name="player_stop">Detener la voz</string>
+
+  <!-- Un libro que tarda en abrirse -->
+  <string name="book_opening">Abriendo el libro…</string>
 </resources>

@@ -1,5 +1,6 @@
 package app.raccoontail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,8 +13,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -27,10 +32,14 @@ import app.raccoontail.data.catalog.Identification
 import app.raccoontail.design.systemAnimationsEnabled
 import app.raccoontail.edit.EditBooksScreen
 import app.raccoontail.ending.EndOfVolumeScreen
+import app.raccoontail.flight.BookFlightState
 import app.raccoontail.flight.CoverPlaces
+import app.raccoontail.flight.FlyingBook
 import app.raccoontail.flight.LastTouch
 import app.raccoontail.flight.LocalCoverPlaces
+import app.raccoontail.flight.OpenBookViewModel
 import app.raccoontail.flight.SeriesEntrance
+import app.raccoontail.flight.readerTransitions
 import app.raccoontail.flight.remembersTouches
 import app.raccoontail.folders.FolderResultMessage
 import app.raccoontail.folders.FoldersScreen
@@ -80,6 +89,7 @@ import app.raccoontail.shelf.ShelfOptions
 import app.raccoontail.volume.VolumeActionsViewModel
 import app.raccoontail.volume.VolumeDialogs
 import app.raccoontail.volume.VolumeMessages
+import kotlinx.coroutines.launch
 
 /**
  * Estructura de la app: una pantalla principal y las que se abren encima de
@@ -113,6 +123,31 @@ fun RaccoonTailApp(
         SeriesUiState(series, shelf.settings.showSpines)
     }
 
+    val openBook: OpenBookViewModel = hiltViewModel()
+    val scope = rememberCoroutineScope()
+    val bookFlight = remember { BookFlightState(scope) { animates.value } }
+
+    /** Las portadas de la pantalla que se ve. */
+    fun places() = if (backStack.last() is SeriesRoute) seriesPlaces else shelfPlaces
+
+    /** Abre el libro con su portada. Los que no están en la biblioteca entran como una hoja. */
+    fun openReader(bookUri: String) {
+        openBook.prepare(bookUri)
+        scope.launch {
+            val showReader = { backStack.openInsteadOfCurrentBook(ReaderRoute(bookUri)) }
+            val book = openBook.find(bookUri)
+            if (book == null) showReader() else bookFlight.open(book, places(), showReader)
+        }
+    }
+
+    fun closeReader(bookUri: String) {
+        scope.launch {
+            val hideReader = { backStack.close(ReaderRoute(bookUri)) }
+            val book = openBook.find(bookUri)
+            if (book == null) hideReader() else bookFlight.close(book, ::places, hideReader)
+        }
+    }
+
     fun openSeries(seriesId: Long) {
         val volumeId = known(seriesId)?.series?.currentVolume?.id ?: NO_VOLUME
         seriesEntrance.enter(volumeId, animates.value)
@@ -126,7 +161,7 @@ fun RaccoonTailApp(
                 OpenRequest.VoiceBook -> viewModel.voiceBookUri()
                 null -> return@LaunchedEffect
             }
-        if (bookUri != null) backStack.openInsteadOfCurrentBook(ReaderRoute(bookUri))
+        if (bookUri != null) openReader(bookUri)
         onRequestOpened()
     }
 
@@ -144,7 +179,7 @@ fun RaccoonTailApp(
     val bookToOpen by volumeActions.bookToOpen.collectAsStateWithLifecycle()
     LaunchedEffect(bookToOpen) {
         bookToOpen?.let { bookUri ->
-            backStack.openInsteadOfCurrentBook(ReaderRoute(bookUri))
+            openReader(bookUri)
             volumeActions.onBookOpened()
         }
     }
@@ -166,9 +201,7 @@ fun RaccoonTailApp(
             if (playing != null) {
                 MiniPlayer(
                     state = playing,
-                    onOpen = {
-                        backStack.openInsteadOfCurrentBook(ReaderRoute(playing.bookUri))
-                    },
+                    onOpen = { openReader(playing.bookUri) },
                     onPlayPause = miniPlayer::playPause,
                     onStop = miniPlayer::stop
                 )
@@ -258,10 +291,16 @@ fun RaccoonTailApp(
                             )
                         }
                     }
-                    entry<ReaderRoute>(metadata = FullScreen) { route ->
+                    entry<ReaderRoute>(
+                        metadata = FullScreen + remember { bookFlight.readerTransitions() }
+                    ) { route ->
+                        // El gesto de volver mueve una hoja con el dedo. El botón no: ahí el libro
+                        // se cierra, como con la flecha.
+                        BackHandler(enabled = hasBackButton()) { closeReader(route.bookUri) }
                         ReaderScreen(
                             bookUri = route.bookUri,
-                            onBack = { backStack.goBack() },
+                            onReady = bookFlight::onPageReady,
+                            onBack = { closeReader(route.bookUri) },
                             links =
                                 VolumeLinks(
                                     onEnd = { id -> backStack.open(EndOfVolumeRoute(id)) },
@@ -370,6 +409,22 @@ fun RaccoonTailApp(
                     entry<FoldersRoute> { FoldersScreen(onBack = { backStack.goBack() }) }
                 }
         )
+    }
+
+    // Encima de todo, también de la barra del mini reproductor.
+    FlyingBook(bookFlight, onCancelReader = { backStack.goBack() })
+}
+
+/** El celular tiene un botón para volver, y no el gesto desde el borde. */
+@Composable
+private fun hasBackButton(): Boolean {
+    val view = LocalView.current
+    return remember(view) {
+        val edges =
+            ViewCompat
+                .getRootWindowInsets(view)
+                ?.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemGestures())
+        edges != null && edges.left == 0 && edges.right == 0
     }
 }
 

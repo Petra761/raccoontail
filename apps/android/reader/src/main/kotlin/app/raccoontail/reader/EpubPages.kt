@@ -272,6 +272,7 @@ internal fun EpubPages(
     preferences: EpubPreferences,
     controller: EpubPagesController,
     activity: FragmentActivity,
+    onFirstPageShown: () -> Unit,
     onPageChanged: (Locator) -> Unit,
     onPageMeasured: (VisiblePage?) -> Unit,
     onEndShown: (page: Locator?) -> Unit,
@@ -287,6 +288,7 @@ internal fun EpubPages(
 
     val fragmentManager = activity.supportFragmentManager
     val containerId = remember { View.generateViewId() }
+    val currentOnFirstPageShown by rememberUpdatedState(onFirstPageShown)
     val currentOnPageChanged by rememberUpdatedState(onPageChanged)
     val currentOnPageMeasured by rememberUpdatedState(onPageMeasured)
     val currentOnEndShown by rememberUpdatedState(onEndShown)
@@ -394,6 +396,10 @@ internal fun EpubPages(
     // Avisa de cada cambio de página mientras el lector está a la vista.
     val fragment = controller.fragment
     LaunchedEffect(fragment) {
+        fragment?.awaitFirstPage()
+        if (fragment != null) currentOnFirstPageShown()
+    }
+    LaunchedEffect(fragment) {
         fragment?.repeatOnLifecycle(Lifecycle.State.STARTED) {
             fragment.currentLocator.collectLatest { locator ->
                 currentOnPageChanged(locator)
@@ -455,6 +461,14 @@ private fun EpubNavigatorFragment.pageTop(): Float {
     val page = visiblePageView() ?: return 0f
     val top = page.locationInWindow().y - publicationView.locationInWindow().y
     return top / page.resources.displayMetrics.density
+}
+
+/** Readium esconde cada página hasta que termina de cargarla, y avisa de ella bastante antes. */
+private suspend fun EpubNavigatorFragment.awaitFirstPage() {
+    withTimeoutOrNull(RELOAD) {
+        while (visiblePageView() == null) delay(FRAME)
+    }
+    awaitDrawn()
 }
 
 /** Espera a que la página que se ve esté dibujada tal como está ahora por dentro. */

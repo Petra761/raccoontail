@@ -42,9 +42,11 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -84,6 +86,37 @@ class ReaderViewModelTest {
         )
     }
     private val time = TestTimeSource()
+    private val finder = testBookFinder(RuntimeEnvironment.getApplication(), database)
+    private val upcomingBook =
+        UpcomingBook(finder, BookOpener(RuntimeEnvironment.getApplication()))
+
+    @Test
+    fun `avisa cuando se ve la primera pagina`() = readerTest {
+        val viewModel = openBook()
+        // Readium dice cuál es antes de dibujarla.
+        viewModel.onPageChanged(page("cap1.xhtml", 0.0))
+        assertFalse(viewModel.isReady.value)
+
+        viewModel.onFirstPageShown()
+
+        assertTrue(viewModel.isReady.value)
+    }
+
+    @Test
+    fun `tambien avisa si el libro no se puede abrir`() = readerTest {
+        val viewModel = newReader("file:///no/existe.epub")
+
+        withTimeout(5.seconds) { viewModel.isReady.first { it } }
+
+        assertTrue(viewModel.uiState.value is ReaderUiState.Failed)
+    }
+
+    @Test
+    fun `un libro preparado antes se abre igual`() = readerTest {
+        upcomingBook.prepare(bookUri)
+
+        assertEquals("Libro de prueba", openBook().reading().title)
+    }
 
     @Test
     fun `al saltar se puede volver a la pagina anterior`() = readerTest {
@@ -622,14 +655,15 @@ class ReaderViewModelTest {
         uiState.first { (it as? ReaderUiState.Reading)?.voice != null }
     }
 
-    private suspend fun openBook(uri: String = bookUri): ReaderViewModel {
-        val finder = testBookFinder(RuntimeEnvironment.getApplication(), database)
-        val opener = BookOpener(RuntimeEnvironment.getApplication())
+    private suspend fun openBook(uri: String = bookUri): ReaderViewModel =
+        newReader(uri).also { it.reading() }
+
+    private fun newReader(uri: String): ReaderViewModel {
         val viewModel =
             ReaderViewModel(
                 uri,
                 finder,
-                opener,
+                upcomingBook,
                 positions,
                 statuses,
                 SeriesRepository(database),
@@ -639,7 +673,6 @@ class ReaderViewModelTest {
                 time
             )
         openedReaders += viewModel
-        viewModel.reading()
         return viewModel
     }
 

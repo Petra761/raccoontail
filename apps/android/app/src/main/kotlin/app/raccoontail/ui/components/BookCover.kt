@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +36,7 @@ import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.design.theme.TintaInk
 import app.raccoontail.design.theme.TitleFont
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import java.io.File
 
 /** Ancho de las portadas pequeñas, las que van al lado de un texto. */
@@ -77,9 +79,20 @@ fun BookCover(path: String?, modifier: Modifier = Modifier, title: String? = nul
                 overflow = TextOverflow.Ellipsis
             )
         } else if (path != null) {
-            // Coil las carga del tamaño en que se ven y recuerda las últimas.
+            val context = LocalContext.current
+            // Coil las carga del tamaño en que se ven y recuerda las últimas. Mientras carga una,
+            // enseña la que recuerde de otro tamaño.
+            val request =
+                remember(path) {
+                    ImageRequest
+                        .Builder(context)
+                        .data(File(path))
+                        .memoryCacheKey(path)
+                        .placeholderMemoryCacheKey(path)
+                        .build()
+                }
             AsyncImage(
-                model = remember(path) { File(path) },
+                model = request,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 onError = { hasImage = false },

@@ -197,12 +197,12 @@ onReady: () -> Unit   // la primera página ya se ve, o el libro no se pudo abri
 - La capa va encima de `NavDisplay` y no recibe toques, salvo "atrás", que la cancela.
 - Debajo de la tapa se ve la página real, no una en blanco.
 
-- [ ] Pruebas de `openingSide` para los tres tipos
-- [ ] Pruebas del estado, con reloj de prueba: la página llega antes, a los 600 ms y a los 3 s; dos toques seguidos abren uno (caso 1); atrás en cada fase deja `None`; un libro que falla termina en `None` (caso 3)
-- [ ] Prueba del lector: `onReady` llega una sola vez, también si el libro no se abre
-- [ ] Verlas fallar, escribir el código y verlas pasar
-- [ ] En el celular: seguir, empezar, volver y volver con el gesto, con una novela ligera y con un libro de otro tipo. Medir los tirones
-- [ ] Commit: `feat: abrir el libro desde su portada`
+- [x] Pruebas de `openingSide` para los tres tipos
+- [x] Pruebas del estado, con reloj de prueba: la página llega antes, a los 600 ms y a los 3 s; dos toques seguidos abren uno (caso 1); atrás en cada fase deja `None`; un libro que falla termina en `None` (caso 3)
+- [x] Prueba del lector: `onReady` llega una sola vez, también si el libro no se abre
+- [x] Verlas fallar, escribir el código y verlas pasar
+- [x] En el celular: seguir, empezar, volver y volver con el gesto, con una novela ligera y con un libro de otro tipo. Medir los tirones
+- [x] Commit: `feat: abrir el libro desde su portada`
 
 ## Tarea 7: búsqueda
 

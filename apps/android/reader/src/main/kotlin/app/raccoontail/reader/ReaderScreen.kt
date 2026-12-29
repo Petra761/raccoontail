@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,12 +23,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -39,9 +44,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.data.book.OpenBookError
+import app.raccoontail.design.AnimatedLogo
 import app.raccoontail.design.BookTheme
 import app.raccoontail.design.ObiButton
 import app.raccoontail.design.rememberBookPalette
+import app.raccoontail.design.rememberLateWait
 import app.raccoontail.domain.BookPalette
 import app.raccoontail.domain.ShelfVolume
 import kotlin.time.Duration.Companion.milliseconds
@@ -61,12 +68,20 @@ class VolumeLinks(
     val onIdentify: (volumeId: Long) -> Unit
 )
 
-/** Lector (V21). [bookUri] es la dirección del archivo que dio Android al elegirlo. */
+/**
+ * Lector (V21). [bookUri] es la dirección del archivo que dio Android al elegirlo.
+ *
+ * @param onReady ya se ve la primera página, o el aviso de que el libro no se puede abrir.
+ */
 @Composable
-fun ReaderScreen(bookUri: String, onBack: () -> Unit, links: VolumeLinks) {
+fun ReaderScreen(bookUri: String, onBack: () -> Unit, links: VolumeLinks, onReady: () -> Unit) {
     val viewModel =
         hiltViewModel<ReaderViewModel, ReaderViewModel.Factory> { it.create(bookUri) }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    val isReady by viewModel.isReady.collectAsStateWithLifecycle()
+    val currentOnReady by rememberUpdatedState(onReady)
+    LaunchedEffect(isReady) { if (isReady) currentOnReady() }
 
     // Al salir, cambiar de app o apagar la pantalla deja de contar el tiempo de lectura.
     LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onHidden() } }
@@ -174,6 +189,7 @@ private fun Book(
                     preferences = preferences,
                     controller = pagesController,
                     activity = activity,
+                    onFirstPageShown = viewModel::onFirstPageShown,
                     onPageChanged = viewModel::onPageChanged,
                     onPageMeasured = viewModel::onPageMeasured,
                     onEndShown = viewModel::onEndShown,
@@ -395,8 +411,18 @@ private fun returnText(state: ReaderUiState.Reading, returnTo: Locator): String 
 
 @Composable
 private fun LoadingBook() {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator()
+    // Casi siempre se abre antes de que haga falta enseñar nada.
+    if (!rememberLateWait(isWaiting = true)) return
+    val waiting = stringResource(R.string.reader_opening)
+    Box(
+        modifier =
+            Modifier.fillMaxSize().clearAndSetSemantics {
+                contentDescription = waiting
+                liveRegion = LiveRegionMode.Polite
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        AnimatedLogo(Modifier.width(158.dp))
     }
 }
 

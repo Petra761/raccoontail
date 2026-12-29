@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -28,6 +29,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -35,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.raccoontail.design.theme.SectionStyle
 
 /**
@@ -84,12 +87,22 @@ fun BookBar(
     }
 }
 
-/** Título de [BookBar]. El de una obra va con [style] en `WorkTitleStyle`. */
+/**
+ * Título de [BookBar]. El de una obra va con [style] en `WorkTitleStyle`. Con letra grande, se
+ * encoge un poco antes que cortarse.
+ */
 @Composable
 fun BarTitle(text: String, style: TextStyle = SectionStyle) {
+    val shrinks = LocalDensity.current.fontScale > LARGE_TEXT
     Text(
         text = text,
         modifier = Modifier.semantics { heading() },
+        autoSize =
+            if (shrinks) {
+                TextAutoSize.StepBased(style.fontSize * 0.7f, style.fontSize, stepSize = 0.5.sp)
+            } else {
+                null
+            },
         style = style,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis

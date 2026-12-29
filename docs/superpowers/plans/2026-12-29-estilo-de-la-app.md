@@ -262,10 +262,10 @@ class CoverColorsRepository {
 
 - `SettingsViewModel` ya da cuántas carpetas e ignorados hay: un cajón vacío se ve vacío.
 
-- [ ] Pruebas: cada cajón es un solo botón con su nombre y su cantidad; una carpeta sin acceso ofrece "Volver a elegir"; quitar una carpeta pide confirmación y dice que los libros se quedan; cada ignorado dice su motivo; recuperar el último deja la pantalla vacía con su texto
-- [ ] Verlas fallar, escribir el código y verlas pasar
-- [ ] Comparar con las láminas 20 y 21
-- [ ] Commit: `feat: guardar carpetas e ignorados en un mueble`
+- [x] Pruebas: cada cajón es un solo botón con su nombre y su cantidad; una carpeta sin acceso ofrece "Volver a elegir"; quitar una carpeta pide confirmación y dice que los libros se quedan; cada ignorado dice su motivo; recuperar el último deja la pantalla vacía con su texto
+- [x] Verlas fallar, escribir el código y verlas pasar
+- [x] Comparar con las láminas 20 y 21
+- [x] Commit: `feat: guardar carpetas e ignorados en un mueble`
 
 ## Tarea 11: mini reproductor
 

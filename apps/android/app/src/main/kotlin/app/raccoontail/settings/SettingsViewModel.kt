@@ -2,7 +2,9 @@ package app.raccoontail.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.raccoontail.data.folders.WatchedFolder
 import app.raccoontail.data.folders.WatchedFolderRepository
+import app.raccoontail.data.review.IgnoredFile
 import app.raccoontail.data.review.ReviewRepository
 import app.raccoontail.folders.FolderScans
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -11,7 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -32,17 +33,13 @@ class SettingsViewModel @Inject constructor(
     review: ReviewRepository,
     private val folderScans: FolderScans
 ) : ViewModel() {
-    /** Cuántas carpetas hay. Es `null` mientras se leen de la base de datos. */
-    val folderCount: StateFlow<Int?> =
-        folders.folders
-            .map { it.size }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** Las carpetas. Es `null` mientras se leen de la base de datos. */
+    val folders: StateFlow<List<WatchedFolder>?> =
+        folders.folders.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Cuántos archivos se ignoran. Es `null` mientras se leen de la base de datos. */
-    val ignoredCount: StateFlow<Int?> =
-        review.ignored
-            .map { it.size }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** Los archivos ignorados. Es `null` mientras se leen de la base de datos. */
+    val ignored: StateFlow<List<IgnoredFile>?> =
+        review.ignored.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _search = MutableStateFlow<SearchStatus>(SearchStatus.NotStarted)
     val search: StateFlow<SearchStatus> = _search.asStateFlow()

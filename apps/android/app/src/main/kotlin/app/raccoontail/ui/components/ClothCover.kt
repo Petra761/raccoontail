@@ -26,13 +26,18 @@ private val Cloth = Color(0xFF5D6478)
 
 /** Una tapa de tela lisa, para un libro sin portada. */
 @Composable
-fun ClothCover(title: String?, modifier: Modifier = Modifier, showsDoubt: Boolean = false) {
+fun ClothCover(
+    title: String?,
+    modifier: Modifier = Modifier,
+    showsDoubt: Boolean = false,
+    color: Color = Cloth
+) {
     Box(
         modifier =
             modifier
                 .aspectRatio(COVER_RATIO)
                 .clip(RoundedCornerShape(2.dp, 4.dp, 4.dp, 2.dp))
-                .background(Cloth)
+                .background(color)
                 .weave()
                 .bookEdge()
                 .clearAndSetSemantics {}

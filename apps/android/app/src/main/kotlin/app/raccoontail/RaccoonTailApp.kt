@@ -52,6 +52,7 @@ import app.raccoontail.ignored.IgnoredFilesScreen
 import app.raccoontail.main.MainScreen
 import app.raccoontail.main.MainViewModel
 import app.raccoontail.navigation.Corrections
+import app.raccoontail.navigation.Drawers
 import app.raccoontail.navigation.EditBooksRoute
 import app.raccoontail.navigation.EndOfVolumeRoute
 import app.raccoontail.navigation.FoldersRoute
@@ -123,6 +124,7 @@ fun RaccoonTailApp(
     val seriesEntrance = remember { SeriesEntrance(shelfPlaces) }
     val animates = rememberUpdatedState(systemAnimationsEnabled())
     val corrections = remember { Corrections(backStack, lastTouch) { animates.value } }
+    val drawers = remember { Drawers(backStack) { animates.value } }
 
     /** Lo que el estante ya sabe de una serie, para no esperar a la base de datos. */
     fun known(seriesId: Long): SeriesUiState? = viewModel.shelf.value?.let { shelf ->
@@ -270,7 +272,7 @@ fun RaccoonTailApp(
                                     ),
                                 snackbar = snackbar,
                                 onChooseFolderClick = chooseFolder,
-                                onFoldersClick = { backStack.open(FoldersRoute) },
+                                onFoldersClick = { drawers.openFolders() },
                                 onSearchClick = { backStack.open(SearchRoute) },
                                 onSettingsClick = { backStack.open(SettingsRoute) },
                                 onReviewClick = { backStack.open(ReviewRoute) }
@@ -447,15 +449,27 @@ fun RaccoonTailApp(
                     }
                     entry<SettingsRoute> {
                         SettingsScreen(
+                            folderPlaces = drawers.folderPlaces,
+                            ignoredPlaces = drawers.ignoredPlaces,
                             onBack = { backStack.goBack() },
-                            onFoldersClick = { backStack.open(FoldersRoute) },
-                            onIgnoredClick = { backStack.open(IgnoredFilesRoute) }
+                            onFoldersClick = drawers::openFolders,
+                            onIgnoredClick = drawers::openIgnored
                         )
                     }
-                    entry<IgnoredFilesRoute> {
-                        IgnoredFilesScreen(onBack = { backStack.goBack() })
+                    entry<IgnoredFilesRoute>(metadata = drawers.ignored.metadata) { route ->
+                        IgnoredFilesScreen(
+                            known = drawers.knownIgnored,
+                            entrance = drawers.ignored,
+                            onBack = { drawers.close(route) }
+                        )
                     }
-                    entry<FoldersRoute> { FoldersScreen(onBack = { backStack.goBack() }) }
+                    entry<FoldersRoute>(metadata = drawers.folders.metadata) { route ->
+                        FoldersScreen(
+                            known = drawers.knownFolders,
+                            entrance = drawers.folders,
+                            onBack = { drawers.close(route) }
+                        )
+                    }
                 }
         )
     }

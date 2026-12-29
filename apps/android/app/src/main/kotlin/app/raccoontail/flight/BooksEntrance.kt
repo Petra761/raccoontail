@@ -238,9 +238,11 @@ internal fun Modifier.fliesFromBefore(fileId: Long, index: Int): Modifier {
             return@graphicsLayer
         }
         transformOrigin = TransformOrigin(0f, 0f)
+        val small = from.width / size.width
+        val scale = lerp(small, 1f, progress)
         translationX = lerp(from.left - to.x, 0f, progress)
-        translationY = lerp(from.top - to.y, 0f, progress)
-        val scale = lerp(from.width / size.width, 1f, progress)
+        // Se apoyan por abajo: el dibujo de antes puede ser más alto o más bajo.
+        translationY = lerp(from.bottom - size.height * small - to.y, 0f, progress)
         scaleX = scale
         scaleY = scale
     }

@@ -66,26 +66,26 @@ Decisiones de construcción tomadas por Claude, sin objeción del usuario (otras
 
 ## Conceptos en lenguaje llano
 
-| Concepto                   | Qué es                                                                                                    | Por qué importa aquí                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Módulo                     | Carpeta del proyecto que se compila por separado y solo usa lo que otro módulo le deja ver                | Impide que las partes se mezclen por accidente y permite revisar por partes |
-| Kotlin puro                | Código sin nada propio de Android                                                                         | Es lo que podría compartirse algún día con una web o con iOS                |
-| Única fuente de verdad     | Un solo lugar donde vive cada dato; los demás lo leen de ahí                                              | Evita dos copias del progreso que se contradigan                            |
-| Base de datos              | Archivo ordenado en tablas que permite buscar rápido                                                      | Guarda la colección fuera de los archivos del usuario                       |
-| Room                       | Herramienta oficial de Google para usar SQLite, la base de datos que trae Android                         | Es la más documentada y también sirve en Kotlin Multiplatform               |
-| Migración                  | Paso que adapta los datos guardados cuando cambian las tablas en una versión nueva                        | Si falla, se pierden datos; por eso se prueba                               |
-| DataStore                  | Sistema de Google para guardar preferencias pequeñas                                                      | Ajustes como el tema o mostrar el título en español                         |
-| ViewModel                  | Pieza que prepara los datos de una pantalla y sobrevive a giros del celular                               | Separa lo que se muestra de cómo se obtiene                                 |
-| Jetpack Compose            | Forma actual de hacer pantallas: se describen en Kotlin y se redibujan solas cuando cambian los datos     | Encaja con observar la colección guardada                                   |
-| Servicio en primer plano   | Forma de Android de dejar que una app trabaje con la pantalla apagada, mostrando siempre una notificación | Es lo que permite escuchar el libro con el celular bloqueado                |
-| Media3                     | Herramienta de Google para reproducir audio, con controles en la notificación y la pantalla de bloqueo    | Readium la usa para la voz en segundo plano                                 |
-| WorkManager                | Herramienta de Google para tareas que deben cumplirse aunque se cierre la app                             | Revisión diaria de carpetas y cola de consultas al catálogo                 |
-| Inyección de dependencias  | Cada pieza recibe lo que necesita en vez de crearlo ella misma                                            | Permite probar cada pieza con piezas falsas                                 |
-| Hilt                       | Herramienta oficial de Google para la inyección de dependencias                                           | Conecta los módulos de Android                                              |
-| Ktor                       | Herramienta de Kotlin para hacer consultas por internet                                                   | Sirve en el núcleo de Kotlin puro y en Kotlin Multiplatform                 |
-| Kotlin Multiplatform (KMP) | Forma de compartir código Kotlin entre Android, iOS y web                                                 | El núcleo queda listo para ello, sin construirlo todavía                    |
-| Huella                     | Tamaño del archivo más un resumen de su contenido, como una firma                                         | Reconoce un archivo movido o renombrado                                     |
-| Prueba automática          | Pequeño programa que usa una parte de la app y comprueba el resultado                                     | Avisa si un cambio rompe otra cosa y describe qué se espera de cada parte   |
+| Concepto                   | Qué es                                                                                                    | Por qué importa aquí                                                             |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Módulo                     | Carpeta del proyecto que se compila por separado y solo usa lo que otro módulo le deja ver                | Impide que las partes se mezclen por accidente y permite revisar por partes      |
+| Kotlin puro                | Código sin nada propio de Android                                                                         | Es lo que podría compartirse algún día con una web o con iOS                     |
+| Única fuente de verdad     | Un solo lugar donde vive cada dato; los demás lo leen de ahí                                              | Evita dos copias del progreso que se contradigan                                 |
+| Base de datos              | Archivo ordenado en tablas que permite buscar rápido                                                      | Guarda la colección fuera de los archivos del usuario                            |
+| Room                       | Herramienta oficial de Google para usar SQLite, la base de datos que trae Android                         | Es la más documentada y también sirve en Kotlin Multiplatform                    |
+| Migración                  | Paso que adapta los datos guardados cuando cambian las tablas en una versión nueva                        | Si falla, se pierden datos; por eso se prueba                                    |
+| DataStore                  | Sistema de Google para guardar preferencias pequeñas                                                      | Ajustes como el tema o mostrar el título en español                              |
+| ViewModel                  | Pieza que prepara los datos de una pantalla y sobrevive a giros del celular                               | Separa lo que se muestra de cómo se obtiene                                      |
+| Jetpack Compose            | Forma actual de hacer pantallas: se describen en Kotlin y se redibujan solas cuando cambian los datos     | Encaja con observar la colección guardada                                        |
+| Servicio en primer plano   | Forma de Android de dejar que una app trabaje con la pantalla apagada, mostrando siempre una notificación | Es lo que permite escuchar el libro con el celular bloqueado                     |
+| Media3                     | Herramienta de Google para reproducir audio, con controles en la notificación y la pantalla de bloqueo    | Readium la usa para la voz en segundo plano                                      |
+| WorkManager                | Herramienta de Google para tareas que deben cumplirse aunque se cierre la app                             | Revisión diaria de carpetas, cola de consultas al catálogo y respaldo automático |
+| Inyección de dependencias  | Cada pieza recibe lo que necesita en vez de crearlo ella misma                                            | Permite probar cada pieza con piezas falsas                                      |
+| Hilt                       | Herramienta oficial de Google para la inyección de dependencias                                           | Conecta los módulos de Android                                                   |
+| Ktor                       | Herramienta de Kotlin para hacer consultas por internet                                                   | Sirve en el núcleo de Kotlin puro y en Kotlin Multiplatform                      |
+| Kotlin Multiplatform (KMP) | Forma de compartir código Kotlin entre Android, iOS y web                                                 | El núcleo queda listo para ello, sin construirlo todavía                         |
+| Huella                     | Tamaño del archivo más un resumen de su contenido, como una firma                                         | Reconoce un archivo movido o renombrado                                          |
+| Prueba automática          | Pequeño programa que usa una parte de la app y comprueba el resultado                                     | Avisa si un cambio rompe otra cosa y describe qué se espera de cada parte        |
 
 ## Estructura del repositorio
 
@@ -181,7 +181,7 @@ El diagrama completo, con todas las columnas, está en [coleccion.dbml](./diagra
 | Portadas elegidas y descargadas                          | Imágenes en la carpeta privada de la app    |
 | Libros del usuario                                       | Sus carpetas; la app nunca escribe en ellas |
 
-Al desinstalar la app, su zona privada se borra con todo lo anterior. Protegerla es tema de la sesión de respaldo.
+Al desinstalar la app, su zona privada se borra con todo lo anterior. La protegen el archivo de respaldo y la copia automática de Android: ver [Sincronización y respaldo](./sincronizacion-y-respaldo.md).
 
 ### Convenciones del diagrama
 
@@ -234,6 +234,8 @@ Reglas que el modelo refleja de documentos aprobados:
 - El progreso se guarda **por archivo**, y el tomo muestra el del último archivo leído.
 - Un tomo puede tener varios archivos, por ejemplo el mismo tomo en español y en inglés. **El selector de archivo entra en el MVP** (decidido por el usuario, adelanta lo que [Biblioteca y estantes](./biblioteca-y-estantes.md) dejaba para después). Al aprobar un archivo de un tomo que ya está en el estante, se une a ese tomo. Al abrir por primera vez un tomo con varios archivos, el usuario elige cuál leer, con el español marcado por defecto; después se abre el último leído. Los archivos ignorados y "Quitar de la biblioteca" se describen en [Interfaz y navegación](./interfaz-y-navegacion.md).
 - Un archivo no encontrado conserva su tomo, su progreso y sus marcadores.
+- Un archivo recuperado de un respaldo todavía no tiene dirección en el celular: se guarda como no encontrado, con una provisional (`backup:` y su huella), hasta que se enlaza.
+- `status_changed_at` (desde la versión 7 de la base) guarda cuándo cambió el estado de un tomo. Al sumar un respaldo gana el cambio más reciente.
 - El color del lomo (`spine_color`) sale de la portada con la biblioteca Palette de Google. Se calcula una vez, en segundo plano, y se guarda: hacerlo al dibujar obligaría a leer todas las portadas al deslizar. Junto a él se guarda un segundo color (`accent_color`, desde la versión 6 de la base) para los filetes de los controles del lector.
 - El estado de lectura cambia solo y se puede cambiar a mano. El cambio automático solo avanza, nunca retrocede (decisión 23 de [Interfaz y navegación](./interfaz-y-navegacion.md)). Lo cambian el lector y la voz al contar 2 minutos de lectura o al llegar al final, a través de `ReadingStatusRepository`; `status_set_manually` anota si el estado actual lo eligió el usuario.
 

@@ -251,6 +251,10 @@ flowchart TD
 | V31    | Quitar carpeta            | Diálogo                        | Tres puntos de una carpeta                             |
 | V32    | Hoja de vista y orden     | Hoja inferior                  | Botón de vista del estante                             |
 | V33    | Cambiar portada           | Hoja inferior                  | Menú del tomo                                          |
+| V34    | Respaldo                  | Pantalla                       | Cajón "Respaldo" de Ajustes                            |
+| V35    | Antes de sumar            | Diálogo                        | Elegir un respaldo, en V34 o en V02                    |
+| V36    | No es un respaldo         | Diálogo                        | Elegir un archivo que no sirve                         |
+| V37    | Usar otro archivo         | Diálogo                        | "Volver a enlazar" (V10) con un archivo distinto       |
 
 Partes de Android que no necesitan diseño propio: la pantalla de arranque (usa el icono; podrá usar el logo animado), el selector de carpetas y de archivos, y los ajustes de voz del sistema. Las notificaciones de reproducción no necesitan pedir el permiso de notificaciones.
 
@@ -325,7 +329,7 @@ La búsqueda cubre solo la biblioteca, por cualquier título conocido de la seri
 - El menú del tomo tiene también "Ver archivo", con su nombre y su carpeta, y desde el estante, "Ver la serie".
 - Los cambios de estado se pueden deshacer desde el aviso inferior (heurística 3).
 - "Identificar libro" cambia solo ese tomo: pasa a la serie correcta con su estado, su progreso y sus marcadores, y también se puede deshacer.
-- "Volver a enlazar" todavía no está.
+- "Volver a enlazar" llegó el 29-12-2026, con el [respaldo](#respaldo-y-recuperación). Con el mismo archivo, el libro se abre donde iba; con otro, pregunta antes (V37).
 
 **Cambiar portada (V33):** añadida el 24-12-2026 ([Diseño de la búsqueda y las portadas](./superpowers/specs/2026-12-24-busqueda-y-portadas-design.md)).
 
@@ -421,6 +425,19 @@ Sin conexión, Identificar muestra lo consultado antes y avisa que las búsqueda
 | 12  | Archivo ignorado (V19)     | Nombre, motivo (copia exacta, reemplazado, quitado de la biblioteca o no se puede abrir) y "Recuperar", que lo devuelve a la revisión | Heurística 6: el motivo evita tener que recordarlo              |
 
 **Quitar carpeta (V31):** la confirmación dice que sus libros quedarán como "archivo no encontrado" y conservarán su progreso, como ya decidió [Arquitectura](./arquitectura.md).
+
+### Respaldo y recuperación
+
+Construido el 29-12-2026 ([Diseño del respaldo y la recuperación](./superpowers/specs/2026-12-29-respaldo-y-recuperacion-design.md)).
+
+![Respaldo, recuperación y volver a enlazar](./diagramas/mockups/26-respaldo-y-recuperacion.png)
+
+- **Respaldo (V34):** una maleta con la fecha del último respaldo y lo que lleva, "Respaldar ahora" y "Usar un respaldo".
+- **Antes de sumar (V35):** dice qué se agrega y en cuántos tomos cambia el avance, que no se borra nada, y deja elegir si se usan también sus ajustes (heurística 5).
+- **No es un respaldo (V36):** dice qué archivo es, cómo se llaman los respaldos y ofrece elegir otro (heurística 9).
+- **Primera vez (V02):** "Ya tengo un respaldo", debajo de "Elegir carpeta".
+- **Estante recuperado:** los tomos se ven a trazos y un aviso lleva a elegir las carpetas (heurística 6).
+- **Revisión (V11):** si el libro nuevo es de un tomo cuyo archivo falta, ofrece "Usar este" y "Es otro libro", en vez de "Agregar" y "Reemplazar".
 
 **Idioma de la app:** no aparece mientras haya un solo idioma (heurística 8). Cuando llegue el segundo, se añade una fila "Idioma de la app" que abre el selector de idioma por app de Android.
 

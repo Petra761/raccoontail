@@ -17,10 +17,16 @@ Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Chan
 - Fin del tomo: al pasar de la última página muestra el que sigue y lo abre, o dice cuál falta.
 - "Cambiar archivo" e "Identificar libro" desde el lector.
 - "Quitar de la biblioteca" en la ficha de cada serie. Los archivos siguen en su carpeta y se pueden recuperar en Ajustes.
+- Animaciones que explican lo que pasa: la portada crece y se abre sobre la página, hacia el lado que le toca a cada libro, y al salir vuelve a su sitio; los libros aprobados saltan de su caja, y en la primera revisión van llenando la repisa. Con "Quitar animaciones" todo es inmediato.
 
 ### Cambiado
 
 - El lector tiene aspecto propio, con piezas de libro, y toma los colores de la portada de cada tomo.
+- El resto de la app comparte ese aspecto: repisas y escaparates en el estante y la búsqueda, cajas de cartón en la revisión, un mueble con cajones en Ajustes, y barras, botones, campos, avisos e iconos propios. La ficha, el menú de un tomo y su identificación toman los colores de su portada.
+- El mini reproductor enseña el libro tumbado, con la pausa en su faja y los colores de la obra.
+- Los libros se abren antes: el archivo se empieza a leer al tocar la portada.
+- Al identificar un libro, la portada se elige arriba, junto a la obra.
+- Un libro que no se abre enseña qué le pasa: si falta, está dañado o está protegido.
 
 ## 0.2.0 - 26-12-2026
 

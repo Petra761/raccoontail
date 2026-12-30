@@ -157,6 +157,7 @@ Reglas:
 - Las flechas van en un solo sentido. Ningún módulo usa a `app`, y el núcleo no usa a nadie.
 - Los módulos de Kotlin puro (`core-domain`, `core-catalog`) no pueden depender de módulos de Android.
 - Dentro de cada módulo de Android se sigue la guía de Google: la pantalla (Compose) muestra, el ViewModel prepara los datos y los repositorios los leen y escriben.
+- El libro que vuela entre una portada y el lector lo dibuja `app` en una capa encima de todas las pantallas. El lector solo avisa de que su primera página ya se ve, y no sabe que esa capa existe.
 
 ### La colección como única fuente de verdad
 
@@ -432,7 +433,7 @@ CI, según las reglas del usuario para proyectos de una persona:
 
 - Corre solo en el PR de `develop` a `master`, con las pruebas del núcleo, catálogos y base de datos, que no necesitan celular.
 - Las pruebas de pantallas y la lista manual se hacen en la máquina y el celular del usuario.
-- El rendimiento se mide en local, fuera del CI.
+- El rendimiento se mide en local, fuera del CI. El del estante, en el celular del usuario, con una biblioteca inventada de 60 series y la copia de prueba sin depuración.
 
 Las herramientas concretas de prueba se eligen al planificar la construcción.
 

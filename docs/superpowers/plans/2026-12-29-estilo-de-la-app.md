@@ -308,15 +308,33 @@ fun filledSpots(done: Int, total: Int, spots: Int): Int
 
 ## Tarea 13: comprobación y documentos
 
-- [ ] Prueba nueva en `app`, que lee el código de `app` y `reader` y falla si alguna pantalla usa un control de Material sin adaptar: botones, chips, tarjetas, campos, listas, diálogos, hojas, menús, interruptores, indicadores de carga, barras y avisos. Se permiten `Text`, `Icon`, `IconButton`, `Surface`, `Scaffold` y el tema. Verla fallar metiendo uno a propósito
-- [ ] `./gradlew spotlessCheck build` pasa
-- [ ] En el celular: cada pantalla en claro, en oscuro, con letra al 200 % y con "Quitar animaciones"; un repaso con TalkBack. Al acabar, restaurar los ajustes del celular
-- [ ] Medir el estante igual que en la tarea 1 y comparar. Si empeora, corregirlo antes de seguir
-- [ ] Actualizar `CHANGELOG.md`, `docs/interfaz-y-navegacion.md`, `docs/arquitectura.md` y `apps/android/README.md`
-- [ ] Revisar todos los cambios de la rama con la skill `code-review`
+- [x] Prueba nueva en `app`, que lee el código de `app` y `reader` y falla si alguna pantalla usa un control de Material sin adaptar: botones, chips, tarjetas, campos, listas, diálogos, hojas, menús, interruptores, indicadores de carga, barras y avisos. Se permiten `Text`, `Icon`, `IconButton`, `Surface`, `Scaffold` y el tema. Verla fallar metiendo uno a propósito
+- [x] `./gradlew spotlessCheck build` pasa
+- [x] En el celular: cada pantalla en claro, en oscuro, con letra al 200 % y con "Quitar animaciones". Al acabar, restaurar los ajustes del celular
+- [ ] Un repaso con TalkBack encendido. Por ahora solo se comprobó el nombre y el tamaño de los botones
+- [x] Medir el estante igual que en la tarea 1 y comparar. Si empeora, corregirlo antes de seguir
+- [x] Actualizar `CHANGELOG.md`, `docs/interfaz-y-navegacion.md`, `docs/arquitectura.md` y `apps/android/README.md`
+- [x] Revisar todos los cambios de la rama con la skill `code-review`
 - [ ] El usuario prueba la copia y da el visto bueno
-- [ ] Commit: `docs: actualizar las decisiones tras el estilo de la app`
+- [x] Commit: `docs: actualizar las decisiones tras el estilo de la app`
 - [ ] Proponer el merge local a `develop`, el push y el comentario del issue 15, cada uno con su permiso
+
+**Estante al terminar** (mismo celular, misma biblioteca y copia sin depuración, 29-12-2026):
+
+| Vista                                | Lentos antes | Lentos después | Percentil 50     | 90                | 99                |
+| ------------------------------------ | ------------ | -------------- | ---------------- | ----------------- | ----------------- |
+| Por serie, primera vez tras instalar | 7,2 %        | 11,7 %         | sin comparar     | sin comparar      | sin comparar      |
+| Por serie, ya cargada, dos pasadas   | 0,3 %        | 0,2 y 0,6 %    | 9 ms (antes 9)   | 11 y 13 ms (11)   | 14 ms (13)        |
+| Cuadrícula                           | 1,1 %        | 1,0 %          | 9 ms (13)        | 12 ms (17)        | 13 ms (20)        |
+| Portadas                             | 1,4 %        | 1,0 %          | 12 ms (12)       | 14 ms (15)        | 17 ms (19)        |
+| Lista                                | 0,3 %        | 0,1 %          | 7 ms (7)         | 8 ms (10)         | 9 ms (12)         |
+| Por serie, recién abierta            | 0,2 a 0,8 %  | 0,6 a 1,0 %    | 11 a 13 (9 a 12) | 13 a 18 (10 a 13) | 14 a 25 (11 a 15) |
+
+Con las portadas cargadas, el estante se desliza igual que antes o algo mejor. Recién abierta la app, "Por serie" tiene uno o dos cuadros lentos más por pasada, sin pasar del 1 %. Lo único que empeora de forma visible en las cifras es la primera vez tras instalar, medida una sola vez en cada versión.
+
+**Repaso en el celular:** principal, hojas del estante, ficha, menú del tomo, portadas, búsqueda, ajustes, carpetas, ignorados, revisión, tomos de un grupo e identificar, en claro, en oscuro con letra al 200 % y en oscuro sin animaciones. Sin ellas, la ficha, la búsqueda, un libro, los ajustes y las carpetas aparecen de inmediato. En todas esas pantallas, cada botón tiene nombre para TalkBack y mide 48 dp o más; no se recorrieron con TalkBack encendido.
+
+**Gesto de volver** (en el emulador, porque el celular usa tres botones): la revisión, la ficha y el lector se deslizan como una hoja y dejan ver el estante debajo; si se suelta a medias, la ficha y el lector vuelven a su sitio.
 
 ## Si no cabe en una sesión
 

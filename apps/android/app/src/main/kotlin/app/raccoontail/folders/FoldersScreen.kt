@@ -1,7 +1,6 @@
 package app.raccoontail.folders
 
 import android.content.res.Configuration
-import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -46,7 +45,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -81,9 +79,9 @@ import app.raccoontail.navigation.hasBackButton
 import app.raccoontail.ui.components.BackTopBar
 import app.raccoontail.ui.components.FileName
 import app.raccoontail.ui.components.NoticeHost
+import app.raccoontail.ui.components.relativeTime
 import app.raccoontail.ui.components.rememberDepartures
 import kotlin.time.Clock
-import kotlin.time.Instant
 
 private const val FALL_MILLIS = 280
 private const val MOVE_MILLIS = 260
@@ -323,17 +321,6 @@ private fun folderStatus(folder: WatchedFolder): String {
     val books = pluralStringResource(R.plurals.folders_books, folder.bookCount, folder.bookCount)
     return stringResource(R.string.folders_status, books, relativeTime(scannedAt))
 }
-
-/** Fecha y hora como se dicen: "hoy, 9:40" o "ayer, 9:40". */
-@Composable
-private fun relativeTime(instant: Instant): String = DateUtils
-    .getRelativeDateTimeString(
-        LocalContext.current,
-        instant.toEpochMilliseconds(),
-        DateUtils.DAY_IN_MILLIS,
-        DateUtils.WEEK_IN_MILLIS,
-        0
-    ).toString()
 
 @Composable
 private fun FolderMenu(

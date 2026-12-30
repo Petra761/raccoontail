@@ -3,19 +3,20 @@ package app.raccoontail.data.catalog
 import android.graphics.Bitmap
 import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.database.BookmarkEntity
-import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.database.ReadingProgressEntity
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.review.ApprovalRepository
 import app.raccoontail.data.review.CoverFiles
 import app.raccoontail.data.review.ReviewRepository
+import app.raccoontail.data.review.SameProgress
 import app.raccoontail.data.review.TestReview
 import app.raccoontail.data.review.approvable
 import app.raccoontail.data.review.volume
 import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.CatalogSource
 import app.raccoontail.domain.CatalogWork
+import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.LookupResult
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ReviewEntry
@@ -48,7 +49,8 @@ class IdentifyRepositoryTest {
     private val identify = IdentifyRepository(database, covers, Clock.System)
     private val lookups = LookupRepository(database, catalog, Clock.System)
     private val review = ReviewRepository(database, Clock.System)
-    private val approvals = ApprovalRepository(database, BookOpener(context), Clock.System)
+    private val approvals =
+        ApprovalRepository(database, SameProgress(BookOpener(context)), Clock.System)
     private val seriesRepository = SeriesRepository(database)
     private val test = TestReview(database, context)
 
@@ -454,7 +456,7 @@ class IdentifyRepositoryTest {
     @Test
     fun `un tomo mal puesto pasa a su serie con su progreso`() = runBlocking {
         val mixed = seriesWithWrongVolume()
-        val status = ReadingStatusRepository(database)
+        val status = ReadingStatusRepository(database, Clock.System)
         status.setStatus(mixed.wrongVolume, ReadingStatus.READING)
 
         val done = identify.identifyVolume(mixed.wrongVolume, mixed.entryId, "Makeine", 2.0)
@@ -537,7 +539,7 @@ class IdentifyRepositoryTest {
         val neighbour = shelf().single { it.id == mixed.wrong }.volumes.first().id
         val done = identify.identifyVolume(mixed.wrongVolume, mixed.entryId, "Makeine", 2.0)
 
-        val status = ReadingStatusRepository(database)
+        val status = ReadingStatusRepository(database, Clock.System)
         status.setStatus(mixed.wrongVolume, ReadingStatus.FINISHED)
         status.setStatus(neighbour, ReadingStatus.READING)
         seriesRepository.setFavorite(mixed.right, true)
@@ -561,7 +563,7 @@ class IdentifyRepositoryTest {
         // Se lee el archivo que venía de la otra serie.
         val read = joined.files.single { it.fileName == "3.epub" }.fileId
         database.seriesDao().updateLastReadFile(joined.id, read)
-        ReadingStatusRepository(database).setStatus(joined.id, ReadingStatus.FINISHED)
+        ReadingStatusRepository(database, Clock.System).setStatus(joined.id, ReadingStatus.FINISHED)
         identify.undo(checkNotNull(done))
 
         val moved = shelf().single { it.id == mixed.wrong }.volumes.last()
@@ -695,7 +697,8 @@ class IdentifyRepositoryTest {
         approveAll()
         val repeated = shelf().single { it.id != original.id }
         ReadingStatusRepository(
-            database
+            database,
+            Clock.System
         ).setStatus(repeated.volumes.first().id, ReadingStatus.FINISHED)
         return TwoSeries(
             original.id,

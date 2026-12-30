@@ -21,6 +21,31 @@ class MainContentTest {
     }
 
     @Test
+    fun `mientras se recupera un respaldo no parece la primera vez`() {
+        assertEquals(MainContent.Loading, content(folders = emptyList(), shelf = null))
+    }
+
+    @Test
+    fun `lo recuperado se ve sin carpetas y pide elegirlas`() {
+        assertEquals(
+            MainContent.Library(missingVolumeCount = 42),
+            content(folders = emptyList(), shelf = ShelfCount(volumes = 42, missing = 42))
+        )
+    }
+
+    @Test
+    fun `la primera revision no tapa un estante con tomos`() {
+        val shelf = ShelfCount(volumes = 42, missing = 42)
+
+        assertEquals(
+            MainContent.Library(),
+            content(listOf(folder(scanned = false)), shelf)
+        )
+        // Una carpeta sin libros tampoco.
+        assertEquals(MainContent.Library(), content(listOf(folder()), shelf))
+    }
+
+    @Test
     fun `sin carpetas pide elegir una`() {
         assertEquals(MainContent.NoFolders, content(folders = emptyList()))
     }
@@ -133,10 +158,11 @@ class MainContentTest {
 
     private fun content(
         folders: List<WatchedFolder>?,
+        shelf: ShelfCount? = ShelfCount(),
         newBookCount: Int = 0,
         suggestionCount: Int = 0,
         progress: ScanProgress = ScanProgress.Idle
-    ) = mainContent(folders, newBookCount, suggestionCount, progress)
+    ) = mainContent(folders, shelf, newBookCount, suggestionCount, progress)
 
     private fun folder(
         name: String = "Novelas",

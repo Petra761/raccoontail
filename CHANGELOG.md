@@ -17,6 +17,9 @@ Cambios de cada versión publicada en `master`. Sigue el formato de [Keep a Chan
 - Fin del tomo: al pasar de la última página muestra el que sigue y lo abre, o dice cuál falta.
 - "Cambiar archivo" e "Identificar libro" desde el lector.
 - "Quitar de la biblioteca" en la ficha de cada serie. Los archivos siguen en su carpeta y se pueden recuperar en Ajustes.
+- Respaldo: "Respaldar ahora" guarda en un archivo la lista de libros, el avance, los marcadores y los ajustes. Al usarlo en otro celular se suma a lo que haya, sin borrar nada, y antes dice qué va a cambiar.
+- Respaldo automático con la copia de seguridad de Android: al reinstalar la app, el estante vuelve solo y pide elegir las carpetas.
+- "Volver a enlazar" un tomo cuyo archivo no se encuentra, con el mismo archivo o con otro. Si en la revisión aparece otro archivo de ese tomo, se puede usar en el mismo punto.
 - Animaciones que explican lo que pasa: la portada crece y se abre sobre la página, hacia el lado que le toca a cada libro, y al salir vuelve a su sitio; los libros aprobados saltan de su caja, y en la primera revisión van llenando la repisa. Con "Quitar animaciones" todo es inmediato.
 
 ### Cambiado

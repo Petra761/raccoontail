@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.backup.BackupWork
 import app.raccoontail.data.series.ShelfSettings
 import app.raccoontail.design.BookBar
 import app.raccoontail.design.NoticeKind
@@ -80,11 +81,13 @@ fun MainScreen(
     shelfOptions: ShelfOptions,
     snackbar: SnackbarHostState,
     onChooseFolderClick: () -> Unit,
+    onUseBackupClick: () -> Unit,
     onFoldersClick: () -> Unit,
     onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onReviewClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    backupWork: BackupWork? = null
 ) {
     var openSheet by rememberSaveable { mutableStateOf<OpenSheet?>(null) }
     val list = rememberLazyListState()
@@ -146,6 +149,8 @@ fun MainScreen(
                             FirstScanScene(
                                 content = content,
                                 onChooseFolder = onChooseFolderClick,
+                                onUseBackup = onUseBackupClick,
+                                backupWork = backupWork,
                                 farewell = farewell
                             )
                         }
@@ -154,6 +159,11 @@ fun MainScreen(
                         content.folderWithoutAccess?.let { folderName ->
                             item(key = "access", contentType = "notice") {
                                 NoAccessNotice(folderName, onClick = onFoldersClick)
+                            }
+                        }
+                        if (content.missingVolumeCount > 0) {
+                            item(key = "missing", contentType = "notice") {
+                                MissingFilesNotice(content.missingVolumeCount, onFoldersClick)
                             }
                         }
                         content.reviewNotice?.let { notice ->
@@ -211,6 +221,7 @@ private fun noticesAndCards(content: MainContent, shelf: ShelfUiState?): List<Bo
     val library = content as? MainContent.Library
     return listOf(
         library?.folderWithoutAccess != null,
+        (library?.missingVolumeCount ?: 0) > 0,
         library?.reviewNotice != null,
         shelf?.cards.orEmpty().isNotEmpty()
     )
@@ -225,7 +236,7 @@ private fun ReviewNoticeCard(notice: ReviewNotice, onClick: () -> Unit, onPlaced
             is ReviewNotice.Suggestions -> R.plurals.main_suggestion_notice
         }
     NoticeObi(
-        kind = NoticeKind.NEW_BOOKS,
+        kind = NoticeKind.BOOKS,
         // El primer count elige singular o plural; el segundo es el número que se
         // escribe en el texto.
         text = pluralStringResource(text, notice.count, notice.count),
@@ -243,6 +254,17 @@ private fun NoAccessNotice(folderName: String, onClick: () -> Unit) {
     NoticeObi(
         kind = NoticeKind.NO_ACCESS,
         text = stringResource(R.string.main_no_access_notice, folderName),
+        onClick = onClick,
+        modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
+    )
+}
+
+/** Aviso de un estante recuperado de un respaldo. Tocarlo abre las carpetas. */
+@Composable
+private fun MissingFilesNotice(volumeCount: Int, onClick: () -> Unit) {
+    NoticeObi(
+        kind = NoticeKind.BOOKS,
+        text = pluralStringResource(R.plurals.main_missing_notice, volumeCount, volumeCount),
         onClick = onClick,
         modifier = Modifier.padding(top = 4.dp, bottom = 8.dp)
     )
@@ -271,6 +293,7 @@ private fun MainScreenPreview(@PreviewParameter(PreviewContents::class) content:
             shelfOptions = ShelfOptions({}, {}, {}, {}),
             snackbar = remember { SnackbarHostState() },
             onChooseFolderClick = {},
+            onUseBackupClick = {},
             onFoldersClick = {},
             onSearchClick = {},
             onSettingsClick = {},

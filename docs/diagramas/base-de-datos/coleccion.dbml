@@ -37,7 +37,7 @@ Table book_file {
   id integer [pk, increment, note: 'Long']
   folder_id integer [ref: > watched_folder.id, note: 'Long?. Vacío si se abrió suelto o si se quitó su carpeta']
   volume_id integer [ref: > volume.id, note: 'Long?. Vacío hasta que el usuario aprueba el archivo en la revisión']
-  document_uri text [not null, unique, note: 'String. Dirección del archivo dentro de la carpeta']
+  document_uri text [not null, unique, note: 'String. Dirección del archivo dentro de la carpeta. En uno recuperado de un respaldo, backup: y su huella hasta que se enlaza']
   relative_path text [not null, note: 'String. Ruta dentro de la carpeta vigilada; sirve como pista para reconocerlo']
   file_name text [not null, note: 'String. Nombre real del archivo, por ejemplo m4k3ine001.epub']
   format text [not null, note: 'BookFormat: EPUB (MVP), PDF, CBZ']
@@ -206,6 +206,7 @@ Table volume {
   accent_color integer [note: 'Int?. Segundo color de la portada, 0xRRGGBB, de otro tono que el lomo. Se calcula junto a spine_color. Vacío: no hay']
   reading_status text [not null, default: 'PENDING', note: 'ReadingStatus: PENDING, READING, FINISHED']
   status_set_manually integer [not null, default: 0, note: 'Boolean. 1 si el usuario cambió el estado a mano']
+  status_changed_at integer [note: 'Instant?. Cuándo cambió el estado. Vacío en los tomos anteriores a la versión 7']
   last_read_file_id integer [ref: > book_file.id, note: 'Long?. Archivo cuyo progreso muestra el tomo']
   created_at integer [not null, note: 'Instant']
 

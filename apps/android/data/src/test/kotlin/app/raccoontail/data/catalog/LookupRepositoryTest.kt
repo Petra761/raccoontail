@@ -2,17 +2,18 @@ package app.raccoontail.data.catalog
 
 import android.graphics.Bitmap
 import app.raccoontail.data.book.BookOpener
-import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.review.ApprovalRepository
 import app.raccoontail.data.review.BookCorrection
 import app.raccoontail.data.review.CoverFiles
 import app.raccoontail.data.review.ReviewRepository
+import app.raccoontail.data.review.SameProgress
 import app.raccoontail.data.review.TestReview
 import app.raccoontail.data.review.approvable
 import app.raccoontail.data.review.volume
 import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.CatalogWork
+import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.LookupResult
 import app.raccoontail.domain.LookupState
 import app.raccoontail.domain.PendingBook
@@ -46,7 +47,8 @@ class LookupRepositoryTest {
     private val catalog = CatalogRepository(database, CoverFiles(context), Clock.System)
     private val lookups = LookupRepository(database, catalog, Clock.System)
     private val review = ReviewRepository(database, Clock.System)
-    private val approvals = ApprovalRepository(database, BookOpener(context), Clock.System)
+    private val approvals =
+        ApprovalRepository(database, SameProgress(BookOpener(context)), Clock.System)
     private val shelf = SeriesRepository(database).shelf
     private val test = TestReview(database, context)
 

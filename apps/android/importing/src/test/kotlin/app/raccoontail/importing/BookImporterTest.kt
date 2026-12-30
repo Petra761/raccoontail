@@ -20,6 +20,7 @@ import app.raccoontail.data.folders.WatchedFolderRepository
 import app.raccoontail.data.review.CoverFiles
 import app.raccoontail.data.review.ImportRepository
 import app.raccoontail.data.review.ReviewRepository
+import app.raccoontail.data.series.ThumbnailRepository
 import app.raccoontail.domain.CatalogSource
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.UnreadableReason
@@ -52,6 +53,18 @@ class BookImporterTest {
         BookImporter(
             ImportRepository(database, CoverFiles(context), Clock.System),
             BookDetailsReader(BookOpener(context)),
+            FullCovers(
+                ThumbnailRepository(
+                    database,
+                    CoverFiles(context),
+                    CatalogRepository(database, CoverFiles(context), Clock.System)
+                ),
+                BookDetailsReader(BookOpener(context)),
+                CoverDownloads(
+                    FakeCovers(ByteArray(0)).client,
+                    CatalogRepository(database, CoverFiles(context), Clock.System)
+                )
+            ),
             LookupScheduler(context)
         )
     private val folderId = runBlocking {

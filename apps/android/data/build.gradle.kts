@@ -5,6 +5,7 @@ plugins {
     id("raccoontail.android.library")
     id("raccoontail.android.hilt")
     id("androidx.room")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {

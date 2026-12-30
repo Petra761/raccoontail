@@ -1,11 +1,11 @@
 package app.raccoontail.data.series
 
 import androidx.room.withTransaction
-import app.raccoontail.data.database.CoverSource
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.database.ReviewStatus
 import app.raccoontail.data.review.CoverFiles
+import app.raccoontail.domain.CoverSource
+import app.raccoontail.domain.IgnoreReason
 import javax.inject.Inject
 import kotlin.time.Clock
 

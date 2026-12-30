@@ -2,6 +2,7 @@ package app.raccoontail.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.raccoontail.data.backup.AutomaticBackup
 import app.raccoontail.data.folders.WatchedFolderRepository
 import app.raccoontail.data.reading.ReadingPositionRepository
 import app.raccoontail.data.review.ReviewRepository
@@ -20,14 +21,18 @@ import app.raccoontail.shelf.shelfUiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Deja de observar 5 segundos después de salir: girar el celular tarda menos.
 private val WhileVisible = SharingStarted.WhileSubscribed(5_000)
@@ -41,18 +46,30 @@ class MainViewModel @Inject constructor(
     review: ReviewRepository,
     series: SeriesRepository,
     spines: SpineColorRepository,
+    automaticBackup: AutomaticBackup,
     private val shelfSettings: ShelfSettingsRepository,
     private val folderChooser: FolderChooser,
     private val voiceSettings: VoiceSettingsRepository
 ) : ViewModel() {
+    /** Es `null` mientras se lee, y también mientras se recupera el respaldo al reinstalar. */
+    private val shelfCount: Flow<ShelfCount?> =
+        combine(series.shelf, automaticBackup.isRestoring) { all, isRestoring ->
+            val volumes = all.flatMap { it.volumes }
+            ShelfCount(
+                volumes = volumes.size,
+                missing = volumes.count { it.availableFiles.isEmpty() }
+            ).takeUnless { isRestoring }
+        }.distinctUntilChanged()
+
     val content: StateFlow<MainContent> =
         combine(
             folders.folders,
+            shelfCount,
             review.pending,
             review.suggestionCount,
             scanner.progress
-        ) { all, pending, suggestionCount, progress ->
-            mainContent(all, pending.size, suggestionCount, progress)
+        ) { all, shelf, pending, suggestionCount, progress ->
+            mainContent(all, shelf, pending.size, suggestionCount, progress)
         }.withoutFlicker()
             .stateIn(viewModelScope, WhileVisible, MainContent.Loading)
 
@@ -72,6 +89,8 @@ class MainViewModel @Inject constructor(
     val folderResult: StateFlow<AddFolderResult?> = _folderResult.asStateFlow()
 
     init {
+        // Aunque se salga de la app a la mitad, termina.
+        viewModelScope.launch { withContext(NonCancellable) { automaticBackup.restore() } }
         viewModelScope.launch { positions.moveLegacyPositions() }
         viewModelScope.launch { spines.fillMissing() }
     }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
+import app.raccoontail.backup.AutomaticBackups
 import app.raccoontail.design.BookTheme
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.folders.FolderScans
@@ -23,6 +24,8 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
     @Inject lateinit var folderScans: FolderScans
+
+    @Inject lateinit var automaticBackups: AutomaticBackups
 
     /** El libro que se pidió desde fuera y falta abrir. */
     private var openRequest by mutableStateOf<OpenRequest?>(null)
@@ -54,6 +57,12 @@ class MainActivity : FragmentActivity() {
     override fun onStart() {
         super.onStart()
         folderScans.onAppOpened()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Al girar el celular no se sale de la app.
+        if (!isChangingConfigurations) automaticBackups.onAppLeft()
     }
 
     /** Llega aquí si la app ya estaba abierta. */

@@ -32,6 +32,7 @@ class FirstScanSceneTest {
 
     private var content by mutableStateOf<MainContent>(MainContent.NoFolders)
     private var chosen = 0
+    private var backups = 0
 
     @Test
     fun `la repisa se llena al paso de la revision`() {
@@ -50,6 +51,18 @@ class FirstScanSceneTest {
         compose.onNodeWithText("Elegir carpeta").performClick()
 
         assertEquals(1, chosen)
+    }
+
+    @Test
+    fun `quien estrena celular puede empezar por su respaldo`() {
+        show()
+
+        compose.onNodeWithText("Ya tengo un respaldo").performClick()
+        assertEquals(1, backups)
+
+        // Ya hay carpeta: lo que falta es otra cosa.
+        content = MainContent.NoBooks("Novelas")
+        compose.onNodeWithText("Ya tengo un respaldo").assertDoesNotExist()
     }
 
     @Test
@@ -132,7 +145,9 @@ class FirstScanSceneTest {
 
     private fun show() = compose.setContent {
         RaccoonTailTheme {
-            Surface { FirstScanScene(content, onChooseFolder = { chosen++ }) }
+            Surface {
+                FirstScanScene(content, onChooseFolder = { chosen++ }, onUseBackup = { backups++ })
+            }
         }
     }
 }

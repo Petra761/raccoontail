@@ -18,12 +18,14 @@ data class ImportProgress(val done: Int, val total: Int)
 
 /**
  * Abre cada libro nuevo, deduce qué es y lo deja en la lista de revisión. Al final pide que
- * se consulten los catálogos. Corre al terminar cada búsqueda de libros. Es uno solo para toda la app: así las pantallas ven el avance.
+ * se consulten los catálogos y completa las portadas de los tomos recuperados. Corre al terminar
+ * cada búsqueda de libros. Es uno solo para toda la app: así las pantallas ven el avance.
  */
 @Singleton
 class BookImporter @Inject constructor(
     private val books: ImportRepository,
     private val reader: BookDetailsReader,
+    private val fullCovers: FullCovers,
     private val lookups: LookupScheduler
 ) : AfterScan {
     private val _progress = MutableStateFlow<ImportProgress?>(null)
@@ -41,6 +43,7 @@ class BookImporter @Inject constructor(
         } finally {
             _progress.value = null
         }
+        fullCovers.load()
         // También si no hay libros nuevos: pudo quedar algo de otra vez.
         lookups.lookUpSoon()
     }

@@ -33,11 +33,13 @@ sealed interface MainContent {
      * @property newBookCount libros nuevos por revisar.
      * @property suggestionCount series del estante para las que se encontró una obra.
      * @property folderWithoutAccess una carpeta que ya no se puede leer, para avisar.
+     * @property missingVolumeCount tomos sin archivo, si no hay ninguna carpeta donde buscarlos.
      */
     data class Library(
         val newBookCount: Int = 0,
         val suggestionCount: Int = 0,
-        val folderWithoutAccess: String? = null
+        val folderWithoutAccess: String? = null,
+        val missingVolumeCount: Int = 0
     ) : MainContent {
         /** Lo que anuncia el aviso de revisión, o `null` si no hay nada por revisar. */
         val reviewNotice: ReviewNotice?
@@ -58,14 +60,31 @@ sealed interface ReviewNotice {
     data class Suggestions(override val count: Int) : ReviewNotice
 }
 
-/** Decide qué mostrar. [folders] es `null` mientras se leen de la base de datos. */
+/** Los tomos del estante y a cuántos les falta el archivo. */
+data class ShelfCount(val volumes: Int = 0, val missing: Int = 0)
+
+/**
+ * Decide qué mostrar. [folders] y [shelf] son `null` mientras se leen de la base de datos. Si el
+ * estante ya tiene tomos, como al recuperar un respaldo, nada lo tapa.
+ */
 fun mainContent(
     folders: List<WatchedFolder>?,
+    shelf: ShelfCount?,
     newBookCount: Int,
     suggestionCount: Int,
     progress: ScanProgress
 ): MainContent {
-    if (folders == null) return MainContent.Loading
+    if (folders == null || shelf == null) return MainContent.Loading
+
+    val withoutAccess = folders.find { !it.hasAccess }
+    if (shelf.volumes > 0) {
+        return MainContent.Library(
+            newBookCount = newBookCount,
+            suggestionCount = suggestionCount,
+            folderWithoutAccess = withoutAccess?.name,
+            missingVolumeCount = if (folders.isEmpty()) shelf.missing else 0
+        )
+    }
     if (folders.isEmpty()) return MainContent.NoFolders
 
     val hasBooks = folders.any { it.bookCount > 0 }
@@ -73,7 +92,6 @@ fun mainContent(
     val unscanned = folders.find { it.hasAccess && it.lastScannedAt == null }
     if (unscanned != null && (firstTime || !hasBooks)) return firstScan(unscanned, progress)
 
-    val withoutAccess = folders.find { !it.hasAccess }
     if (!hasBooks && withoutAccess == null) {
         return MainContent.NoBooks(folders.singleOrNull()?.name)
     }

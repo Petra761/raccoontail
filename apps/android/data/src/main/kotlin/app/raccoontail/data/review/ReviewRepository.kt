@@ -2,13 +2,13 @@ package app.raccoontail.data.review
 
 import androidx.room.withTransaction
 import app.raccoontail.data.database.BookFileEntity
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.ProposalSource
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.database.ReviewItemEntity
 import app.raccoontail.data.database.ReviewStatus
 import app.raccoontail.data.series.toShelfSeries
 import app.raccoontail.domain.BookClues
+import app.raccoontail.domain.IgnoreReason
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.SeriesKind

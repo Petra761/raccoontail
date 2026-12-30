@@ -1,9 +1,9 @@
 package app.raccoontail.voice
 
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.reading.testReadingPositions
+import app.raccoontail.domain.IgnoreReason
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
@@ -26,7 +26,8 @@ class VoiceProgressSaverTest {
     private val positions =
         testReadingPositions(RuntimeEnvironment.getApplication(), database = database)
     private val time = TestTimeSource()
-    private val saver = VoiceProgressSaver(positions, ReadingStatusRepository(database), time)
+    private val saver =
+        VoiceProgressSaver(positions, ReadingStatusRepository(database, Clock.System), time)
 
     @Test
     fun `detener una voz pausada no la hace pasar por la lectura mas reciente`() = runBlocking {

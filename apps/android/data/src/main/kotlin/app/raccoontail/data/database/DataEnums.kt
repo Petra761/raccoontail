@@ -2,7 +2,8 @@ package app.raccoontail.data.database
 
 // Valores fijos de las tablas. Se guardan por su nombre: cambiar uno obliga a escribir
 // una migración. Los que también usa el núcleo (BookFormat, SeriesKind, ReadingStatus,
-// UnreadableReason, CatalogSource y TitleType) están en core-domain.
+// UnreadableReason, CatalogSource, TitleType, IgnoreReason y CoverSource) están en
+// core-domain.
 
 /** Si el archivo sigue en su carpeta. */
 enum class FilePresence {
@@ -10,21 +11,6 @@ enum class FilePresence {
 
     /** "Archivo no encontrado": conserva su tomo, su progreso y sus marcadores. */
     MISSING
-}
-
-/** Por qué un archivo no vuelve a la lista de revisión. */
-enum class IgnoreReason {
-    /** Copia exacta de otro archivo. */
-    DUPLICATE,
-
-    /** Otro archivo ocupó su lugar en el tomo. */
-    REPLACED,
-
-    /** Se quitó su serie de la biblioteca. */
-    REMOVED_FROM_LIBRARY,
-
-    /** Tiene protección anticopia o está dañado. */
-    UNREADABLE
 }
 
 /** En qué punto de la revisión está un archivo. */
@@ -63,11 +49,4 @@ enum class ReviewStatus {
 enum class ProposalSource {
     FILE_ONLY,
     CATALOG
-}
-
-/** De dónde salió la portada de un tomo. */
-enum class CoverSource {
-    FILE,
-    CATALOG,
-    USER
 }

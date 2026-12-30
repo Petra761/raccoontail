@@ -1,7 +1,6 @@
 package app.raccoontail.data.catalog
 
 import androidx.room.withTransaction
-import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.database.ProposalSource
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.database.ReviewItemEntity
@@ -13,6 +12,7 @@ import app.raccoontail.data.review.CoverFiles
 import app.raccoontail.data.review.fileTitles
 import app.raccoontail.data.series.toShelfSeries
 import app.raccoontail.domain.CatalogWork
+import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.TitleType
 import app.raccoontail.domain.advancedTo
@@ -246,7 +246,12 @@ class IdentifyRepository @Inject constructor(
             // Si se habían juntado dos tomos, lo leído es del que recupera ese archivo.
             val volumeId = lastRead?.let { files.byId(it)?.volumeId } ?: now.id
             if (statusChanged) {
-                series.updateStatus(volumeId, now.readingStatus, now.statusSetManually)
+                series.updateStatus(
+                    volumeId,
+                    now.readingStatus,
+                    now.statusSetManually,
+                    now.statusChangedAt
+                )
             }
             if (lastRead != null && lastRead != after.lastReadFileId) {
                 series.updateLastReadFile(volumeId, lastRead)
@@ -312,6 +317,7 @@ class IdentifyRepository @Inject constructor(
                 .keys
                 .forEach { files.updateVolume(it, same.id) }
             val status = same.readingStatus.advancedTo(volume.readingStatus)
+            val withStatus = if (status == same.readingStatus) same else volume
             // La imagen que eligió el usuario manda sobre la que puso la app.
             val isChosen =
                 volume.coverSource == CoverSource.USER && same.coverSource != CoverSource.USER
@@ -322,12 +328,8 @@ class IdentifyRepository @Inject constructor(
                     coverSource = cover.coverSource,
                     spineColor = cover.spineColor,
                     readingStatus = status,
-                    statusSetManually =
-                        if (status == same.readingStatus) {
-                            same.statusSetManually
-                        } else {
-                            volume.statusSetManually
-                        },
+                    statusSetManually = withStatus.statusSetManually,
+                    statusChangedAt = withStatus.statusChangedAt,
                     lastReadFileId = latestRead(same.lastReadFileId, volume.lastReadFileId)
                 )
             )

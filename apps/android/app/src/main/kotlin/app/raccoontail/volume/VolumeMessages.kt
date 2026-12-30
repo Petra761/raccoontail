@@ -10,6 +10,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
+import app.raccoontail.domain.formatVolume
 import app.raccoontail.shelf.statusName
 import app.raccoontail.ui.currentLocale
 import app.raccoontail.ui.volumeName
@@ -41,6 +42,22 @@ fun VolumeMessages(viewModel: VolumeActionsViewModel, snackbar: SnackbarHostStat
             VolumeMessage.SeriesRemoved -> stringResource(R.string.series_removed)
 
             VolumeMessage.SeriesNotRemoved -> stringResource(R.string.series_not_removed)
+
+            VolumeMessage.NotABook -> stringResource(R.string.relink_not_a_book)
+
+            is VolumeMessage.OfOtherVolume ->
+                stringResource(
+                    R.string.relink_of_other_volume,
+                    listOfNotNull(
+                        current.seriesTitle,
+                        current.volumeNumber?.let {
+                            stringResource(
+                                R.string.review_volume,
+                                formatVolume(it, currentLocale())
+                            )
+                        }
+                    ).joinToString(" · ")
+                )
         }
     val undo = stringResource(R.string.review_undo).takeIf { current.canUndo }
 

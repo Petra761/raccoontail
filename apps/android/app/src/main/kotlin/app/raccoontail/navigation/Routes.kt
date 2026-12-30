@@ -65,6 +65,10 @@ data object SettingsRoute : NavKey
 @Serializable
 data object FoldersRoute : NavKey
 
+/** Respaldo (V34). */
+@Serializable
+data object BackupRoute : NavKey
+
 /** Archivos ignorados (V19). */
 @Serializable
 data object IgnoredFilesRoute : NavKey

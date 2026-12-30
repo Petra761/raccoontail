@@ -3,10 +3,10 @@
   xmlns:tools="http://schemas.android.com/tools">
 
   <!-- El respaldo automático de Android queda activo, como decide
-       docs/sincronizacion-y-respaldo.md. Qué datos entran se ajusta en la
-       sesión de respaldo. -->
+       docs/sincronizacion-y-respaldo.md. Qué entra lo dice dataExtractionRules. -->
   <application
     android:name=".RaccoonTailApplication"
+    android:dataExtractionRules="@xml/data_extraction_rules"
     android:icon="@mipmap/ic_launcher"
     android:label="${appLabel}"
     android:roundIcon="@mipmap/ic_launcher"

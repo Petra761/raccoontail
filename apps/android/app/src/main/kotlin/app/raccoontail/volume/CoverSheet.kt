@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
-import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.series.CoverOptions
 import app.raccoontail.data.series.FileCover
 import app.raccoontail.design.COVER_RATIO
@@ -37,6 +36,7 @@ import app.raccoontail.design.TabSheet
 import app.raccoontail.design.bookEdge
 import app.raccoontail.design.dashedBorder
 import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.formatVolume
 import app.raccoontail.shelf.previewShelf
 import app.raccoontail.ui.components.BookCover

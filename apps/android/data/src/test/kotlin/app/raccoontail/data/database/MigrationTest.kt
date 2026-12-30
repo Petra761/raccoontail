@@ -144,6 +144,7 @@ class MigrationTest {
         assertEquals(ReadingStatus.READING, volume.readingStatus)
         assertEquals(null, volume.spineColor)
         assertEquals(null, volume.accentColor)
+        assertEquals(null, volume.statusChangedAt)
         database.close()
     }
 

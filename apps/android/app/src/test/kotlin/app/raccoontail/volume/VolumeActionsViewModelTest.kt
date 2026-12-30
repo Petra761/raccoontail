@@ -2,24 +2,31 @@ package app.raccoontail.volume
 
 import android.graphics.Bitmap
 import android.net.Uri
+import app.raccoontail.data.book.BookDetailsReader
+import app.raccoontail.data.book.BookOpener
+import app.raccoontail.data.book.writeTestEpub
 import app.raccoontail.data.catalog.CatalogRepository
 import app.raccoontail.data.catalog.MAKEINE
 import app.raccoontail.data.database.BookFileEntity
-import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.database.SeriesEntity
 import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.review.CoverFiles
+import app.raccoontail.data.review.RelinkResult
+import app.raccoontail.data.review.testRelinks
 import app.raccoontail.data.series.CoverRepository
 import app.raccoontail.data.series.FileLocation
 import app.raccoontail.data.series.RemoveSeriesRepository
 import app.raccoontail.data.series.SeriesRepository
+import app.raccoontail.data.series.ThumbnailRepository
 import app.raccoontail.domain.BookFormat
+import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.importing.CoverDownloads
+import app.raccoontail.importing.FullCovers
 import app.raccoontail.player.FakeVoiceControl
 import app.raccoontail.reader.VoiceState
 import io.ktor.client.HttpClient
@@ -72,13 +79,20 @@ class VolumeActionsViewModelTest {
     private val server =
         MockEngine { respond(catalogCover ?: throw IOException("Sin conexión")) }
     private val voice = FakeVoiceControl()
+    private val downloads = CoverDownloads(HttpClient(server), catalog)
     private val viewModel =
         VolumeActionsViewModel(
             repository,
-            ReadingStatusRepository(database),
+            ReadingStatusRepository(database, Clock.System),
             CoverRepository(database, coverFiles, Clock.System),
-            CoverDownloads(HttpClient(server), catalog),
+            downloads,
             RemoveSeriesRepository(database, coverFiles, Clock.System),
+            testRelinks(context, database),
+            FullCovers(
+                ThumbnailRepository(database, coverFiles, catalog),
+                BookDetailsReader(BookOpener(context)),
+                downloads
+            ),
             voice
         )
 
@@ -126,6 +140,37 @@ class VolumeActionsViewModelTest {
     }
 
     @Test
+    fun `otro archivo para un tomo sin el suyo se pregunta y despues se abre`() = actionsTest {
+        val volume = addSeries(listOf("es")).volumes.first()
+        database.bookFileDao().markMissing(volume.files.first().fileId, DAY_ONE)
+        val book = File.createTempFile("nuevo", ".epub").also { writeTestEpub(it) }
+        val uri = Uri.fromFile(book).toString()
+
+        viewModel.relink(volume.id, uri)
+
+        val dialog = viewModel.dialog.filterIsInstance<VolumeDialog.OtherFile>().soon()
+        assertEquals(RelinkResult.OtherFile(uri, book.name, null, 0), dialog.file)
+        assertNull(viewModel.bookToOpen.value)
+
+        viewModel.useOtherFile(volume.id, uri)
+
+        assertEquals(uri, viewModel.bookToOpen.filterNotNull().soon())
+        assertNull(viewModel.dialog.value)
+    }
+
+    @Test
+    fun `lo que no es un libro no se enlaza y se avisa`() = actionsTest {
+        val volume = addSeries(listOf("es")).volumes.first()
+        database.bookFileDao().markMissing(volume.files.first().fileId, DAY_ONE)
+        val photo = File.createTempFile("foto", ".epub").apply { writeText("no soy un libro") }
+
+        viewModel.relink(volume.id, Uri.fromFile(photo).toString())
+
+        assertEquals(VolumeMessage.NotABook, viewModel.message.filterNotNull().soon())
+        assertNull(viewModel.bookToOpen.value)
+    }
+
+    @Test
     fun `cambiar un estado se puede deshacer`() = actionsTest {
         val series = addSeries(listOf("es"))
         val volume = series.volumes.first()
@@ -151,7 +196,7 @@ class VolumeActionsViewModelTest {
     fun `terminar la serie avisa de cuantos tomos cambiaron`() = actionsTest {
         val series = addSeries(listOf("es"), listOf("es"), listOf("es"))
         val volume = series.volumes.first()
-        ReadingStatusRepository(database).setStatus(volume.id, ReadingStatus.FINISHED)
+        ReadingStatusRepository(database, Clock.System).setStatus(volume.id, ReadingStatus.FINISHED)
 
         viewModel.finishSeries(series.id)
 

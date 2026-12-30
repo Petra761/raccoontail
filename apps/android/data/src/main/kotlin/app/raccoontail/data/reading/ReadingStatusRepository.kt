@@ -6,8 +6,10 @@ import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.advancedTo
 import javax.inject.Inject
+import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** Lectura activa con la que un tomo cuenta como empezado. Abrirlo para ojearlo no basta. */
 private val STARTED_AFTER = 2.minutes
@@ -26,6 +28,7 @@ internal class VolumeBefore(
     val id: Long,
     val status: ReadingStatus,
     val setManually: Boolean,
+    val changedAt: Instant?,
     val readingTimes: Map<Long, Long>
 )
 
@@ -33,7 +36,10 @@ internal class VolumeBefore(
  * El estado de cada tomo: lo que avanza solo al leer y lo que elige el usuario. Todo va en
  * transacciones: la voz y el lector pueden escribir a la vez.
  */
-class ReadingStatusRepository @Inject constructor(private val database: RaccoonTailDatabase) {
+class ReadingStatusRepository @Inject constructor(
+    private val database: RaccoonTailDatabase,
+    private val clock: Clock
+) {
     private val volumes = database.seriesDao()
     private val progress = database.readingProgressDao()
 
@@ -85,7 +91,12 @@ class ReadingStatusRepository @Inject constructor(private val database: RaccoonT
     /** Devuelve los estados. La página de cada libro no se toca: pudo avanzar mientras tanto. */
     suspend fun undo(change: StatusChange) = database.withTransaction {
         for (volume in change.before) {
-            volumes.updateStatus(volume.id, volume.status, volume.setManually)
+            volumes.updateStatus(
+                volume.id,
+                volume.status,
+                volume.setManually,
+                volume.changedAt
+            )
             volume.readingTimes.forEach { (fileId, time) ->
                 progress.setActiveReading(fileId, time)
             }
@@ -105,11 +116,12 @@ class ReadingStatusRepository @Inject constructor(private val database: RaccoonT
                             emptyMap()
                         }
                     times.keys.forEach { progress.setActiveReading(it, 0) }
-                    volumes.updateStatus(volume.id, status, manually = true)
+                    volumes.updateStatus(volume.id, status, manually = true, clock.now())
                     VolumeBefore(
                         volume.id,
                         volume.readingStatus,
                         volume.statusSetManually,
+                        volume.statusChangedAt,
                         times
                     )
                 }
@@ -120,7 +132,7 @@ class ReadingStatusRepository @Inject constructor(private val database: RaccoonT
     private suspend fun advance(volume: VolumeEntity, status: ReadingStatus) {
         val advanced = volume.readingStatus.advancedTo(status)
         if (advanced != volume.readingStatus) {
-            volumes.updateStatus(volume.id, advanced, manually = false)
+            volumes.updateStatus(volume.id, advanced, manually = false, clock.now())
         }
     }
 

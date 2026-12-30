@@ -1,13 +1,8 @@
 package app.raccoontail.data.review
 
-import androidx.core.net.toUri
 import androidx.room.withTransaction
-import app.raccoontail.data.book.BookOpener
-import app.raccoontail.data.book.OpenBookResult
 import app.raccoontail.data.catalog.titleRows
 import app.raccoontail.data.catalog.toSavedWork
-import app.raccoontail.data.database.CoverSource
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.database.ReadingProgressEntity
 import app.raccoontail.data.database.ReviewItemEntity
@@ -16,6 +11,8 @@ import app.raccoontail.data.database.SeriesEntity
 import app.raccoontail.data.database.SeriesTitleEntity
 import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.series.toShelfSeries
+import app.raccoontail.domain.CoverSource
+import app.raccoontail.domain.IgnoreReason
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesByTitle
@@ -24,7 +21,6 @@ import app.raccoontail.domain.advancedTo
 import app.raccoontail.domain.titleKey
 import javax.inject.Inject
 import kotlin.time.Clock
-import org.readium.r2.shared.publication.services.locateProgression
 
 /** Desde qué avance un libro cuenta como empezado: abrirlo para ver cuál es no basta. */
 private const val STARTED_FROM = 0.02
@@ -38,13 +34,18 @@ class Approval internal constructor(
     /** Cómo estaba el tomo al que se agregó el archivo. */
     internal val volumeBefore: VolumeEntity? = null,
     /** Qué se proponía para cada archivo. */
-    internal val itemsBefore: List<ReviewItemEntity> = emptyList()
+    internal val itemsBefore: List<ReviewItemEntity> = emptyList(),
+    /** El archivo que recibió el progreso del que falta. */
+    internal val movedProgress: MovedProgress? = null
 )
+
+/** @property before el que tenía [fileId], o `null` si no se había abierto. */
+internal class MovedProgress(val fileId: Long, val before: ReadingProgressEntity?)
 
 /** Pasa libros de la revisión al estante. */
 class ApprovalRepository @Inject constructor(
     private val database: RaccoonTailDatabase,
-    private val opener: BookOpener,
+    private val sameProgress: SameProgress,
     private val clock: Clock
 ) {
     private val files = database.bookFileDao()
@@ -129,6 +130,15 @@ class ApprovalRepository @Inject constructor(
                 )
             )
         }
+        approval.movedProgress?.let { moved ->
+            if (moved.before ==
+                null
+            ) {
+                progress.delete(listOf(moved.fileId))
+            } else {
+                progress.save(moved.before)
+            }
+        }
         series.deleteTitles(approval.newTitleIds)
         series.deleteEmptyVolumes(approval.newVolumeIds)
         series.deleteEmptySeries(approval.newSeriesIds)
@@ -172,26 +182,38 @@ class ApprovalRepository @Inject constructor(
         }
     }
 
-    /** El mismo avance que [current], en el archivo [fileId]. Es `null` si no se abre. */
-    private suspend fun progressIn(
-        fileId: Long,
-        current: ReadingProgressEntity
-    ): ReadingProgressEntity? {
-        val uri = files.byId(fileId)?.documentUri ?: return null
-        val opened = opener.open(uri.toUri()) as? OpenBookResult.Opened ?: return null
-        val locator =
-            try {
-                opened.publication.locateProgression(current.progression)
-            } finally {
-                opened.publication.close()
-            } ?: return null
-        return current.copy(
-            fileId = fileId,
-            locatorJson = locator.toJSON().toString(),
-            // Era una página del otro archivo.
-            returnLocatorJson = null
-        )
+    /**
+     * Pone el archivo [fileId] en un tomo cuyo archivo no se encuentra. La lectura sigue en el
+     * mismo porcentaje, y el que falta se queda en el tomo con sus marcadores, por si vuelve.
+     * Devuelve `null`, sin cambiar nada, si el archivo nuevo no se puede abrir.
+     */
+    suspend fun useForMissing(fileId: Long, volumeId: Long): Approval? {
+        val current = progress.latestOfVolume(volumeId)
+        val moved = current?.let { (progressIn(fileId, it) ?: return null) }
+
+        return database.withTransaction {
+            val progressBefore = progress.byFile(fileId)
+            val approval = addToVolume(fileId, volumeId)
+            // Ya no estaba en la revisión.
+            if (approval.fileIds.isEmpty() || moved == null) return@withTransaction approval
+            // Si el nuevo ya se había leído después, se queda por donde iba.
+            if (progressBefore != null && progressBefore.updatedAt > moved.updatedAt) {
+                return@withTransaction approval
+            }
+            progress.save(moved)
+            series.updateLastReadFile(volumeId, fileId)
+            Approval(
+                fileIds = approval.fileIds,
+                newTitleIds = approval.newTitleIds,
+                volumeBefore = approval.volumeBefore,
+                itemsBefore = approval.itemsBefore,
+                movedProgress = MovedProgress(fileId, progressBefore)
+            )
+        }
     }
+
+    private suspend fun progressIn(fileId: Long, current: ReadingProgressEntity) =
+        files.byId(fileId)?.let { sameProgress.inFile(it, current) }
 
     private suspend fun pendingBooks() = review.pending().map { it.toPendingBook() }
 
@@ -270,16 +292,18 @@ class ApprovalRepository @Inject constructor(
         val volume = checkNotNull(series.volume(volumeId))
         val lastRead = volume.lastReadFileId?.let { progress.byFile(it) }
         val isLatest = lastRead == null || read.updatedAt > lastRead.updatedAt
-        val started = read.progression >= STARTED_FROM
+        val status =
+            if (read.progression >= STARTED_FROM) {
+                volume.readingStatus.advancedTo(ReadingStatus.READING)
+            } else {
+                volume.readingStatus
+            }
         series.update(
             volume.copy(
                 lastReadFileId = if (isLatest) fileId else volume.lastReadFileId,
-                readingStatus =
-                    if (started) {
-                        volume.readingStatus.advancedTo(ReadingStatus.READING)
-                    } else {
-                        volume.readingStatus
-                    }
+                readingStatus = status,
+                statusChangedAt =
+                    if (status == volume.readingStatus) volume.statusChangedAt else clock.now()
             )
         )
     }

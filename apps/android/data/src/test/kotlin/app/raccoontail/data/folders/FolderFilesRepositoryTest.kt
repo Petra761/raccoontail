@@ -3,13 +3,13 @@ package app.raccoontail.data.folders
 import app.raccoontail.data.database.BookFileEntity
 import app.raccoontail.data.database.BookmarkEntity
 import app.raccoontail.data.database.FilePresence
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.fileRow
 import app.raccoontail.data.database.newBooks
 import app.raccoontail.data.database.progressRow
 import app.raccoontail.data.database.seriesRow
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.database.volumeRow
+import app.raccoontail.domain.IgnoreReason
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.flow.first

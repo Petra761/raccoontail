@@ -10,8 +10,11 @@ import androidx.room.Relation
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import app.raccoontail.data.review.CoverFiles
 import app.raccoontail.domain.CatalogSource
+import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.ReadingStatus
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 
 /** Una serie del estante con sus títulos, sus tomos y los archivos de cada uno. */
@@ -163,6 +166,9 @@ interface SeriesDao {
     @Query("UPDATE series SET is_favorite = :favorite WHERE id = :seriesId")
     suspend fun updateFavorite(seriesId: Long, favorite: Boolean)
 
+    @Query("UPDATE series SET catalog_entry_id = :entryId WHERE id = :seriesId")
+    suspend fun updateCatalogEntry(seriesId: Long, entryId: Long?)
+
     /** Es `null` si la serie no existe. */
     @Query("SELECT is_favorite FROM series WHERE id = :seriesId")
     suspend fun isFavorite(seriesId: Long): Boolean?
@@ -175,11 +181,11 @@ interface SeriesDao {
     @Query("DELETE FROM series WHERE id = :seriesId")
     suspend fun delete(seriesId: Long): Int
 
-    /** Pone la portada de la obra a los tomos que no tienen ninguna. */
+    /** Pone la portada de la obra a los tomos que no tienen ninguna o solo su miniatura. */
     @Query(
         """
         UPDATE volume SET cover_path = :path, cover_source = 'CATALOG', spine_color = NULL
-        WHERE cover_path IS NULL
+        WHERE (cover_path IS NULL OR (cover_source = 'CATALOG' AND $IS_THUMBNAIL))
             AND series_id IN (SELECT id FROM series WHERE catalog_entry_id = :entryId)
         """
     )
@@ -233,11 +239,14 @@ interface SeriesDao {
 
     @Query(
         """
-        UPDATE volume SET reading_status = :status, status_set_manually = :manually
+        UPDATE volume SET
+            reading_status = :status,
+            status_set_manually = :manually,
+            status_changed_at = :at
         WHERE id = :volumeId
         """
     )
-    suspend fun updateStatus(volumeId: Long, status: ReadingStatus, manually: Boolean)
+    suspend fun updateStatus(volumeId: Long, status: ReadingStatus, manually: Boolean, at: Instant?)
 
     @Query("UPDATE volume SET last_read_file_id = :fileId WHERE id = :volumeId")
     suspend fun updateLastReadFile(volumeId: Long, fileId: Long)
@@ -245,4 +254,25 @@ interface SeriesDao {
     /** El tomo que mostraba el progreso de un archivo pasa a mostrar el de otro igual. */
     @Query("UPDATE volume SET last_read_file_id = :toFileId WHERE last_read_file_id = :fromFileId")
     suspend fun replaceLastReadFile(fromFileId: Long, toFileId: Long)
+
+    /** Cambia la miniatura de un tomo por [path]. Si ya lleva otra portada, no hace nada. */
+    @Query(
+        """
+        UPDATE volume SET cover_path = :path, spine_color = NULL
+        WHERE id = :volumeId AND $IS_THUMBNAIL
+        """
+    )
+    suspend fun replaceThumbnail(volumeId: Long, path: String)
+
+    @Query("SELECT catalog_entry_id FROM series WHERE id = :seriesId")
+    suspend fun catalogEntryId(seriesId: Long): Long?
+
+    /** Los tomos recuperados de un respaldo que aún llevan la miniatura de su portada. */
+    @Query("SELECT * FROM volume WHERE $IS_THUMBNAIL")
+    suspend fun withThumbnail(): List<VolumeEntity>
+
+    private companion object {
+        // El guion bajo es un comodín de LIKE: GLOB no lo confunde.
+        const val IS_THUMBNAIL = "cover_path GLOB '*/${CoverFiles.THUMBNAIL_PREFIX}*'"
+    }
 }

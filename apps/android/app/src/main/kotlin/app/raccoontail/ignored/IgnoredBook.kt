@@ -29,13 +29,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.design.ClothCover
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.obi
 import app.raccoontail.design.theme.Paper
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.design.theme.TintaInk
+import app.raccoontail.domain.IgnoreReason
 
 /** Con qué se distingue cada motivo: la tela de la tapa y el dibujo de la faja. */
 private class ReasonLook(val cloth: Color, @param:DrawableRes val icon: Int)

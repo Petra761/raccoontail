@@ -20,6 +20,8 @@ Documento de decisiones sobre cómo RaccoonTail protege los datos de la colecci�
 - [Temas que quedan fuera de este documento](#temas-que-quedan-fuera-de-este-documento)
 - [Pendientes y datos sin verificar](#pendientes-y-datos-sin-verificar)
 
+> **Construido el 29-12-2026** lo que entra en el MVP. Cómo quedó está en [Diseño del respaldo y la recuperación](./superpowers/specs/2026-12-29-respaldo-y-recuperacion-design.md), que cambia una cosa de este documento: el respaldo lleva también una miniatura de cada portada.
+
 ## Contexto
 
 Este documento parte de las decisiones aprobadas en [Formatos de archivo](./formatos-de-archivo.md), [Biblioteca y estantes](./biblioteca-y-estantes.md), [Plataforma](./plataforma.md) y [Arquitectura](./arquitectura.md):
@@ -124,7 +126,7 @@ Propuesta de Claude, sin objeción del usuario.
 
 Decisiones de Claude sobre el formato:
 
-- El archivo de respaldo es **un solo archivo** que contiene los datos en un formato de texto legible y las portadas elegidas a mano. El formato exacto, el nombre y la extensión se deciden al construir.
+- El archivo de respaldo es **un solo archivo** que contiene los datos en un formato de texto legible y las portadas elegidas a mano. Es un zip que se llama `raccoontail-` y la fecha.
 - El archivo lleva un **número de versión del formato**, para que una app futura pueda leer respaldos viejos.
 - Cada cosa se identifica con algo que **signifique lo mismo en cualquier aparato**, no con los números internos de la base de datos del celular: los archivos, por su huella; los tomos, por su serie y su número; las series, por su obra del catálogo o, si no tienen, por su título.
 - Este formato es el **contrato común** que [Arquitectura](./arquitectura.md) dejaba para esta sesión: lo reutilizarán el enfoque C, la web y una posible API en .NET.
@@ -204,7 +206,7 @@ flowchart LR
 
 | Área                | Entra en el MVP                                                                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exportar            | "Respaldar ahora" en Más: guarda el archivo de respaldo donde el usuario elija con "Guardar como"                                                 |
+| Exportar            | "Respaldar ahora" en Ajustes: guarda el archivo de respaldo donde el usuario elija con "Guardar como"                                             |
 | Importar            | Elegir un archivo de respaldo, ver el resumen, confirmar y combinar                                                                               |
 | Respaldo automático | Respaldo automático de Android activado, limitado a los datos de la lista "Entra", para no pasar de 25 MB                                         |
 | Recuperación        | Estante completo con "archivo no encontrado", aviso al tocar "Continuar", pedido de volver a elegir carpetas y reenlace por huella o por revisión |
@@ -235,7 +237,7 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 - Falta medir cuánto ocupa el respaldo con una colección grande, para confirmar que cabe en los 25 MB.
 - Falta confirmar, para el enfoque C, que una web del mismo proyecto de Google Cloud puede leer la carpeta privada que creó la app de Android. No se verificó.
 - En un foro de Google hay una pregunta sin respuesta oficial sobre si usar la carpeta privada de Drive para respaldo y sincronización requiere un permiso especial según las condiciones de uso. Hay que revisarlo antes de construir el enfoque C.
-- La regla "gana el más reciente" depende de que la hora de los dos aparatos sea correcta. Falta decidir qué hacer si un reloj está muy desviado.
+- La regla "gana el más reciente" depende de que la hora de los dos aparatos sea correcta. Una fecha del futuro cuenta como el momento de sumar el respaldo; un reloj atrasado no se puede detectar.
 - Falta decidir, para la sincronización, cómo se propaga un borrado de un aparato a otro. En la importación del MVP, combinar nunca borra.
 - No se investigaron los alojamientos gratuitos para el enfoque E, porque no entra en el plan.
 - El mantenimiento de Syncthing-Fork en 2026 solo se confirmó con una fuente secundaria.

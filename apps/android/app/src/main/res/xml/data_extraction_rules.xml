@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Qué copia Android de la app: solo el respaldo que ella deja escrito (ver AutomaticBackup).
+     Hacen falta las dos secciones: si faltara una, en ese caso Android lo copiaría todo. -->
+<data-extraction-rules>
+  <!-- A la cuenta de Google. -->
+  <cloud-backup>
+    <include
+      domain="file"
+      path="auto-backup/" />
+  </cloud-backup>
+  <!-- De un celular a otro, al estrenarlo. -->
+  <device-transfer>
+    <include
+      domain="file"
+      path="auto-backup/" />
+  </device-transfer>
+</data-extraction-rules>

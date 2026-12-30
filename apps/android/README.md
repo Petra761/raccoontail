@@ -142,6 +142,16 @@ El módulo `folders` encuentra los EPUB de las carpetas elegidas. Solo lee: la a
 - WorkManager no arranca solo: lo configura `RaccoonTailApplication`, para que Hilt pueda crear sus tareas. Por eso el manifiesto quita su inicio automático.
 - WorkManager agrega permisos normales a la app, que Android concede sin preguntar: saber si hay red, arrancar con el celular, mantenerlo despierto mientras trabaja y servicios en primer plano.
 
+## Respaldo
+
+El diseño está en [Diseño del respaldo y la recuperación](../../docs/superpowers/specs/2026-12-29-respaldo-y-recuperacion-design.md).
+
+- El formato (`Backup`) y las reglas para sumar dos bibliotecas (`mergeLibraries`) están en `core-domain`, sin nada de Android.
+- En el módulo `data`, `BackupArchive` escribe y lee el zip, `LibraryStore` lleva la colección a la base de datos y la trae, y `BackupRepository` reúne todo.
+- `AutomaticBackups`, en `app`, deja el respaldo en la carpeta privada `auto-backup/` al salir de la app y una vez al día. Android copia solo esa carpeta: lo dice `res/xml/data_extraction_rules.xml`.
+- `RelinkRepository` enlaza un tomo con el archivo que elige el usuario, y `FullCovers`, del módulo `importing`, cambia las miniaturas recuperadas por la portada completa.
+- **Al agregar un dato que no se quiera perder:** sumarlo a `Library`, a `mergeLibraries` y a `LibraryStore`.
+
 ## Base de datos
 
 La colección se guarda con Room en `collection.db`, dentro de la zona privada de la app. El diagrama está en [coleccion.dbml](../../docs/diagramas/base-de-datos/coleccion.dbml) y el diseño, en [Diseño del núcleo y la base de datos](../../docs/superpowers/specs/2026-12-22-nucleo-y-base-de-datos-design.md).

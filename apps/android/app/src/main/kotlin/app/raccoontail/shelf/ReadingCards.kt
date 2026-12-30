@@ -32,16 +32,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
+import app.raccoontail.design.ShelfBoard
+import app.raccoontail.design.bookEdge
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.design.theme.rgb
 import app.raccoontail.domain.ContinueReading
 import app.raccoontail.domain.PAPER_SPINE
 import app.raccoontail.domain.ShelfVolume
+import app.raccoontail.flight.coverPlace
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.KeepAtStart
 import app.raccoontail.ui.components.ProgressBand
-import app.raccoontail.ui.components.ShelfBoard
 import app.raccoontail.ui.components.Spine
 
 private val CardWidth = 330.dp
@@ -59,7 +61,11 @@ private const val TINT = 0.26f
 
 /** El color de una serie, suave: el del lomo de [volume] sobre el fondo del tema. */
 @Composable
-fun seriesTint(volume: ShelfVolume): Color = rgb(volume.spineColor ?: PAPER_SPINE)
+fun seriesTint(volume: ShelfVolume): Color = coverTint(volume.spineColor)
+
+/** Lo mismo, con el color del lomo que sale de una portada. */
+@Composable
+fun coverTint(spine: Int?): Color = rgb(spine ?: PAPER_SPINE)
     .copy(alpha = TINT)
     .compositeOver(MaterialTheme.colorScheme.background)
 
@@ -110,7 +116,14 @@ private fun ReadingCard(
                 .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                 .background(seriesTint(volume))
         ) {
-            shortNumber(volume)?.let { BackgroundNumber(it, volume) }
+            shortNumber(volume)?.let {
+                BackgroundNumber(
+                    number = it,
+                    color = rgb(volume.spineColor ?: PAPER_SPINE).copy(alpha = 0.28f),
+                    modifier =
+                        Modifier.align(Alignment.TopEnd).offset(x = (-6).dp, y = (-30).dp)
+                )
+            }
             Row(
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = CardMargin),
                 horizontalArrangement = Arrangement.spacedBy(BookGap),
@@ -131,7 +144,8 @@ private fun ReadingCard(
                     ProgressBand(
                         text = progressText(volume),
                         isNext = false,
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp),
+                        spineColor = volume.spineColor
                     )
                 }
                 if (next != null) {
@@ -178,7 +192,7 @@ fun StandingCover(
     width: Dp,
     band: @Composable BoxScope.() -> Unit = {}
 ) {
-    Box(Modifier.width(width)) {
+    Box(Modifier.coverPlace(volume.id).width(width)) {
         BookCover(volume.coverPath, Modifier.fillMaxWidth().bookEdge(), title)
         band()
     }
@@ -186,19 +200,16 @@ fun StandingCover(
 
 /** El número del tomo, enorme, detrás de los libros. Es un adorno. */
 @Composable
-private fun BoxScope.BackgroundNumber(number: String, volume: ShelfVolume) {
+internal fun BackgroundNumber(number: String, color: Color, modifier: Modifier, size: Dp = 132.dp) {
+    val density = LocalDensity.current
     Text(
         text = number,
-        modifier =
-            Modifier
-                .clearAndSetSemantics {}
-                .align(Alignment.TopEnd)
-                .offset(x = (-6).dp, y = (-30).dp),
-        color = rgb(volume.spineColor ?: PAPER_SPINE).copy(alpha = 0.28f),
+        modifier = modifier.clearAndSetSemantics {},
+        color = color,
         fontFamily = DisplayFont,
         // Fijo: no crece con la letra del sistema.
-        fontSize = with(LocalDensity.current) { 132.dp.toSp() },
-        lineHeight = with(LocalDensity.current) { 160.dp.toSp() },
+        fontSize = with(density) { size.toSp() },
+        lineHeight = with(density) { (size * 1.2f).toSp() },
         softWrap = false,
         maxLines = 1
     )

@@ -85,7 +85,7 @@ class ApprovalRepositoryTest {
         val waiting = review.entries.first().single() as ReviewEntry.SameVolume
         assertEquals(english, waiting.book.fileId)
 
-        approvals.addToVolume(english, waiting.volumeId)
+        approvals.addToVolume(english, waiting.volume.id)
 
         val volume = shelf().single().volumes.single()
         assertEquals(setOf("a.epub", "b.epub"), volume.files.map { it.fileName }.toSet())
@@ -225,17 +225,17 @@ class ApprovalRepositoryTest {
         val new = importRealBook("nuevo.epub", volume("Overlord", 1.0))
         val entry = review.entries.first().single() as ReviewEntry.SameVolume
 
-        assertTrue(approvals.replace(new, entry.current.fileId, entry.volumeId))
+        assertTrue(approvals.replace(new, entry.current.fileId, entry.volume.id))
 
         val volume = shelf().single().volumes.single()
         assertEquals(new, volume.files.single().fileId)
         val progress = checkNotNull(database.readingProgressDao().byFile(new))
         assertEquals(0.6, progress.progression, 0.0)
         assertEquals("cap2.xhtml", progress.locatorJson.toLocator()?.href.toString())
-        assertEquals(new, database.seriesDao().volume(entry.volumeId)?.lastReadFileId)
+        assertEquals(new, database.seriesDao().volume(entry.volume.id)?.lastReadFileId)
         assertEquals(
             ReadingStatus.READING,
-            database.seriesDao().volume(entry.volumeId)?.readingStatus
+            database.seriesDao().volume(entry.volume.id)?.readingStatus
         )
 
         val ignored = review.ignored.first().single()

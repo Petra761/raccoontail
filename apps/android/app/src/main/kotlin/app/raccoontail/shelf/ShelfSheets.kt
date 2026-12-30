@@ -1,54 +1,40 @@
 package app.raccoontail.shelf
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.InputChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.raccoontail.R
 import app.raccoontail.data.series.ShelfSettings
 import app.raccoontail.data.series.ShelfView
-import app.raccoontail.design.theme.SectionStyle
+import app.raccoontail.design.BookSwitch
+import app.raccoontail.design.CardRows
+import app.raccoontail.design.LabelStyle
+import app.raccoontail.design.LocalBookColors
+import app.raccoontail.design.ObiButton
+import app.raccoontail.design.OptionButton
+import app.raccoontail.design.OptionCard
+import app.raccoontail.design.OptionRows
+import app.raccoontail.design.PaperTag
+import app.raccoontail.design.TabAction
+import app.raccoontail.design.TabSheet
 import app.raccoontail.domain.KindFilter
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfFilters
 import app.raccoontail.domain.ShelfOrder
 
-internal val SheetMargin = 24.dp
-
-/** Hoja "Ver el estante": vista, lomos y orden. Se aplica al momento. */
+/** Hoja "Ver el estante": vista, lomos y orden. Se aplica al momento y se ve detrás. */
 @Composable
 fun ShelfViewSheet(
     settings: ShelfSettings,
@@ -57,31 +43,44 @@ fun ShelfViewSheet(
     onShowSpines: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ShelfSheet(stringResource(R.string.shelf_view_title), onDismiss) {
-        Column(Modifier.selectableGroup()) {
-            for (view in ShelfView.entries) {
-                SheetChoice(viewName(view), view == settings.view, onClick = { onView(view) })
+    val title = stringResource(R.string.shelf_view_title)
+    TabSheet(title, onDismiss, dimsBehind = false) {
+        OptionRows(title, ShelfView.entries, settings.view) { view, itemModifier, bandOffset ->
+            OptionCard(
+                label = viewName(view),
+                selected = view == settings.view,
+                onClick = { onView(view) },
+                modifier = itemModifier,
+                bandOffset = bandOffset
+            ) {
+                ViewSample(view)
             }
         }
         // Las demás vistas nunca llevan lomos.
         if (settings.view == ShelfView.BY_SERIES) {
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .toggleable(settings.showSpines, role = Role.Switch) { onShowSpines(it) }
-                        .heightIn(min = 56.dp)
-                        .padding(horizontal = SheetMargin),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.shelf_show_spines), Modifier.weight(1f))
-                Switch(checked = settings.showSpines, onCheckedChange = null)
-            }
+            BookSwitch(
+                text = stringResource(R.string.shelf_show_spines),
+                checked = settings.showSpines,
+                onCheckedChange = onShowSpines,
+                modifier = Modifier.padding(top = 12.dp)
+            )
         }
-        GroupTitle(stringResource(R.string.shelf_order))
-        Column(Modifier.selectableGroup()) {
-            for (order in ShelfOrder.entries) {
-                SheetChoice(orderName(order), order == settings.order, onClick = { onOrder(order) })
+        val orderTitle = stringResource(R.string.shelf_order)
+        GroupTitle(orderTitle)
+        OptionRows(
+            name = orderTitle,
+            options = ShelfOrder.entries,
+            chosen = settings.order,
+            perRowLarge = 1
+        ) { order, itemModifier, bandOffset ->
+            OptionButton(
+                label = orderName(order),
+                selected = order == settings.order,
+                onClick = { onOrder(order) },
+                modifier = itemModifier,
+                bandOffset = bandOffset
+            ) {
+                OrderSample(order)
             }
         }
     }
@@ -95,54 +94,55 @@ fun ShelfFiltersSheet(
     onFilters: (ShelfFilters) -> Unit,
     onDismiss: () -> Unit
 ) {
-    ShelfSheet(stringResource(R.string.shelf_filters_title), onDismiss) {
-        FilterGroup {
-            FilterChip(
-                selected = filters.onlyFavorites,
-                onClick = { onFilters(filters.copy(onlyFavorites = !filters.onlyFavorites)) },
-                label = { Text(stringResource(R.string.filter_favorites)) },
-                leadingIcon = checkIcon(filters.onlyFavorites)
+    val clear: @Composable () -> Unit = {
+        TabAction(stringResource(R.string.filter_clear), onClick = { onFilters(ShelfFilters()) })
+    }
+    TabSheet(
+        title = stringResource(R.string.shelf_filters_title),
+        onDismiss = onDismiss,
+        dimsBehind = false,
+        action = clear.takeUnless { filters.isEmpty }
+    ) {
+        BookSwitch(
+            text = stringResource(R.string.filter_favorites),
+            checked = filters.onlyFavorites,
+            onCheckedChange = { onFilters(filters.copy(onlyFavorites = it)) },
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_favorite),
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = LocalBookColors.current.mark
+                )
+            }
+        )
+        GroupTitle(stringResource(R.string.edit_kind))
+        CardRows(KindFilter.entries, perRowLarge = 1) { kind, itemModifier ->
+            OptionButton(
+                label = kindFilterName(kind),
+                selected = kind in filters.kinds,
+                onClick = { onFilters(filters.toggle(kind)) },
+                modifier = itemModifier,
+                isMultiple = true
             )
         }
-        GroupTitle(stringResource(R.string.edit_kind))
-        FilterGroup {
-            for (kind in KindFilter.entries) {
-                val selected = kind in filters.kinds
-                FilterChip(
-                    selected = selected,
-                    onClick = { onFilters(filters.toggle(kind)) },
-                    label = { Text(kindFilterName(kind)) },
-                    leadingIcon = checkIcon(selected)
-                )
-            }
-        }
         GroupTitle(stringResource(R.string.filter_status))
-        FilterGroup {
-            for (status in ReadingStatus.entries) {
-                val selected = status in filters.statuses
-                FilterChip(
-                    selected = selected,
-                    onClick = { onFilters(filters.toggle(status)) },
-                    label = { Text(statusName(status)) },
-                    leadingIcon = checkIcon(selected)
-                )
-            }
-        }
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = SheetMargin, vertical = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedButton(
-                onClick = { onFilters(ShelfFilters()) },
-                modifier = Modifier.weight(1f),
-                enabled = !filters.isEmpty
+        CardRows(ReadingStatus.entries) { status, itemModifier ->
+            OptionCard(
+                label = statusName(status),
+                selected = status in filters.statuses,
+                onClick = { onFilters(filters.toggle(status)) },
+                modifier = itemModifier,
+                isMultiple = true
             ) {
-                Text(stringResource(R.string.filter_clear))
-            }
-            Button(onClick = onDismiss, modifier = Modifier.weight(1f)) {
-                Text(pluralStringResource(R.plurals.filter_show, seriesCount, seriesCount))
+                StatusSample(status)
             }
         }
+        ObiButton(
+            text = pluralStringResource(R.plurals.filter_show, seriesCount, seriesCount),
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+        )
     }
 }
 
@@ -154,34 +154,23 @@ fun ActiveFilters(filters: ShelfFilters, onFilters: (ShelfFilters) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (filters.onlyFavorites) {
-            ActiveFilter(stringResource(R.string.filter_favorites)) {
-                onFilters(filters.copy(onlyFavorites = false))
-            }
+            PaperTag(
+                text = stringResource(R.string.filter_favorites),
+                onRemove = { onFilters(filters.copy(onlyFavorites = false)) }
+            )
         }
         for (kind in filters.kinds) {
-            ActiveFilter(kindFilterName(kind)) { onFilters(filters.toggle(kind)) }
+            PaperTag(kindFilterName(kind), onRemove = { onFilters(filters.toggle(kind)) })
         }
         for (status in filters.statuses) {
-            ActiveFilter(statusName(status)) { onFilters(filters.toggle(status)) }
+            PaperTag(statusName(status), onRemove = { onFilters(filters.toggle(status)) })
         }
     }
 }
 
-@Composable
-private fun ActiveFilter(name: String, onRemove: () -> Unit) {
-    InputChip(
-        selected = true,
-        onClick = onRemove,
-        label = { Text(name) },
-        trailingIcon = {
-            Icon(
-                painter = painterResource(R.drawable.ic_close),
-                contentDescription = stringResource(R.string.filter_remove),
-                modifier = Modifier.size(18.dp)
-            )
-        }
-    )
-}
+/** Cuántos filtros hay puestos. */
+internal val ShelfFilters.count: Int
+    get() = (if (onlyFavorites) 1 else 0) + kinds.size + statuses.size
 
 private fun ShelfFilters.toggle(kind: KindFilter) =
     copy(kinds = if (kind in kinds) kinds - kind else kinds + kind)
@@ -189,103 +178,19 @@ private fun ShelfFilters.toggle(kind: KindFilter) =
 private fun ShelfFilters.toggle(status: ReadingStatus) =
     copy(statuses = if (status in statuses) statuses - status else statuses + status)
 
-/** Una hoja que sube desde abajo. Con letra grande se desplaza por dentro. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** El nombre de un grupo de opciones de una hoja. */
 @Composable
-fun ShelfSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState =
-            rememberBottomSheetState(
-                initialValue = SheetValue.Hidden,
-                // Sin parada a media altura: se vería cortada.
-                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-            )
-    ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
-            Text(
-                text = title,
-                modifier =
-                    Modifier
-                        .padding(horizontal = SheetMargin)
-                        .padding(bottom = 8.dp)
-                        .semantics { heading() },
-                style = SectionStyle
-            )
-            content()
-        }
-    }
-}
-
-@Composable
-private fun GroupTitle(text: String) {
+internal fun GroupTitle(text: String) {
     Text(
         text = text,
-        modifier =
-            Modifier
-                .padding(horizontal = SheetMargin)
-                .padding(top = 12.dp)
-                .semantics { heading() },
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
+        modifier = Modifier.padding(top = 14.dp, bottom = 6.dp).semantics { heading() },
+        style = LabelStyle,
+        color = LocalBookColors.current.onPaperSoft
     )
 }
 
 @Composable
-private fun FilterGroup(content: @Composable () -> Unit) {
-    FlowRow(
-        modifier = Modifier.padding(horizontal = SheetMargin),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        content()
-    }
-}
-
-/** Una opción de una hoja, de las que solo se elige una. */
-@Composable
-internal fun SheetChoice(
-    name: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    detail: String? = null
-) {
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .selectable(selected, role = Role.RadioButton, onClick = onClick)
-                .heightIn(min = 48.dp)
-                .padding(horizontal = SheetMargin),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(name, Modifier.weight(1f))
-        if (detail != null) {
-            Text(
-                text = detail,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-/** La marca de los filtros puestos: no se distinguen solo por el color. */
-private fun checkIcon(selected: Boolean): (@Composable () -> Unit)? = if (selected) {
-    {
-        Icon(
-            painter = painterResource(R.drawable.ic_check),
-            contentDescription = null,
-            modifier = Modifier.size(18.dp)
-        )
-    }
-} else {
-    null
-}
-
-@Composable
-private fun viewName(view: ShelfView) = stringResource(
+internal fun viewName(view: ShelfView) = stringResource(
     when (view) {
         ShelfView.BY_SERIES -> R.string.shelf_view_by_series
         ShelfView.GRID -> R.string.shelf_view_grid

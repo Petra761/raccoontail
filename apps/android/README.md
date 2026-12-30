@@ -14,13 +14,14 @@ App nativa de Android de RaccoonTail, en Kotlin con Jetpack Compose. Las decisio
 
 Desde esta carpeta:
 
-| Comando                                  | Qué hace                                                                   |
-| ---------------------------------------- | -------------------------------------------------------------------------- |
-| `./gradlew build`                        | Compila todo, pasa Android Lint y ejecuta las pruebas                      |
-| `./gradlew spotlessApply`                | Da formato al código Kotlin y a los scripts de Gradle                      |
-| `./gradlew spotlessCheck`                | Solo revisa el formato, sin cambiar nada (lo usa el CI)                    |
-| `./gradlew installDebug`                 | Instala la versión de depuración en el celular conectado                   |
-| `./gradlew installDebug -PcopiaDePrueba` | Instala "RaccoonTail prueba" junto a la app real, con su propia biblioteca |
+| Comando                                    | Qué hace                                                                   |
+| ------------------------------------------ | -------------------------------------------------------------------------- |
+| `./gradlew build`                          | Compila todo, pasa Android Lint y ejecuta las pruebas                      |
+| `./gradlew spotlessApply`                  | Da formato al código Kotlin y a los scripts de Gradle                      |
+| `./gradlew spotlessCheck`                  | Solo revisa el formato, sin cambiar nada (lo usa el CI)                    |
+| `./gradlew installDebug`                   | Instala la versión de depuración en el celular conectado                   |
+| `./gradlew installDebug -PcopiaDePrueba`   | Instala "RaccoonTail prueba" junto a la app real, con su propia biblioteca |
+| `./gradlew installRelease -PcopiaDePrueba` | Lo mismo, sin depuración: para medir la fluidez como la verá quien la use  |
 
 ## Estructura
 
@@ -65,6 +66,17 @@ apps/android/
 - La app no usa los colores dinámicos de Android 12+, para verse siempre con su marca.
 - Las capas del icono adaptable las genera el script de la marca: ver [Brand](../../docs/brand/README.md#icono-de-la-app-de-android).
 
+## Piezas y animaciones
+
+El diseño está en [Diseño del estilo de la app](../../docs/superpowers/specs/2026-12-29-estilo-de-la-app-design.md) y sus láminas, en [Mockups](../../docs/diagramas/mockups/README.md).
+
+- Las pantallas no usan los botones, campos, menús, diálogos ni avisos de Material, sino las piezas de `design`: `ObiButton`, `PaperField`, `PaperMenu`, `PaperDialog`, `NoticeBand`... `OwnControlsTest`, en `app`, falla si se cuela uno.
+- `BookTheme` da los colores: con la paleta de una portada, los de la obra; sin ella, los de la app.
+- El libro que se abre lo mueve `BookFlightState` y lo dibuja `FlyingBook`, en una capa encima de toda la app (`flight/`). `CoverPlaces` sabe dónde está cada portada: lo averigua al tocarla, no mientras se desliza.
+- Mientras la portada crece, `UpcomingBook`, del módulo `reader`, ya está abriendo el archivo. La tapa espera a que el lector avise de que su página se ve.
+- La ficha (`SeriesEntrance`) y las pantallas con libros que vienen de otra, como identificar o las carpetas (`BooksEntrance`), tienen su propia entrada. Las demás entran como una hoja.
+- **Al agregar una animación:** preguntar antes a `systemAnimationsEnabled()`, y guardar el cambio al tocar, no al terminar de moverse.
+
 ## Letras del estante
 
 Los encabezados y los números usan [Dela Gothic One](https://github.com/syakuzen/DelaGothic), y los títulos de las obras, [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic). El resto de la app usa la letra del sistema. Las licencias (OFL) están en `design/src/main/assets/licenses/`.
@@ -100,10 +112,10 @@ El diseño está en [Diseño de la búsqueda y las portadas](../../docs/superpow
 
 ## Logo animado
 
-`AnimatedLogo` (en `ui/components/`) es el indicador para las esperas de pantalla completa. Lo usa la pantalla principal durante la primera revisión de carpetas.
+`AnimatedLogo`, del módulo `design`, es el indicador para las esperas de pantalla completa. Lo usan la primera revisión de carpetas y los libros que tardan en abrirse, con los colores de la obra.
 
 - Con "Quitar animaciones" activado en el celular muestra el logo quieto, y cambia al momento si se modifica con la app abierta.
-- No espera por su cuenta: aparecer después de 1 segundo y quedarse al menos medio, como pide [Interfaz y navegación](../../docs/interfaz-y-navegacion.md#cargas-y-estados-vacíos), le toca a la pantalla que lo use. En la principal lo hace `withoutFlicker`, en `MainUiState.kt`.
+- No espera por su cuenta: aparecer después de 1 segundo y quedarse al menos medio, como pide [Interfaz y navegación](../../docs/interfaz-y-navegacion.md#cargas-y-estados-vacíos), le toca a la pantalla que lo use. En la principal lo hace `withoutFlicker`, en `MainUiState.kt`; en las demás, `rememberLateWait`, del módulo `design`.
 - Los trazados de `res/values/logo_paths.xml` los genera el script de la marca y no se editan a mano: ver [Brand](../../docs/brand/README.md#en-la-app-de-android).
 
 ## Lector

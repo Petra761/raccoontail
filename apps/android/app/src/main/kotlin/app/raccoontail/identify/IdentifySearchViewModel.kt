@@ -3,8 +3,6 @@ package app.raccoontail.identify
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.catalog.CatalogRepository
-import app.raccoontail.data.review.ReviewRepository
-import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.importing.CatalogSearch
 import app.raccoontail.importing.SearchOutcome
@@ -17,11 +15,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-
-/** Lo que se va a identificar. [fileNames] está vacía si es una serie entera del estante. */
-data class IdentifySubject(val title: String, val kind: SeriesKind, val fileNames: List<String>)
 
 /** @property outcome lo último que se encontró, o `null` si aún no se ha buscado. */
 data class IdentifyResults(val isSearching: Boolean = false, val outcome: SearchOutcome? = null)
@@ -29,12 +23,12 @@ data class IdentifyResults(val isSearching: Boolean = false, val outcome: Search
 @HiltViewModel(assistedFactory = IdentifySearchViewModel.Factory::class)
 class IdentifySearchViewModel @AssistedInject constructor(
     @Assisted private val target: IdentifyRoute,
-    private val review: ReviewRepository,
-    private val series: SeriesRepository,
+    @Assisted known: IdentifySubject?,
+    private val subjects: IdentifySubjects,
     private val catalog: CatalogRepository,
     private val catalogSearch: CatalogSearch
 ) : ViewModel() {
-    private val _subject = MutableStateFlow<IdentifySubject?>(null)
+    private val _subject = MutableStateFlow(known)
 
     /** Es `null` mientras se lee de la base de datos. */
     val subject: StateFlow<IdentifySubject?> = _subject.asStateFlow()
@@ -51,7 +45,7 @@ class IdentifySearchViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch {
-            val found = findSubject()
+            val found = subjects.find(target)
             _subject.value = found
             if (found == null) {
                 _isGone.value = true
@@ -88,28 +82,9 @@ class IdentifySearchViewModel @AssistedInject constructor(
             }
     }
 
-    private suspend fun findSubject(): IdentifySubject? {
-        if (target.seriesId != null) {
-            return series.shelf
-                .first()
-                .find { it.id == target.seriesId }
-                ?.let { IdentifySubject(it.title, it.kind, fileNames = emptyList()) }
-        }
-        if (target.volumeId != null) {
-            val shelf = series.shelf.first()
-            for (one in shelf) {
-                val volume = one.volumes.find { it.id == target.volumeId } ?: continue
-                return IdentifySubject(one.title, one.kind, volume.files.map { it.fileName })
-            }
-            return null
-        }
-        val books = review.pending.first().filter { it.fileId in target.fileIds }
-        val first = books.firstOrNull() ?: return null
-        return IdentifySubject(first.title, first.kind, books.map { it.fileName })
-    }
-
     @AssistedFactory
     interface Factory {
-        fun create(target: IdentifyRoute): IdentifySearchViewModel
+        /** @param known lo que ya se sabe de los libros, para no esperar a la base de datos. */
+        fun create(target: IdentifyRoute, known: IdentifySubject?): IdentifySearchViewModel
     }
 }

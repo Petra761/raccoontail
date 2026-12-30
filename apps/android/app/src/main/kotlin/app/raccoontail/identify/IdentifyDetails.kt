@@ -35,6 +35,9 @@ data class IdentifyDetails(
     val fileCover: String? = null,
     val volume: ShelfVolume? = null
 ) {
+    /** Un archivo en revisión, y no varios ni algo del estante. */
+    val isSingleFile: Boolean get() = books.size == 1 && volume == null
+
     /** De [numbers], los que ya tiene la serie en la que va a quedar si se llama [title]. */
     fun ownedVolumes(title: String, numbers: Collection<Double?>): List<Double> {
         val others =

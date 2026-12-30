@@ -251,6 +251,8 @@ def fit(fragment, bbox, theme, aspect=None, fill=0.92, bg=False, desc="Logo de R
 
 
 ANDROID_RES = ROOT.parent.parent / "apps/android/app/src/main/res/drawable"
+# El logo animado lo usan varios módulos de la app: está en el de diseño.
+ANDROID_DESIGN_RES = ROOT.parent.parent / "apps/android/design/src/main/res"
 
 
 def android_vector(theme, comment):
@@ -350,7 +352,7 @@ def android_animated_logo():
         lines += [f"    <item>{pose}</item>" for pose in poses]
         lines.append("  </string-array>")
     lines.append("</resources>")
-    (ANDROID_RES.parent / "values/logo_paths.xml").write_text("\n".join(lines) + "\n")
+    (ANDROID_DESIGN_RES / "values/logo_paths.xml").write_text("\n".join(lines) + "\n")
 
 
 def clean():

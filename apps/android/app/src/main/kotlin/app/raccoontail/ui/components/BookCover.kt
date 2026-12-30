@@ -1,6 +1,7 @@
 package app.raccoontail.ui.components
 
 import android.content.res.Configuration
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -30,17 +32,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.raccoontail.design.COVER_RATIO
 import app.raccoontail.design.theme.Paper
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.design.theme.TintaInk
 import app.raccoontail.design.theme.TitleFont
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.toBitmap
 import java.io.File
 
 /** Ancho de las portadas pequeñas, las que van al lado de un texto. */
 val SmallCoverWidth = 48.dp
-
-const val COVER_RATIO = 2f / 3f
 
 /** Las esquinas del lado del lomo casi no se redondean. */
 private val CoverShape = RoundedCornerShape(2.dp, 4.dp, 4.dp, 2.dp)
@@ -52,8 +56,23 @@ private val CoverShape = RoundedCornerShape(2.dp, 4.dp, 4.dp, 2.dp)
  * rectángulo. No se describe a TalkBack: lo hace quien la usa.
  */
 @Composable
-fun BookCover(path: String?, modifier: Modifier = Modifier, title: String? = null) {
-    var hasImage by remember(path) { mutableStateOf(path != null) }
+fun BookCover(path: String?, modifier: Modifier = Modifier, title: String? = null) =
+    CoverImage(path, modifier, title)
+
+/**
+ * Lo mismo que [BookCover], también para una imagen de internet.
+ *
+ * @param source la ruta de un archivo o una dirección web.
+ * @param onImage recibe la imagen cuando ya se ve, para leer sus colores.
+ */
+@Composable
+internal fun CoverImage(
+    source: String?,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    onImage: ((Bitmap) -> Unit)? = null
+) {
+    var hasImage by remember(source) { mutableStateOf(source != null) }
     val showTitle = !hasImage && title != null
     Box(
         modifier =
@@ -76,12 +95,27 @@ fun BookCover(path: String?, modifier: Modifier = Modifier, title: String? = nul
                 textAlign = TextAlign.Center,
                 overflow = TextOverflow.Ellipsis
             )
-        } else if (path != null) {
-            // Coil las carga del tamaño en que se ven y recuerda las últimas.
+        } else if (source != null) {
+            val context = LocalContext.current
+            val readsColors = onImage != null
+            // Coil las carga del tamaño en que se ven y recuerda las últimas. Mientras carga una,
+            // enseña la que recuerde de otro tamaño.
+            val request =
+                remember(source, readsColors) {
+                    ImageRequest
+                        .Builder(context)
+                        .data(if (source.startsWith("/")) File(source) else source)
+                        .memoryCacheKey(source)
+                        .placeholderMemoryCacheKey(source)
+                        // Las que se guardan en la memoria de la pantalla no se pueden leer.
+                        .allowHardware(!readsColors)
+                        .build()
+                }
             AsyncImage(
-                model = remember(path) { File(path) },
+                model = request,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
+                onSuccess = { onImage?.invoke(it.result.image.toBitmap()) },
                 onError = { hasImage = false },
                 contentScale = ContentScale.Crop
             )

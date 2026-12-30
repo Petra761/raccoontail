@@ -1,47 +1,49 @@
 package app.raccoontail.review
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.raccoontail.R
+import app.raccoontail.design.LabelStyle
+import app.raccoontail.design.ObiButton
+import app.raccoontail.design.PaperButton
+import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.domain.LookupState
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.UnreadableReason
 import app.raccoontail.domain.formatVolume
-import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.FileName
-import app.raccoontail.ui.components.SmallCoverWidth
 import app.raccoontail.ui.currentLocale
 import app.raccoontail.ui.kindName
 import app.raccoontail.ui.languageName
 import app.raccoontail.ui.languageTitle
 import app.raccoontail.ui.volumeSummary
 
-// Las tarjetas de la revisión (V11). Cada una dice qué encontró la app y qué le falta, y
-// resalta el botón más probable.
+// Las cajas de la revisión (V11). La etiqueta de cada una dice qué encontró la app y qué le falta,
+// y debajo resalta el botón más probable.
 
 /**
  * Los libros nuevos de una serie.
@@ -51,6 +53,7 @@ import app.raccoontail.ui.volumeSummary
 @Composable
 internal fun GroupCard(
     group: ReviewEntry.SeriesGroup,
+    box: ReviewBox?,
     isLookingUp: Boolean,
     onOpen: () -> Unit,
     onIdentify: () -> Unit,
@@ -59,42 +62,26 @@ internal fun GroupCard(
     val needsChoice = group.books.any { it.needsChoice }
     val isWaiting = group.books.any { it.lookup == LookupState.WAITING }
     ReviewCard(
-        image = {
-            BookCover(
-                group.books.firstNotNullOfOrNull { it.coverPath },
-                Modifier.width(SmallCoverWidth)
-            )
-        },
+        box = box,
+        books = { GroupBooks(group, box) },
         buttons = {
-            OutlinedButton(onClick = onOpen) {
-                Text(
-                    stringResource(
-                        if (group.books.size == 1) {
-                            R.string.review_see_book
-                        } else {
-                            R.string.review_see_volumes
-                        }
-                    )
-                )
-            }
+            val see =
+                if (group.books.size == 1) R.string.review_see_book else R.string.review_see_volumes
+            CardButton(stringResource(see), onOpen)
             when {
                 needsChoice ->
-                    Button(onClick = onIdentify) { Text(stringResource(R.string.review_choose)) }
+                    CardButton(stringResource(R.string.review_choose), onIdentify, isMain = true)
 
                 group.approvable.isEmpty() ->
-                    Button(onClick = onIdentify) { Text(stringResource(R.string.review_identify)) }
+                    CardButton(stringResource(R.string.review_identify), onIdentify, isMain = true)
 
                 // Ninguno resalta: también se puede esperar.
                 isWaiting -> {
-                    OutlinedButton(onClick = onIdentify) {
-                        Text(stringResource(R.string.review_identify))
-                    }
-                    OutlinedButton(onClick = onApprove) {
-                        Text(stringResource(R.string.review_approve_as_is))
-                    }
+                    CardButton(stringResource(R.string.review_identify), onIdentify)
+                    CardButton(stringResource(R.string.review_approve_as_is), onApprove)
                 }
 
-                else -> ApproveButton(group, onApprove)
+                else -> CardButton(approveText(group), onApprove, isMain = true)
             }
         }
     ) {
@@ -119,37 +106,31 @@ internal fun GroupCard(
         if (doubtful > 0) {
             Text(
                 text = pluralStringResource(R.plurals.review_to_check, doubtful, doubtful),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.tertiary
+                color = MaterialTheme.colorScheme.tertiary,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.bodyMedium
             )
         }
     }
 }
 
 @Composable
-private fun ApproveButton(group: ReviewEntry.SeriesGroup, onApprove: () -> Unit) {
+private fun approveText(group: ReviewEntry.SeriesGroup): String {
     val count = group.approvable.size
-    Button(onClick = onApprove) {
-        Text(
-            if (count < group.books.size) {
-                stringResource(R.string.review_approve_some, count)
-            } else {
-                stringResource(R.string.review_approve)
-            }
-        )
+    return if (count < group.books.size) {
+        stringResource(R.string.review_approve_some, count)
+    } else {
+        stringResource(R.string.review_approve)
     }
 }
 
 @Composable
 private fun GroupTexts(group: ReviewEntry.SeriesGroup, needsChoice: Boolean) {
     if (needsChoice) {
-        Text(
-            text = stringResource(R.string.review_which),
-            style = MaterialTheme.typography.titleMedium
-        )
-        SecondaryText(group.title)
+        CardTitle(stringResource(R.string.review_which))
+        Text(group.title, style = MaterialTheme.typography.bodyMedium)
     } else {
-        Text(group.title, style = MaterialTheme.typography.titleMedium)
+        CardTitle(group.title)
         group.books.firstNotNullOfOrNull { it.secondTitle }?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium)
         }
@@ -171,32 +152,30 @@ private fun GroupTexts(group: ReviewEntry.SeriesGroup, needsChoice: Boolean) {
 @Composable
 internal fun SuggestionCard(
     entry: ReviewEntry.Suggestion,
+    box: ReviewBox?,
     onDismiss: () -> Unit,
     onAccept: () -> Unit,
     onChoose: () -> Unit
 ) {
     val workTitle = entry.workTitle
     ReviewCard(
-        image = {},
+        box = box,
+        books = { SeriesBooks(entry.covers, box) },
         buttons = {
-            OutlinedButton(onClick = onDismiss) {
-                Text(stringResource(R.string.review_dismiss))
-            }
+            CardButton(stringResource(R.string.review_dismiss), onDismiss)
             if (workTitle != null) {
-                Button(onClick = onAccept) { Text(stringResource(R.string.review_accept)) }
+                CardButton(stringResource(R.string.review_accept), onAccept, isMain = true)
             } else {
-                Button(onClick = onChoose) { Text(stringResource(R.string.review_choose)) }
+                CardButton(stringResource(R.string.review_choose), onChoose, isMain = true)
             }
         }
     ) {
-        Text(
-            text =
-                if (workTitle != null) {
-                    stringResource(R.string.review_is_it, workTitle)
-                } else {
-                    stringResource(R.string.review_which)
-                },
-            style = MaterialTheme.typography.titleMedium
+        CardTitle(
+            if (workTitle != null) {
+                stringResource(R.string.review_is_it, workTitle)
+            } else {
+                stringResource(R.string.review_which)
+            }
         )
         if (workTitle == null) {
             Badge(
@@ -207,25 +186,39 @@ internal fun SuggestionCard(
     }
 }
 
-/** Una nota corta que dice en qué punto está la tarjeta. */
+/** Un papelito que dice en qué punto está el libro. */
 @Composable
 private fun Badge(text: String) {
-    Surface(
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.tertiaryContainer
-    ) {
-        Text(
-            text = text,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-            style = MaterialTheme.typography.labelLarge
-        )
-    }
+    Text(
+        text = text,
+        modifier =
+            Modifier
+                .padding(top = 4.dp)
+                .clip(NotchedShape)
+                .background(BadgeColor)
+                .padding(start = 10.dp, top = 3.dp, end = 18.dp, bottom = 3.dp),
+        style = LabelStyle.copy(fontSize = 13.sp, lineHeight = 18.sp)
+    )
 }
+
+private val BadgeColor = Color(0xFFF6D784)
+
+/** Un papel con la punta derecha cortada hacia dentro, como una cinta. */
+private val NotchedShape: Shape =
+    GenericShape { size, _ ->
+        moveTo(0f, 0f)
+        lineTo(size.width, 0f)
+        lineTo(size.width - size.height * 0.3f, size.height / 2)
+        lineTo(size.width, size.height)
+        lineTo(0f, size.height)
+        close()
+    }
 
 /** Otro archivo de un tomo que ya está en el estante. */
 @Composable
 internal fun SameVolumeCard(
     entry: ReviewEntry.SameVolume,
+    box: ReviewBox?,
     enabled: Boolean,
     onEdit: () -> Unit,
     onAdd: () -> Unit,
@@ -233,29 +226,26 @@ internal fun SameVolumeCard(
 ) {
     val number = entry.book.volumeNumber
     ReviewCard(
-        image = { BookCover(entry.book.coverPath, Modifier.width(SmallCoverWidth)) },
+        box = box,
+        books = { SameVolumeBooks(entry, box) },
+        isEnabled = enabled,
         corner = {
             // Por si la app se equivocó de tomo.
-            IconButton(onClick = onEdit, enabled = enabled) {
+            IconButton(onClick = onEdit, enabled = enabled && box?.canBeTouched != false) {
                 Icon(
                     painter = painterResource(R.drawable.ic_edit),
+                    modifier = Modifier.size(22.dp),
                     contentDescription = stringResource(R.string.review_edit, entry.book.fileName)
                 )
             }
         },
         buttons = {
             // Mismo idioma: seguramente es una versión mejor. Otro idioma: se suma.
-            MaybeMainButton(
-                text = stringResource(R.string.review_add),
-                isMain = !entry.isSameLanguage,
-                enabled = enabled,
-                onClick = onAdd
-            )
-            MaybeMainButton(
-                text = stringResource(R.string.review_replace),
-                isMain = entry.isSameLanguage,
-                enabled = enabled,
-                onClick = onReplace
+            CardButton(stringResource(R.string.review_add), onAdd, isMain = !entry.isSameLanguage)
+            CardButton(
+                stringResource(R.string.review_replace),
+                onReplace,
+                isMain = entry.isSameLanguage
             )
         }
     ) {
@@ -263,11 +253,9 @@ internal fun SameVolumeCard(
             number?.let {
                 stringResource(R.string.review_volume, formatVolume(it, currentLocale()))
             }
-        Text(
-            text =
-                listOfNotNull(entry.seriesTitle, volume, languageTitle(entry.book.language))
-                    .joinToString(" · "),
-            style = MaterialTheme.typography.titleMedium
+        CardTitle(
+            listOfNotNull(entry.seriesTitle, volume, languageTitle(entry.book.language))
+                .joinToString(" · ")
         )
         val currentLanguage = languageName(entry.current.language)
         SecondaryText(
@@ -282,106 +270,103 @@ internal fun SameVolumeCard(
     }
 }
 
-@Composable
-private fun MaybeMainButton(text: String, isMain: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    if (isMain) {
-        Button(onClick = onClick, enabled = enabled) { Text(text) }
-    } else {
-        OutlinedButton(onClick = onClick, enabled = enabled) { Text(text) }
-    }
-}
-
 /** Ignorar una copia no pide confirmación: se puede deshacer y recuperar. */
 @Composable
-internal fun CopyCard(entry: ReviewEntry.ExactCopy, onIgnore: () -> Unit) {
+internal fun CopyCard(entry: ReviewEntry.ExactCopy, box: ReviewBox?, onIgnore: () -> Unit) {
     ReviewCard(
-        image = { BookCover(entry.book.coverPath, Modifier.width(SmallCoverWidth)) },
-        buttons = {
-            OutlinedButton(onClick = onIgnore) {
-                Text(stringResource(R.string.review_ignore_copy))
-            }
-        }
+        box = box,
+        books = { CopyBooks(entry, box) },
+        buttons = { CardButton(stringResource(R.string.review_ignore_copy), onIgnore) }
     ) {
-        Text(
-            text = stringResource(R.string.review_exact_copy, entry.originalName),
-            style = MaterialTheme.typography.titleMedium
-        )
+        CardTitle(stringResource(R.string.review_exact_copy, entry.originalName))
         FileName(entry.book.fileName)
     }
 }
 
 @Composable
-internal fun UnreadableCard(entry: ReviewEntry.Unreadable, onIgnore: () -> Unit) {
-    val (icon, reason) =
+internal fun UnreadableCard(entry: ReviewEntry.Unreadable, box: ReviewBox?, onIgnore: () -> Unit) {
+    val reason =
         when (entry.reason) {
-            UnreadableReason.DRM -> R.drawable.ic_lock to R.string.review_drm
-            UnreadableReason.DAMAGED -> R.drawable.ic_error to R.string.review_damaged
+            UnreadableReason.DRM -> R.string.review_drm
+            UnreadableReason.DAMAGED -> R.string.review_damaged
         }
     ReviewCard(
-        image = {
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-        },
-        borderColor = MaterialTheme.colorScheme.error,
-        buttons = {
-            OutlinedButton(onClick = onIgnore) {
-                Text(stringResource(R.string.review_ignore_file))
-            }
-        }
+        box = box,
+        books = { UnreadableBook(entry, box) },
+        isProblem = true,
+        buttons = { CardButton(stringResource(R.string.review_ignore_file), onIgnore) }
     ) {
-        Text(
-            text = stringResource(R.string.review_unreadable),
-            style = MaterialTheme.typography.titleMedium
-        )
+        CardTitle(stringResource(R.string.review_unreadable))
         SecondaryText(stringResource(reason))
         FileName(entry.book.fileName)
     }
 }
 
-/** La forma común: imagen a la izquierda, textos al lado y botones abajo a la derecha. */
+/**
+ * La forma común: los libros asoman de la caja, la etiqueta dice qué son y los botones van debajo.
+ *
+ * @param isProblem marca la etiqueta en rojo: la app no puede con ese libro.
+ * @param corner lo que va en la esquina de la etiqueta.
+ */
 @Composable
 private fun ReviewCard(
-    image: @Composable () -> Unit,
-    buttons: @Composable () -> Unit,
-    borderColor: Color? = null,
-    corner: @Composable () -> Unit = {},
+    box: ReviewBox?,
+    books: @Composable BoxScope.() -> Unit,
+    buttons: @Composable CardButtons.() -> Unit,
+    isEnabled: Boolean = true,
+    isProblem: Boolean = false,
+    corner: (@Composable () -> Unit)? = null,
     texts: @Composable ColumnScope.() -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ),
-        border = borderColor?.let { BorderStroke(1.dp, it) }
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                image()
+    BookBoxWithButtons(
+        books = books,
+        lid = { box?.motion?.let { it.lid(it.elapsed.value) } ?: 0f },
+        label = {
+            val problem = MaterialTheme.colorScheme.error
+            Row(
+                if (isProblem) {
+                    Modifier.drawBehind {
+                        drawRect(problem, size = Size(6.dp.toPx(), size.height))
+                    }
+                } else {
+                    Modifier
+                }
+            ) {
                 Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier =
+                        Modifier
+                            .weight(1f)
+                            .padding(
+                                start = if (isProblem) 20.dp else 14.dp,
+                                top = 11.dp,
+                                end = if (corner == null) 14.dp else 0.dp,
+                                bottom = 12.dp
+                            ),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
                     content = texts
                 )
-                corner()
+                corner?.invoke()
             }
-            // FlowRow: con letra grande, los botones pasan a otra línea en vez de cortarse.
-            FlowRow(
-                modifier = Modifier.align(Alignment.End),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-            ) {
-                buttons()
-            }
+        }
+    ) {
+        CardButtons(isEnabled && box?.canBeTouched != false).buttons()
+    }
+}
+
+/** Los botones de una caja. No responden mientras se va. */
+private class CardButtons(private val isEnabled: Boolean) {
+    @Composable
+    fun CardButton(text: String, onClick: () -> Unit, isMain: Boolean = false) {
+        if (isMain) {
+            ObiButton(text, onClick, isSmall = true, enabled = isEnabled)
+        } else {
+            PaperButton(text, onClick, isSmall = true, enabled = isEnabled)
         }
     }
 }
+
+@Composable
+private fun CardTitle(text: String) = Text(text, style = WorkTitleStyle)
 
 @Composable
 private fun SecondaryText(text: String) {

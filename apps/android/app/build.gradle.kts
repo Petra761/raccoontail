@@ -26,6 +26,15 @@ android {
                 manifestPlaceholders["appLabel"] = "RaccoonTail prueba"
             }
         }
+        // La copia sin depuración sirve para medir la fluidez: la de depuración es más lenta.
+        // Lleva la misma clave que la otra, para instalar una encima sin perder su biblioteca.
+        release {
+            if (isTestCopy) {
+                applicationIdSuffix = ".prueba"
+                manifestPlaceholders["appLabel"] = "RaccoonTail prueba"
+                signingConfig = signingConfigs.getByName("debug")
+            }
+        }
     }
     // Lo exige Readium, el lector de libros del módulo reader.
     compileOptions {

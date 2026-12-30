@@ -59,8 +59,7 @@ class SearchContentTest {
     fun `una serie dice con que titulo coincide y abre su ficha`() {
         show(text = "nombre 1")
 
-        compose.onNodeWithText("Coincide con: Otro nombre 1").assertIsDisplayed()
-        compose.onNodeWithText("Tomo 2 de 8").performClick()
+        compose.onNodeWithText("Coincide con: Otro nombre 1").performClick()
 
         assertEquals(listOf("recordar nombre 1", "serie 1"), events)
     }
@@ -68,12 +67,33 @@ class SearchContentTest {
     @Test
     fun `un tomo se abre al tocarlo y mantenerlo pulsado muestra su menu`() {
         show(text = "ejemplo a 3")
-        val volume = compose.onNodeWithText("Tomo 3 · Pendiente")
+        compose.onNodeWithText("Tomo 3 · Pendiente").assertIsDisplayed()
+        val volume =
+            compose.onNodeWithContentDescription("Serie de ejemplo A, Tomo 3, Pendiente")
 
         volume.performClick()
         volume.performTouchInput { longClick() }
 
         assertEquals(listOf("recordar ejemplo a 3", "abrir 102", "menú 102"), events)
+    }
+
+    @Test
+    fun `cada serie sale una vez, con el tomo que se puede abrir`() {
+        val showcases = library.find("serie de ejemplo a").showcases()
+
+        assertEquals(
+            listOf(1L to 101L, 2L to 203L),
+            showcases.map { it.series.id to it.volume?.id }
+        )
+    }
+
+    @Test
+    fun `lo buscado se resalta aunque cambien las tildes y las mayusculas`() {
+        val series = previewShelf().first().copy(title = "La Estación de Minami")
+        val match =
+            LibrarySearch(listOf(series), emptyList()).find("ESTACION").showcases().single().match
+
+        assertEquals(listOf(3..10), match?.ranges)
     }
 
     @Test

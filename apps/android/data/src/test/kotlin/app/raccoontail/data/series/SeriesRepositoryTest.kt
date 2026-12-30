@@ -112,13 +112,14 @@ class SeriesRepositoryTest {
     @Test
     fun `una direccion anterior muestra su serie`() = runBlocking {
         val seriesId = dao.insert(seriesRow("Serie A"))
-        val volumeId = dao.insert(volumeRow(seriesId, 2.0))
+        val volume = volumeRow(seriesId, 2.0).copy(spineColor = 1, accentColor = 2)
+        val volumeId = dao.insert(volume)
         val files = database.bookFileDao()
         val fileId = files.insert(fileRow(volumeId = volumeId))
         val file = checkNotNull(files.byId(fileId))
         files.move(file, "content://nueva")
 
-        val expected = BookLabel("Serie A", 2.0)
+        val expected = BookLabel("Serie A", 2.0, volumeId, spineColor = 1, accentColor = 2)
         assertEquals(expected, repository.bookLabel(file.documentUri))
         assertEquals(expected, repository.bookLabel("content://nueva"))
     }

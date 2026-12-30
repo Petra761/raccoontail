@@ -1,5 +1,6 @@
 package app.raccoontail.review
 
+import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReviewEntry
 
 /**
@@ -12,3 +13,14 @@ fun List<ReviewEntry>.groupOf(fileIds: List<Long>): ReviewEntry.SeriesGroup? =
         .filter { (_, count) -> count > 0 }
         .maxByOrNull { (_, count) -> count }
         ?.first
+
+/** Los libros nuevos de una caja. */
+internal val ReviewEntry.pendingBooks: List<PendingBook>
+    get() =
+        when (this) {
+            is ReviewEntry.SeriesGroup -> books
+            is ReviewEntry.SameVolume -> listOf(book)
+            is ReviewEntry.ExactCopy -> listOf(book)
+            is ReviewEntry.Unreadable -> listOf(book)
+            is ReviewEntry.Suggestion -> emptyList()
+        }

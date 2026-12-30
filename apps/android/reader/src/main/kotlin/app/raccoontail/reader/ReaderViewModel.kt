@@ -1,10 +1,8 @@
 package app.raccoontail.reader
 
-import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.book.BookFinder
-import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.OpenBookError
 import app.raccoontail.data.book.OpenBookResult
 import app.raccoontail.data.book.TocEntry
@@ -125,7 +123,7 @@ internal const val PAGES_BEFORE_FORGETTING = 5
 internal class ReaderViewModel @AssistedInject constructor(
     @Assisted private val bookUri: String,
     private val bookFinder: BookFinder,
-    private val bookOpener: BookOpener,
+    private val upcomingBook: UpcomingBook,
     private val positions: ReadingPositionRepository,
     private val statuses: ReadingStatusRepository,
     private val series: SeriesRepository,
@@ -136,6 +134,11 @@ internal class ReaderViewModel @AssistedInject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<ReaderUiState>(ReaderUiState.Loading)
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
+
+    private val _isReady = MutableStateFlow(false)
+
+    /** Ya se ve la primera página, o el aviso de que el libro no se puede abrir. */
+    val isReady: StateFlow<Boolean> = _isReady.asStateFlow()
 
     private val saving = Mutex()
 
@@ -162,7 +165,7 @@ internal class ReaderViewModel @AssistedInject constructor(
 
     private suspend fun openBook() {
         // Va primero: reconoce el libro aunque llegue con otra dirección o se haya movido.
-        val readableUri = bookFinder.find(bookUri)
+        val opened = upcomingBook.open(bookUri)
         // La posición se lee antes de mostrar nada: el libro aparece ya en su página.
         val savedLocator = positions.position(bookUri)
         val savedReturnTo = positions.returnPosition(bookUri)
@@ -171,8 +174,11 @@ internal class ReaderViewModel @AssistedInject constructor(
         val inLibrary = library.first()
         val settings = readerSettings.settings.first()
 
-        when (val result = bookOpener.open(readableUri.toUri())) {
-            is OpenBookResult.Failed -> _uiState.value = ReaderUiState.Failed(result.error)
+        when (val result = opened) {
+            is OpenBookResult.Failed -> {
+                _uiState.value = ReaderUiState.Failed(result.error)
+                _isReady.value = true
+            }
 
             is OpenBookResult.Opened -> {
                 val publication = result.publication
@@ -207,6 +213,11 @@ internal class ReaderViewModel @AssistedInject constructor(
                 positions.saveBookDetails(bookUri, title)
             }
         }
+    }
+
+    /** La primera página ya está dibujada. */
+    fun onFirstPageShown() {
+        _isReady.value = true
     }
 
     /** El lector avisa aquí cada vez que cambia la página. */

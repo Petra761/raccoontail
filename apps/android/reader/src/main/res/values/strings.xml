@@ -93,4 +93,5 @@
   <string name="reader_voice_failed_text">La voz del celular falló. Vuelve a intentarlo.</string>
   <string name="reader_voice_no_text">No hay texto que leer desde esta página.</string>
   <string name="reader_voice_retry">Reintentar</string>
+  <string name="reader_opening">Abriendo el libro…</string>
 </resources>

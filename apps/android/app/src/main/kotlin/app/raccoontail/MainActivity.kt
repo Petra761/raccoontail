@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.net.toUri
 import androidx.fragment.app.FragmentActivity
+import app.raccoontail.design.BookTheme
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.folders.FolderScans
 import app.raccoontail.reader.discardRestoredPages
@@ -38,10 +39,13 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) readRequest(intent)
         setContent {
             RaccoonTailTheme {
-                RaccoonTailApp(
-                    openRequest = openRequest,
-                    onRequestOpened = { openRequest = null }
-                )
+                // Los tonos de la app. Las pantallas de una obra ponen los suyos.
+                BookTheme(palette = null) {
+                    RaccoonTailApp(
+                        openRequest = openRequest,
+                        onRequestOpened = { openRequest = null }
+                    )
+                }
             }
         }
     }

@@ -2,7 +2,7 @@
 
 Fecha de redacción: 21-12-2026
 
-Documento de decisiones sobre cómo se ve y se estructura la app de Android de RaccoonTail: qué vistas tiene, qué botones hay en cada una, cómo se pasa de una a otra y en qué se apoya cada decisión. Los wireframes son de baja fidelidad: muestran estructura, no colores ni tipografía finales. Estado: aprobado por el usuario el 21-12-2026.
+Documento de decisiones sobre cómo se ve y se estructura la app de Android de RaccoonTail: qué vistas tiene, qué botones hay en cada una, cómo se pasa de una a otra y en qué se apoya cada decisión. Los wireframes son de baja fidelidad: muestran estructura, no colores ni tipografía finales; el aspecto está en los [mockups](./diagramas/mockups/README.md). Estado: aprobado por el usuario el 21-12-2026.
 
 ## Índice
 
@@ -59,13 +59,15 @@ Los wireframes en PNG están en [docs/diagramas/wireframes/](./diagramas/wirefra
 16. **"Quitar de la biblioteca"** (en la ficha de serie) manda sus archivos a ignorados y **borra el progreso, los marcadores y los estados** de esa serie, tras una confirmación que lo explica.
 17. La **revisión agrupa por serie**: los archivos de una misma serie se aprueban de una vez. "Aprobar los listos" solo aprueba propuestas claras, y después de aprobar se puede **deshacer**.
 18. Los libros que **no se pueden abrir** (DRM o dañados) se detectan en la revisión y se pueden ignorar.
-19. El **logo animado** se usa como indicador de carga solo en **esperas de pantalla completa de 1 segundo o más**; si el avance se puede medir, va con una barra y un contador. Con "reducir movimiento", el logo queda quieto. Su diseño se trata en otra sesión.
+19. El **logo animado** se usa como indicador de carga solo en **esperas de pantalla completa de 1 segundo o más**; si el avance se puede medir, va con una barra y un contador. Con "reducir movimiento", el logo queda quieto. Desde el 29-12-2026, el progreso de la primera revisión es una repisa que se llena de libros, y al abrir un libro el logo lleva el color de la obra.
 20. La **voz se controla también fuera de la app**, en la notificación y la pantalla de bloqueo, con frase anterior, pausa, frase siguiente, velocidad y detener. No se muestra barra de progreso.
 21. La app queda **preparada para varios idiomas** desde el MVP: todos los textos en recursos de Android. El selector "Idioma de la app" aparece cuando haya un segundo idioma y usa el de Android.
 22. El ajuste "Mostrar título en español" se renombra a **"Títulos de los libros: original o en español"**, para no confundirlo con el idioma de la app.
 23. **El estado automático solo avanza, nunca retrocede:** de Pendiente a Leyendo (2 minutos de lectura activa) y de Leyendo a Terminado (al llegar al final). Ampliado el 24-12-2026: también termina si pasa del 90 % y se lee el tomo siguiente durante 2 minutos, porque los libros suelen cerrarse en los créditos; no si el usuario lo puso en Leyendo a mano. Saltar al final desde el índice no lo termina mientras se pueda volver. Un tomo marcado a mano como Terminado sigue así aunque se abra. Si se vuelve a poner en Pendiente para releerlo, avanza solo de nuevo.
 24. **Los libros que no son de una serie** se muestran juntos en una sección "Libros sueltos" al final del estante, en cuadrícula. Por dentro, cada uno es una serie de un solo tomo.
 25. **El estante se ordena por última actividad:** arriba la serie leída o importada más recientemente. Un menú de orden en la barra del estante permite cambiar a orden alfabético.
+26. **Toda la app usa piezas de libro propias**, y no los controles de Material tal como vienen: faja, cinta, solapas, escaparates, cajas, mueble. Lo que pertenece a una obra toma los colores de su portada; donde hay varias o ninguna, los de la app. Decidido el 29-12-2026 ([Diseño del estilo de la app](./superpowers/specs/2026-12-29-estilo-de-la-app-design.md)).
+27. **Las animaciones explican lo que pasa:** de dónde sale un libro, adónde va y qué se puede deshacer. Una animación nunca decide un dato ni cambia adónde se llega, y con "Quitar animaciones" todo es inmediato.
 
 Decisiones de Claude, sin objeción del usuario (otras más pequeñas están en las tablas de cada vista):
 
@@ -268,7 +270,7 @@ Partes de Android que no necesitan diseño propio: la pantalla de arranque (usa 
 | 8   | Portada de un tomo     | Abre el lector; mantenerla pulsada, su menú (V08). El siguiente por leer lleva una faja azul con "Sigue"; un icono avisa si falta el archivo                                                                | Ya decidido                                                                                             |
 | 9   | Mini reproductor (V28) | Pausa y cierra la voz; tocar el resto abre el lector en la frase que se lee                                                                                                                                 | La voz sigue sonando fuera del lector: debe poder pararse sin buscar la notificación                    |
 | 10  | Primera vez (V02)      | Estante vacío con "Elegir carpeta"; abre el selector de carpetas de Android                                                                                                                                 | Nielsen Norman Group: sin tutoriales iniciales                                                          |
-| 11  | Primera revisión (V03) | Logo animado, barra y "40 de 124 libros". Se puede salir: sigue en segundo plano                                                                                                                            | Heurística 1 y límite de 10 s                                                                           |
+| 11  | Primera revisión (V03) | Una repisa que se llena de libros, con el logo animado al lado, y "40 de 124 libros". Se puede salir: sigue en segundo plano                                                                                | Heurística 1 y límite de 10 s                                                                           |
 | 12  | Carpeta sin EPUB (V04) | Explica que no hay EPUB y ofrece elegir otra carpeta                                                                                                                                                        | Heurística 9                                                                                            |
 
 "Continúa leyendo" sigue las reglas de [Arquitectura](./arquitectura.md): una serie aparece si tiene un tomo en "Leyendo" o si su último tomo terminado tiene un siguiente en el estante. Si no hay ninguna serie en curso, la sección no se muestra.
@@ -383,7 +385,7 @@ La última pantalla de la lámina, con "Guardar", es la alternativa descartada: 
 | 4   | Resultado              | Portada, título romanizado, otro título, formato, año y catálogo                          | Ya decidido                                                                |
 | 5   | Completar a mano       | Abre V16                                                                                  | Ya decidido                                                                |
 | 6   | Tomo                   | Deducido del nombre del archivo, con botones − y +                                        | Corregir un número con dos toques                                          |
-| 7   | Portada                | Elegir entre la del archivo y la del catálogo                                             | Ya decidido                                                                |
+| 7   | Portada                | Elegir entre la del archivo y la del catálogo. Va arriba, junto a la obra                 | Ya decidido                                                                |
 | 8   | El tomo ya existe      | Avisa que se unirá como otro archivo, con la opción de reemplazar                         | Decisión 14                                                                |
 | 9   | Completar a mano (V16) | Título, tipo, autor opcional y tomo. Si ya existe una serie con ese título, se une a ella | Lo mínimo para ordenar el libro                                            |
 
@@ -504,18 +506,18 @@ La notificación no muestra barra de progreso: la voz no tiene una duración fij
 
 ## Cargas y estados vacíos
 
-| Situación                                        | Qué se muestra                                                                |
-| ------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Espera de menos de 1 s                           | Nada, para que no parpadee                                                    |
-| Espera de pantalla completa de 1 a 10 s          | Logo animado; si aparece, se queda al menos medio segundo                     |
-| Espera medible (revisar carpetas)                | Logo, barra y contador ("40 de 124 libros")                                   |
-| Carga dentro de una lista (resultados, portadas) | Indicador pequeño o espacios grises con la forma del contenido, nunca el logo |
-| "Reducir movimiento" activo                      | Logo quieto, con el mismo texto                                               |
-| Sin carpetas                                     | V02                                                                           |
-| Carpeta sin EPUB                                 | V04                                                                           |
-| Sin series en curso                              | "Continúa leyendo" no se muestra                                              |
-| Revisión vacía                                   | "Todo revisado"                                                               |
-| Búsqueda sin resultados                          | "No hay nada con 'xyz' en tu biblioteca"                                      |
+| Situación                                        | Qué se muestra                                                                                         |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Espera de menos de 1 s                           | Nada, para que no parpadee                                                                             |
+| Espera de pantalla completa de 1 a 10 s          | Logo animado, con el color de la obra si se abre un libro; si aparece, se queda al menos medio segundo |
+| Espera medible (revisar carpetas)                | Repisa que se llena de libros, logo y contador ("40 de 124 libros")                                    |
+| Carga dentro de una lista (resultados, portadas) | Una faja que recorre el hueco de lo que va a llegar, nunca el logo ni un círculo que gira              |
+| "Reducir movimiento" activo                      | Logo y faja quietos, con el mismo texto                                                                |
+| Sin carpetas                                     | V02                                                                                                    |
+| Carpeta sin EPUB                                 | V04                                                                                                    |
+| Sin series en curso                              | "Continúa leyendo" no se muestra                                                                       |
+| Revisión vacía                                   | "Todo revisado"                                                                                        |
+| Búsqueda sin resultados                          | "No hay nada con 'xyz' en tu biblioteca"                                                               |
 
 Las esperas siguen los límites de tiempo de respuesta de Nielsen: a partir de 1 segundo se nota la espera y a partir de 10 hace falta saber cuánto falta.
 
@@ -525,6 +527,8 @@ Las esperas siguen los límites de tiempo de respuesta de Nielsen: a partir de 1
 - **Idiomas por app:** activar la generación automática de la lista de idiomas de Android (`generateLocaleConfig`) cuando haya un segundo idioma.
 - **Tamaño de lo tocable:** todo lo que se toca mide al menos 48 dp, como pide Material 3. Las portadas del estante y el botón "+N" tienen el mismo tamaño.
 - **Reducir movimiento:** sin animaciones de paso de página, de transición ni del logo cuando está activo.
+- **Controles propios:** los botones, campos, menús, diálogos y avisos son los del módulo `design`. Una prueba falla si una pantalla usa los de Material sin adaptar.
+- **Listas que se deslizan:** sin animaciones, desenfoques ni sombras difuminadas, para que el estante no pierda fluidez.
 - **Indicador de carga:** retraso de 1 segundo antes de mostrarlo y medio segundo mínimo una vez visible.
 - **Confirmaciones:** solo para lo que borra datos o reemplaza archivos (decisiones 14 y 16, quitar carpeta). Lo demás se deshace con "Deshacer".
 - **Botones de los diálogos:** dicen la acción ("Reemplazar", "Quitar"), nunca "Aceptar".
@@ -559,7 +563,7 @@ Llega después, sin descartarse:
 - Los 2 minutos de lectura activa son un valor inicial: falta probarlos con los EPUB del usuario.
 - Falta comprobar cómo detecta Readium un EPUB con DRM o dañado al importar, para el caso "no se puede abrir".
 - Falta medir cuántas portadas de 48 dp o más caben en el ancho del celular del usuario; 4 es la estimación.
-- El diseño del logo animado se decide en su propia sesión.
+- Reconocer obras literarias y sus sagas: hoy un libro como "Harry Potter 2" se toma por novela ligera, porque trae número de tomo, y se abre hacia el lado contrario hasta corregir su tipo.
 - Sigue pendiente, heredado de [Biblioteca y estantes](./biblioteca-y-estantes.md), qué título en español se usa cuando solo existe el de fans.
 
 Fuentes consultadas el 21-12-2026:

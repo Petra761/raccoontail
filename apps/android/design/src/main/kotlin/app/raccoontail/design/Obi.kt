@@ -3,18 +3,22 @@ package app.raccoontail.design
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -23,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -51,10 +56,13 @@ val LabelStyle =
 
 private val ButtonStyle = LabelStyle.copy(fontSize = 16.sp, lineHeight = 22.sp)
 
+private val SmallButtonStyle = LabelStyle.copy(fontSize = 15.sp)
+
 private val ButtonHeight = 52.dp
+private val SmallButtonHeight = 48.dp
 
 /** Rojo de lo que no se puede deshacer. */
-private val Danger = Color(0xFFA3262A)
+val Danger = Color(0xFFA3262A)
 
 /** Color de una banda con un filete fino cerca de cada borde. */
 fun Modifier.obi(color: Color, line: Color, lineWidth: Dp = 2.dp): Modifier =
@@ -72,7 +80,7 @@ fun Modifier.slidingObi(color: Color, line: Color, offset: () -> Float): Modifie
         if (abs(left) < size.width) translate(left = left) { drawObi(color, line) }
     }
 
-private fun DrawScope.drawObi(color: Color, line: Color, lineWidth: Dp = 2.dp) {
+internal fun DrawScope.drawObi(color: Color, line: Color, lineWidth: Dp = 2.dp) {
     drawRect(color)
     val stripe = Size(size.width, lineWidth.toPx())
     val margin = 3.dp.toPx()
@@ -96,13 +104,19 @@ fun Obi(
     }
 }
 
-/** Botón principal. Con [isDangerous] va en rojo: lo que hace no se puede deshacer. */
+/**
+ * Botón principal. Con [isDangerous] va en rojo: lo que hace no se puede deshacer.
+ *
+ * @param isSmall para los que van en una tarjeta o de dos en dos.
+ */
 @Composable
 fun ObiButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    isDangerous: Boolean = false
+    isDangerous: Boolean = false,
+    isSmall: Boolean = false,
+    enabled: Boolean = true
 ) {
     val colors = LocalBookColors.current
     val band =
@@ -115,35 +129,67 @@ fun ObiButton(
         text = text,
         color = if (isDangerous) Color.White else colors.onMain,
         onClick = onClick,
-        modifier = modifier.clip(PaperShape).then(band)
+        modifier = modifier.fadedUnless(enabled).clip(PaperShape).then(band),
+        isSmall = isSmall,
+        enabled = enabled
     )
 }
 
-/** Botón secundario: papel con el borde del color del texto. */
+/**
+ * Botón secundario: papel con el borde del color del texto.
+ *
+ * @param isSmall para los que van en una tarjeta o de dos en dos. Su borde es más fino.
+ * @param icon un dibujo delante del texto.
+ */
 @Composable
-fun PaperButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val color = LocalBookColors.current.onPaper
+fun PaperButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isSmall: Boolean = false,
+    enabled: Boolean = true,
+    icon: Painter? = null
+) {
+    val colors = LocalBookColors.current
+    val paper =
+        if (isSmall) {
+            Modifier.background(colors.sheet).border(1.dp, colors.line, PaperShape)
+        } else {
+            Modifier.background(colors.paper).border(2.dp, colors.onPaper, PaperShape)
+        }
     BookButton(
         text = text,
-        color = color,
+        color = colors.onPaper,
         onClick = onClick,
-        modifier =
-            modifier
-                .clip(PaperShape)
-                .background(LocalBookColors.current.paper)
-                .border(2.dp, color, PaperShape)
+        modifier = modifier.fadedUnless(enabled).clip(PaperShape).then(paper),
+        isSmall = isSmall,
+        enabled = enabled,
+        icon = icon
     )
 }
 
-/** Acción menor: un texto subrayado, sin caja. */
+private fun Modifier.fadedUnless(enabled: Boolean) = if (enabled) this else alpha(0.45f)
+
+/**
+ * Acción menor: un texto subrayado, sin caja.
+ *
+ * @param isInText empieza donde el texto de encima, y es algo más pequeño.
+ */
 @Composable
-fun LinkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun LinkButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isInText: Boolean = false
+) {
     BookButton(
         text = text,
         color = LocalContentColor.current,
         onClick = onClick,
         modifier = modifier.clip(PaperShape),
-        decoration = TextDecoration.Underline
+        decoration = TextDecoration.Underline,
+        isSmall = isInText,
+        sidePadding = if (isInText) 0.dp else 16.dp
     )
 }
 
@@ -153,20 +199,26 @@ private fun BookButton(
     color: Color,
     onClick: () -> Unit,
     modifier: Modifier,
-    decoration: TextDecoration? = null
+    decoration: TextDecoration? = null,
+    isSmall: Boolean = false,
+    enabled: Boolean = true,
+    icon: Painter? = null,
+    sidePadding: Dp = if (isSmall) 10.dp else 16.dp
 ) {
-    Box(
+    Row(
         modifier =
             modifier
-                .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = ButtonHeight)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
+                .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+                .heightIn(min = if (isSmall) SmallButtonHeight else ButtonHeight)
+                .padding(horizontal = sidePadding, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = color)
         Text(
             text = text,
             color = color,
-            style = ButtonStyle,
+            style = if (isSmall) SmallButtonStyle else ButtonStyle,
             textAlign = TextAlign.Center,
             textDecoration = decoration
         )

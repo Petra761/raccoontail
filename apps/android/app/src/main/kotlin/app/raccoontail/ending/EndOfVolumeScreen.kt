@@ -43,12 +43,16 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
 import app.raccoontail.design.BookTheme
+import app.raccoontail.design.COVER_RATIO
 import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.LinkButton
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.ObiButton
 import app.raccoontail.design.PaperButton
 import app.raccoontail.design.RibbonMark
+import app.raccoontail.design.ShelfBoard
+import app.raccoontail.design.bookEdge
+import app.raccoontail.design.emptySpot
 import app.raccoontail.design.obi
 import app.raccoontail.design.rememberBookPalette
 import app.raccoontail.design.theme.DisplayFont
@@ -57,14 +61,10 @@ import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.design.theme.TintaCover
 import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.domain.formatVolume
-import app.raccoontail.shelf.bookEdge
 import app.raccoontail.shelf.previewShelf
 import app.raccoontail.shelf.shortNumber
 import app.raccoontail.ui.components.BookCover
-import app.raccoontail.ui.components.COVER_RATIO
-import app.raccoontail.ui.components.ShelfBoard
 import app.raccoontail.ui.components.Spine
-import app.raccoontail.ui.components.emptySpot
 import app.raccoontail.ui.currentLocale
 
 private val SideMargin = 24.dp

@@ -6,6 +6,7 @@ import app.raccoontail.data.catalog.CatalogRepository
 import app.raccoontail.data.catalog.IdentifyRepository
 import app.raccoontail.data.catalog.SavedWork
 import app.raccoontail.data.review.ReviewRepository
+import app.raccoontail.data.series.CoverColorsRepository
 import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.importing.CatalogSearch
 import app.raccoontail.navigation.IdentifyRoute
@@ -28,16 +29,17 @@ private val LONGEST_WAIT = 8.seconds
 class IdentifyDetailsViewModel @AssistedInject constructor(
     @Assisted private val target: IdentifyRoute,
     @Assisted private val entryId: Long,
+    @Assisted known: IdentifySubject?,
     private val review: ReviewRepository,
     private val shelf: SeriesRepository,
+    private val subjects: IdentifySubjects,
     private val catalog: CatalogRepository,
     private val search: CatalogSearch,
-    private val identify: IdentifyRepository
+    private val identify: IdentifyRepository,
+    private val coverColors: CoverColorsRepository
 ) : ViewModel() {
-    private val _details = MutableStateFlow<IdentifyDetails?>(null)
-
-    /** Es `null` mientras se traen los datos de la obra. */
-    val details: StateFlow<IdentifyDetails?> = _details.asStateFlow()
+    private val _state = MutableStateFlow(IdentifyDetailsState(subject = known))
+    val state: StateFlow<IdentifyDetailsState> = _state.asStateFlow()
 
     private val _isGone = MutableStateFlow(false)
 
@@ -48,12 +50,33 @@ class IdentifyDetailsViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch {
+            showWhatIsKnown()
             val saved =
                 withTimeoutOrNull(LONGEST_WAIT) { search.choose(entryId) } ?: catalog.byId(entryId)
             val found = saved?.let { findDetails(it) }
-            if (found == null) _isGone.value = true else _details.value = found
+            if (found == null) _isGone.value = true else show(found)
         }
     }
+
+    /** Los libros y la obra tal como están en el celular, mientras llega lo demás. */
+    private suspend fun showWhatIsKnown() {
+        val subject = subjects.find(target)
+        _state.value = _state.value.copy(subject = subject, chosen = catalog.byId(entryId))
+        _state.value = _state.value.withOwnColors()
+    }
+
+    private suspend fun show(details: IdentifyDetails) {
+        // Los colores llegan a la vez que lo demás: si no, la pantalla cambiaría dos veces.
+        _state.value =
+            _state.value
+                .copy(
+                    details = details,
+                    catalogColors = details.saved.coverPath?.let { coverColors.colorsOf(it) }
+                ).withOwnColors()
+    }
+
+    private suspend fun IdentifyDetailsState.withOwnColors() =
+        copy(ownColors = ownCovers.firstOrNull()?.path?.let { coverColors.colorsOf(it) })
 
     /** Es `null` si lo que se iba a identificar ya no está. */
     private suspend fun findDetails(saved: SavedWork): IdentifyDetails? {
@@ -86,6 +109,11 @@ class IdentifyDetailsViewModel @AssistedInject constructor(
 
     @AssistedFactory
     interface Factory {
-        fun create(target: IdentifyRoute, entryId: Long): IdentifyDetailsViewModel
+        /** @param known lo que ya se sabe de los libros, para no esperar a la base de datos. */
+        fun create(
+            target: IdentifyRoute,
+            entryId: Long,
+            known: IdentifySubject?
+        ): IdentifyDetailsViewModel
     }
 }

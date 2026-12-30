@@ -22,8 +22,20 @@ import kotlinx.coroutines.flow.map
  */
 data class FileLocation(val fileName: String, val folderName: String?, val relativePath: String)
 
-/** Cómo se llama un libro. [volumeNumber] es `null` si no tiene tomo o no se sabe. */
-data class BookLabel(val title: String, val volumeNumber: Double?)
+/**
+ * Cómo se llama un libro y cómo es por fuera.
+ *
+ * @property volumeNumber es `null` si no tiene tomo o no se sabe.
+ * @property volumeId su tomo en el estante, o `null` si no está en él. Entonces tampoco se
+ *   conocen sus colores.
+ */
+data class BookLabel(
+    val title: String,
+    val volumeNumber: Double?,
+    val volumeId: Long? = null,
+    val spineColor: Int? = null,
+    val accentColor: Int? = null
+)
 
 /** Un libro que está en el estante: su tomo, y la serie con los demás. */
 data class BookInLibrary(val series: ShelfSeries, val volume: ShelfVolume)
@@ -67,7 +79,15 @@ class SeriesRepository @Inject constructor(private val database: RaccoonTailData
         val file = database.bookFileDao().byUri(bookUri) ?: return null
         val volume = file.volumeId?.let { dao.volume(it) }
         val seriesTitle = volume?.let { dao.title(it.seriesId) }
-        if (seriesTitle != null) return BookLabel(seriesTitle, volume.number)
+        if (seriesTitle != null) {
+            return BookLabel(
+                title = seriesTitle,
+                volumeNumber = volume.number,
+                volumeId = volume.id,
+                spineColor = volume.spineColor,
+                accentColor = volume.accentColor
+            )
+        }
         // Un EPUB sin título se guarda con el título vacío.
         val ownTitle = file.embeddedTitle?.takeIf { it.isNotBlank() }
         return BookLabel(ownTitle ?: file.fileName.substringBeforeLast('.'), null)

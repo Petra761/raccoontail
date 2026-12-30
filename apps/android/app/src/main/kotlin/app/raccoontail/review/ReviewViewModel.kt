@@ -53,6 +53,9 @@ class ReviewViewModel @Inject constructor(
     val entries: StateFlow<List<ReviewEntry>?> =
         review.entries.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Las cajas de la lista, que tardan un momento en irse. */
+    val boxes = ReviewBoxes()
+
     val importProgress: StateFlow<ImportProgress?> = importer.progress
 
     /** Si ahora mismo se está preguntando a los catálogos. */
@@ -69,23 +72,28 @@ class ReviewViewModel @Inject constructor(
     /** Reemplazar tarda: abre el libro nuevo para encontrar la misma página. */
     val replacing: StateFlow<Boolean> = _replacing.asStateFlow()
 
-    fun approve(books: List<PendingBook>) {
+    /** @param showsMove si los libros saltan de su caja, o ya se vio en otra pantalla. */
+    fun approve(books: List<PendingBook>, showsMove: Boolean = true) {
+        if (showsMove) boxes.expect(books.map { it.fileId }, BoxMove.JUMP)
         viewModelScope.launch { showApproved(approvals.approve(books.map { it.fileId })) }
     }
 
     fun addToVolume(entry: ReviewEntry.SameVolume) {
+        boxes.expect(entry, BoxMove.JUMP)
         viewModelScope.launch {
-            showApproved(approvals.addToVolume(entry.book.fileId, entry.volumeId))
+            showApproved(approvals.addToVolume(entry.book.fileId, entry.volume.id))
         }
     }
 
     fun replace(entry: ReviewEntry.SameVolume) {
         if (_replacing.value) return
         _replacing.value = true
+        boxes.expect(entry, BoxMove.SWAP)
         viewModelScope.launch {
             try {
                 val replaced =
-                    approvals.replace(entry.book.fileId, entry.current.fileId, entry.volumeId)
+                    approvals.replace(entry.book.fileId, entry.current.fileId, entry.volume.id)
+                if (!replaced) boxes.forget(entry)
                 _message.value =
                     if (replaced) ReviewMessage.Replaced else ReviewMessage.NotReplaced
             } finally {
@@ -95,6 +103,7 @@ class ReviewViewModel @Inject constructor(
     }
 
     fun ignore(book: PendingBook) {
+        boxes.expect(listOf(book.fileId), BoxMove.DROP)
         viewModelScope.launch {
             review.ignore(book.fileId)
             _message.value = ReviewMessage.Ignored(book.fileId)
@@ -130,9 +139,7 @@ class ReviewViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val identification = identifyIt()
-                if (identification !=
-                    null
-                ) {
+                if (identification != null) {
                     _message.value = ReviewMessage.Identified(identification)
                 }
                 onDone(identification)
@@ -142,10 +149,18 @@ class ReviewViewModel @Inject constructor(
         }
     }
 
-    fun dismissSuggestion(seriesId: Long) {
+    fun acceptSuggestion(suggestion: ReviewEntry.Suggestion) {
+        val entryId = suggestion.entryId ?: return
+        val title = suggestion.workTitle ?: return
+        boxes.expect(suggestion, BoxMove.JUMP)
+        identifySeries(suggestion.seriesId, entryId, title)
+    }
+
+    fun dismissSuggestion(suggestion: ReviewEntry.Suggestion) {
+        boxes.expect(suggestion, BoxMove.CLOSE)
         viewModelScope.launch {
-            identify.dismissSuggestion(seriesId)
-            _message.value = ReviewMessage.SuggestionDismissed(seriesId)
+            identify.dismissSuggestion(suggestion.seriesId)
+            _message.value = ReviewMessage.SuggestionDismissed(suggestion.seriesId)
         }
     }
 

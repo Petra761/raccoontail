@@ -1,31 +1,28 @@
 package app.raccoontail.ui.components
 
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
-import app.raccoontail.R
+import androidx.compose.ui.text.TextStyle
+import app.raccoontail.design.BarTitle
+import app.raccoontail.design.BookBar
+import app.raccoontail.design.theme.SectionStyle
 
-/** Barra superior de las pantallas que se abren encima de la principal. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Barra de las pantallas que se abren encima de la principal.
+ *
+ * @param isScrolled ver [BookBar].
+ * @param titleStyle `WorkTitleStyle` si el título es el de una obra.
+ */
 @Composable
-fun BackTopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
-    TopAppBar(
-        title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.action_back)
-                )
-            }
-        },
-        actions = actions
-    )
-}
+fun BackTopBar(
+    title: String,
+    onBack: () -> Unit,
+    isScrolled: Boolean = false,
+    titleStyle: TextStyle = SectionStyle,
+    actions: @Composable RowScope.() -> Unit = {}
+) = BookBar(
+    isScrolled = isScrolled,
+    onBack = onBack,
+    title = { BarTitle(title, titleStyle) },
+    actions = actions
+)

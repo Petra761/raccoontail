@@ -1,0 +1,13 @@
+<!-- Un archivo que no se puede abrir. Dibujado para RaccoonTail. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="28dp"
+  android:height="28dp"
+  android:viewportWidth="28"
+  android:viewportHeight="28">
+  <path
+    android:pathData="M7 3.5h9l6 6V24H7zM11 13l7 7M18 13l-7 7"
+    android:strokeWidth="2.4"
+    android:strokeColor="#000"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
+</vector>

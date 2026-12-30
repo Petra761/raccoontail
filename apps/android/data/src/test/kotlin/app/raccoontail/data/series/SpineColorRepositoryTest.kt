@@ -31,7 +31,7 @@ class SpineColorRepositoryTest {
 
     private val database = testDatabase(RuntimeEnvironment.getApplication())
     private val dao = database.seriesDao()
-    private val spines = SpineColorRepository(database)
+    private val spines = SpineColorRepository(database, CoverColorsRepository())
 
     @After
     fun closeDatabase() = database.close()

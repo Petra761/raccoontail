@@ -1,0 +1,13 @@
+<!-- Vista por serie: lomos y una portada en la tabla. Dibujado para RaccoonTail. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="28dp"
+  android:height="28dp"
+  android:viewportWidth="28"
+  android:viewportHeight="28">
+  <path
+    android:pathData="M3 24h22M6 23V7M11 23V7M16 23V9h7v14"
+    android:strokeWidth="2.4"
+    android:strokeColor="#000"
+    android:strokeLineCap="round"
+    android:strokeLineJoin="round" />
+</vector>

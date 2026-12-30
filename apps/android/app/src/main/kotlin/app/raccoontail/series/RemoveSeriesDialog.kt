@@ -23,12 +23,12 @@ import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.ObiButton
 import app.raccoontail.design.PaperButton
 import app.raccoontail.design.PaperDialog
+import app.raccoontail.design.ShelfBoard
+import app.raccoontail.design.emptySpot
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.domain.formatVolume
-import app.raccoontail.ui.components.ShelfBoard
-import app.raccoontail.ui.components.emptySpot
 import app.raccoontail.ui.currentLocale
 
 /** Los huecos que caben en el dibujo, también en un celular estrecho. */

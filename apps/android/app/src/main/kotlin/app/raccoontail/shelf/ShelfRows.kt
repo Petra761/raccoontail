@@ -21,6 +21,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -28,15 +34,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.raccoontail.R
+import app.raccoontail.design.BookColors
+import app.raccoontail.design.LocalBookColors
+import app.raccoontail.design.ShelfBoard
+import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.design.theme.WorkTitleStyle
 import app.raccoontail.domain.ShelfSeries
-import app.raccoontail.ui.components.ShelfBoard
 import app.raccoontail.ui.components.Spine
 
 /** Margen a los lados de la pantalla. */
@@ -55,7 +63,7 @@ internal fun LazyListScope.shelfRows(
     actions: ShelfActions
 ) {
     items(series, key = { it.id }, contentType = { "row" }) {
-        SeriesRow(it, availableWidth, showSpines, actions)
+        SeriesRow(it, availableWidth, showSpines, actions, Modifier.animateItem())
     }
 }
 
@@ -64,16 +72,17 @@ private fun SeriesRow(
     series: ShelfSeries,
     availableWidth: Dp,
     showSpines: Boolean,
-    actions: ShelfActions
+    actions: ShelfActions,
+    modifier: Modifier
 ) {
     val row =
         remember(series, availableWidth, showSpines) {
             shelfRow(series, (availableWidth - BoardPadding * 2).value.toInt(), showSpines)
         }
-    Column(Modifier.padding(horizontal = ScreenMargin).padding(bottom = 16.dp)) {
+    Column(modifier.padding(horizontal = ScreenMargin).padding(bottom = 16.dp)) {
         SeriesName(series, onClick = { actions.onSeries(series.id) })
         Row(
-            modifier = Modifier.padding(horizontal = BoardPadding).padding(top = 8.dp),
+            modifier = Modifier.padding(horizontal = BoardPadding).padding(top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(ROW_GAP.dp),
             verticalAlignment = Alignment.Bottom
         ) {
@@ -134,7 +143,7 @@ private fun SeriesName(series: ShelfSeries, onClick: () -> Unit) {
         Icon(
             painter = painterResource(R.drawable.ic_chevron_right),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            modifier = Modifier.size(22.dp)
         )
     }
 }
@@ -144,8 +153,8 @@ internal fun FavoriteMark(modifier: Modifier = Modifier) {
     Icon(
         painter = painterResource(R.drawable.ic_favorite),
         contentDescription = stringResource(R.string.series_favorite),
-        modifier = modifier.size(16.dp),
-        tint = MaterialTheme.colorScheme.primary
+        modifier = modifier.size(18.dp),
+        tint = LocalBookColors.current.mark
     )
 }
 
@@ -172,26 +181,42 @@ private fun ReadSpines(series: ShelfSeries, row: ShelfRow, onClick: () -> Unit) 
     }
 }
 
-/** "+4": los tomos que no caben. */
+/** "+4": los tomos que no caben, como un montón de hojas. */
 @Composable
 private fun HiddenVolumes(count: Int, onClick: () -> Unit) {
     val description = pluralStringResource(R.plurals.shelf_hidden_volumes, count, count)
+    val colors = LocalBookColors.current
     Box(
         modifier =
             Modifier
                 .size(ROW_MORE_WIDTH.dp, CoverHeight)
+                .drawBehind { drawSheets(colors) }
                 .clickable(role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = description },
+                .semantics { contentDescription = description }
+                .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = stringResource(R.string.shelf_hidden, count),
             modifier = Modifier.clearAndSetSemantics {},
-            color = MaterialTheme.colorScheme.primary,
+            color = colors.onPaper,
             // "+12" con la letra grande no cabría.
-            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 16.sp),
-            fontWeight = FontWeight.Medium,
+            autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 15.sp),
+            fontFamily = DisplayFont,
             maxLines = 1
         )
+    }
+}
+
+/** Una hoja delante y el canto de otras dos, que asoman por la derecha. */
+private fun DrawScope.drawSheets(colors: BookColors) {
+    val step = 4.dp.toPx()
+    val corner = CornerRadius(3.dp.toPx())
+    val border = Stroke(1.dp.toPx())
+    for (behind in 2 downTo 0) {
+        val top = Offset(behind * step, behind * 3.dp.toPx())
+        val sheet = Size(size.width, size.height - top.y)
+        drawRoundRect(if (behind == 0) colors.paper else colors.paperStrong, top, sheet, corner)
+        drawRoundRect(colors.line, top, sheet, corner, border)
     }
 }

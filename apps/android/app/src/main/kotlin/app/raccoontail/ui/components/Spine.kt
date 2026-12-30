@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.raccoontail.design.ShelfBoard
 import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.design.theme.TitleFont

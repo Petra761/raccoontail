@@ -4,25 +4,22 @@ import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,28 +27,46 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
 import app.raccoontail.data.series.FileLocation
+import app.raccoontail.design.BookTheme
+import app.raccoontail.design.LabelStyle
+import app.raccoontail.design.LocalBookColors
+import app.raccoontail.design.ObiButton
+import app.raccoontail.design.OptionCard
+import app.raccoontail.design.OptionRows
+import app.raccoontail.design.PaperDialog
+import app.raccoontail.design.ShelfBoard
+import app.raccoontail.design.TabSheet
+import app.raccoontail.design.bookEdge
+import app.raccoontail.design.emptySpot
+import app.raccoontail.design.rememberBookPalette
+import app.raccoontail.design.theme.DisplayFont
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.ReadingStatus
-import app.raccoontail.shelf.SheetChoice
-import app.raccoontail.shelf.SheetMargin
-import app.raccoontail.shelf.ShelfSheet
+import app.raccoontail.domain.ShelfSeries
+import app.raccoontail.domain.ShelfVolume
+import app.raccoontail.shelf.VolumeStatusSample
 import app.raccoontail.shelf.previewShelf
+import app.raccoontail.shelf.shortNumber
 import app.raccoontail.shelf.statusName
-import app.raccoontail.ui.components.FileName
+import app.raccoontail.ui.components.BookCover
+import app.raccoontail.ui.components.PaperSlip
+import app.raccoontail.ui.components.Spine
 import app.raccoontail.ui.volumeName
-
-/** Con la letra más grande que esto, los tres estados no caben en una fila. */
-private const val LARGEST_FONT_FOR_ROW = 1.3f
 
 /** Lo que haya que mostrar de un tomo, encima de cualquier pantalla. */
 @Composable
@@ -74,30 +89,32 @@ fun VolumeDialogs(
             }
         }
 
-    when (val current = dialog) {
-        null -> Unit
+    val current = dialog ?: return
+    // Cada tomo tiene sus colores, y no siempre son los de la pantalla de detrás.
+    BookTheme(rememberBookPalette(current.volume.spineColor, current.volume.accentColor)) {
+        when (current) {
+            is VolumeDialog.Menu -> VolumeMenu(current, viewModel, onSeries, onIdentify)
 
-        is VolumeDialog.Menu -> VolumeMenu(current, viewModel, onSeries, onIdentify)
+            is VolumeDialog.ChooseFile ->
+                ChooseFileSheet(current, viewModel::read, viewModel::closeDialog)
 
-        is VolumeDialog.ChooseFile ->
-            ChooseFileSheet(current, viewModel::read, viewModel::closeDialog)
+            is VolumeDialog.Missing -> MissingDialog(current, viewModel::closeDialog)
 
-        is VolumeDialog.Missing -> MissingDialog(current.location, viewModel::closeDialog)
+            is VolumeDialog.FileInfo -> FilesDialog(current, viewModel::closeDialog)
 
-        is VolumeDialog.FileInfo -> FilesDialog(current.locations, viewModel::closeDialog)
-
-        is VolumeDialog.Cover ->
-            CoverSheet(
-                dialog = current,
-                onChoose = { path, source ->
-                    viewModel.chooseCover(current.volume.id, path, source)
-                },
-                onPickImage = {
-                    volumeForImage = current.volume.id
-                    imagePicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-                },
-                onDismiss = viewModel::closeDialog
-            )
+            is VolumeDialog.Cover ->
+                CoverSheet(
+                    dialog = current,
+                    onChoose = { path, source ->
+                        viewModel.chooseCover(current.volume.id, path, source)
+                    },
+                    onPickImage = {
+                        volumeForImage = current.volume.id
+                        imagePicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                    },
+                    onDismiss = viewModel::closeDialog
+                )
+        }
     }
 }
 
@@ -110,22 +127,16 @@ private fun VolumeMenu(
     onIdentify: (volumeId: Long) -> Unit
 ) {
     val (series, volume) = menu
-    ShelfSheet(
+    TabSheet(
         title = volumeName(volume.number, withoutNumber = series.title),
-        onDismiss = viewModel::closeDialog
+        onDismiss = viewModel::closeDialog,
+        picture = { PeekingCover(volume, series.title) }
     ) {
-        if (volume.number != null) {
-            Text(
-                text = series.title,
-                modifier = Modifier.padding(horizontal = SheetMargin),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        StatusChoices(
+        if (volume.number != null) SheetSubtitle(series.title)
+        StatusOptions(
             selected = volume.status,
-            onSelect = { status -> viewModel.setStatus(series, volume, status) }
+            onSelect = { status -> viewModel.setStatus(series, volume, status) },
+            modifier = Modifier.padding(bottom = 14.dp)
         )
         if (menu.fromShelf) {
             val isBook = series.isStandalone
@@ -141,11 +152,11 @@ private fun VolumeMenu(
             }
         }
         if (volume.availableFiles.size > 1) {
-            MenuRow(R.drawable.ic_translate, stringResource(R.string.volume_choose_file)) {
+            MenuRow(R.drawable.ic_choose_file, stringResource(R.string.volume_choose_file)) {
                 viewModel.chooseFile(volume)
             }
         }
-        MenuRow(R.drawable.ic_search, stringResource(R.string.identify_title)) {
+        MenuRow(R.drawable.ic_identify, stringResource(R.string.identify_title)) {
             viewModel.closeDialog()
             onIdentify(volume.id)
         }
@@ -158,57 +169,91 @@ private fun VolumeMenu(
     }
 }
 
+/** El tomo, asomado por detrás de la hoja. Es un adorno: el título ya dice cuál es. */
 @Composable
-private fun StatusChoices(selected: ReadingStatus, onSelect: (ReadingStatus) -> Unit) {
-    val statuses = ReadingStatus.entries
-    if (LocalDensity.current.fontScale > LARGEST_FONT_FOR_ROW) {
-        Column(Modifier.selectableGroup()) {
-            for (status in statuses) {
-                SheetChoice(statusName(status), status == selected, { onSelect(status) })
-            }
-        }
-        return
-    }
-    SingleChoiceSegmentedButtonRow(
-        Modifier.fillMaxWidth().padding(horizontal = SheetMargin, vertical = 12.dp)
+private fun PeekingCover(volume: ShelfVolume, title: String) {
+    Box(
+        Modifier
+            .padding(end = 6.dp)
+            .size(width = 66.dp, height = 74.dp)
+            .clipToBounds()
+            // La portada es más alta que el hueco: el resto queda detrás del papel.
+            .wrapContentHeight(Alignment.Top, unbounded = true)
     ) {
-        statuses.forEachIndexed { index, status ->
-            SegmentedButton(
-                selected = status == selected,
-                onClick = { onSelect(status) },
-                shape = SegmentedButtonDefaults.itemShape(index, statuses.size)
-            ) {
-                Text(statusName(status), maxLines = 1)
-            }
+        BookCover(volume.coverPath, Modifier.fillMaxWidth().bookEdge(), title)
+    }
+}
+
+/** De qué obra es, debajo del título de una hoja. */
+@Composable
+internal fun SheetSubtitle(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.padding(bottom = 10.dp),
+        color = LocalBookColors.current.onPaperSoft,
+        style = MaterialTheme.typography.bodyMedium,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+internal fun StatusOptions(
+    selected: ReadingStatus,
+    onSelect: (ReadingStatus) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OptionRows(
+        name = stringResource(R.string.filter_status),
+        options = ReadingStatus.entries,
+        chosen = selected,
+        modifier = modifier
+    ) { status, itemModifier, bandOffset ->
+        OptionCard(
+            label = statusName(status),
+            selected = status == selected,
+            onClick = { onSelect(status) },
+            modifier = itemModifier,
+            bandOffset = bandOffset
+        ) {
+            VolumeStatusSample(status)
         }
     }
 }
 
 @Composable
 private fun MenuRow(icon: Int, text: String, onClick: () -> Unit) {
+    val line = LocalBookColors.current.paperStrong
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button, onClick = onClick)
-                .heightIn(min = 56.dp)
-                .padding(horizontal = SheetMargin),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                .drawBehind { drawRect(line, size = Size(size.width, 1.dp.toPx())) }
+                .heightIn(min = 52.dp)
+                .padding(horizontal = 2.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             painter = painterResource(icon),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            modifier = Modifier.size(28.dp)
         )
-        Text(text)
+        Text(text, style = LabelStyle.copy(fontSize = 15.sp, lineHeight = 21.sp))
     }
 }
 
+/** El archivo ya no está en su carpeta: dónde estaba y el hueco que deja en la repisa. */
 @Composable
-private fun MissingDialog(location: FileLocation, onDismiss: () -> Unit) {
+internal fun MissingDialog(dialog: VolumeDialog.Missing, onDismiss: () -> Unit) {
+    val location = dialog.location
     val folder = folderPath(location)
-    InfoDialog(stringResource(R.string.missing_title), onDismiss) {
+    InfoDialog(
+        title = stringResource(R.string.missing_title),
+        onDismiss = onDismiss,
+        picture = { MissingSpot(dialog.volume, dialog.series) }
+    ) {
         Text(
             if (folder == null) {
                 stringResource(R.string.missing_text_no_folder, location.fileName)
@@ -219,40 +264,100 @@ private fun MissingDialog(location: FileLocation, onDismiss: () -> Unit) {
     }
 }
 
+/** El hueco del tomo entre sus vecinos. Es un dibujo: TalkBack no lo lee. */
 @Composable
-private fun FilesDialog(locations: List<FileLocation>, onDismiss: () -> Unit) {
-    InfoDialog(stringResource(R.string.volume_file), onDismiss) {
-        for (location in locations) {
-            Column {
-                FileName(location.fileName)
-                Text(
-                    folderPath(location)?.let { stringResource(R.string.file_folder, it) }
-                        ?: stringResource(R.string.file_no_folder)
-                )
+private fun MissingSpot(volume: ShelfVolume, series: ShelfSeries?) {
+    val colors = LocalBookColors.current
+    val volumes = series?.volumes.orEmpty()
+    val index = volumes.indexOfFirst { it.id == volume.id }
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.background)
+            .padding(top = 20.dp)
+            .clearAndSetSemantics {}
+    ) {
+        Row(
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            volumes.getOrNull(index - 1)?.let { Neighbor(it) }
+            Box(
+                modifier =
+                    Modifier
+                        .size(width = 62.dp, height = 93.dp)
+                        .emptySpot(colors.onBackgroundSoft, width = 2.5.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                shortNumber(volume)?.let {
+                    Text(
+                        text = it,
+                        color = colors.onBackgroundSoft,
+                        fontFamily = DisplayFont,
+                        // Fijo: el hueco no crece con la letra.
+                        fontSize = with(LocalDensity.current) { 22.dp.toSp() },
+                        softWrap = false
+                    )
+                }
             }
+            if (index >= 0) volumes.getOrNull(index + 1)?.let { Neighbor(it) }
         }
+        ShelfBoard(isThick = true)
+    }
+}
+
+@Composable
+private fun Neighbor(volume: ShelfVolume) = Spine(
+    color = volume.spineColor,
+    number = shortNumber(volume),
+    modifier = Modifier.size(width = 26.dp, height = 88.dp)
+)
+
+@Composable
+internal fun FilesDialog(dialog: VolumeDialog.FileInfo, onDismiss: () -> Unit) {
+    InfoDialog(stringResource(R.string.volume_file), onDismiss) {
+        for (location in dialog.locations) FilePaper(location)
+    }
+}
+
+/** Un archivo en su papelito: cómo se llama y dónde está. */
+@Composable
+private fun FilePaper(location: FileLocation) {
+    val colors = LocalBookColors.current
+    PaperSlip {
+        // No se corta: el tomo suele ir al final.
+        Text(location.fileName, style = LabelStyle.copy(fontSize = 15.sp, lineHeight = 21.sp))
+        Text(
+            text =
+                folderPath(location)?.let { stringResource(R.string.file_folder, it) }
+                    ?: stringResource(R.string.file_no_folder),
+            color = colors.onPaperSoft,
+            style = MaterialTheme.typography.bodyMedium
+        )
     }
 }
 
 /** Un aviso que solo se puede cerrar. */
 @Composable
-private fun InfoDialog(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                content()
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.missing_close)) }
-        }
-    )
-}
+private fun InfoDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    picture: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) = PaperDialog(
+    title = title,
+    onDismiss = onDismiss,
+    buttons = {
+        ObiButton(
+            text = stringResource(R.string.missing_close),
+            onClick = onDismiss,
+            modifier = Modifier.fillMaxWidth()
+        )
+    },
+    picture = picture,
+    content = content
+)
 
 /** "Novelas/Serie de ejemplo", o `null` si se abrió suelto. */
 private fun folderPath(location: FileLocation): String? {
@@ -265,11 +370,11 @@ private fun folderPath(location: FileLocation): String? {
 @Preview(name = "Oscuro", locale = "es", uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Preview(name = "Letra grande", locale = "es", fontScale = 2f)
 @Composable
-private fun StatusChoicesPreview() {
+private fun StatusOptionsPreview() {
     RaccoonTailTheme {
-        Surface {
-            Column {
-                StatusChoices(previewShelf().first().status, onSelect = {})
+        Surface(color = LocalBookColors.current.paper) {
+            Column(Modifier.padding(16.dp)) {
+                StatusOptions(previewShelf().first().status, onSelect = {})
                 MenuRow(R.drawable.ic_info, stringResource(R.string.volume_file), onClick = {})
             }
         }

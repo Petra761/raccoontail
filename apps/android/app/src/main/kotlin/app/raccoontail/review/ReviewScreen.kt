@@ -81,6 +81,7 @@ internal class ReviewActions(
     val onApprove: (List<PendingBook>) -> Unit = {},
     val onAdd: (ReviewEntry.SameVolume) -> Unit = {},
     val onReplace: (ReviewEntry.SameVolume) -> Unit = {},
+    val onUseForMissing: (ReviewEntry.SameVolume) -> Unit = {},
     val onIgnore: (PendingBook) -> Unit = {},
     val onAccept: (ReviewEntry.Suggestion) -> Unit = {},
     val onChoose: (ReviewEntry.Suggestion) -> Unit = {},
@@ -122,6 +123,7 @@ fun ReviewScreen(
                 onApprove = viewModel::approve,
                 onAdd = viewModel::addToVolume,
                 onReplace = { toReplace = it },
+                onUseForMissing = viewModel::useForMissing,
                 onIgnore = viewModel::ignore,
                 onAccept = viewModel::acceptSuggestion,
                 onChoose = { onIdentifySeries(it.seriesId) },
@@ -228,15 +230,27 @@ private fun EntryCard(
                 onChoose = { actions.onChoose(entry) }
             )
 
-        is ReviewEntry.SameVolume ->
-            SameVolumeCard(
-                entry = entry,
-                box = box,
-                enabled = !replacing,
-                onEdit = { actions.onEdit(listOf(entry.book.fileId)) },
-                onAdd = { actions.onAdd(entry) },
-                onReplace = { actions.onReplace(entry) }
-            )
+        is ReviewEntry.SameVolume -> {
+            val onEdit = { actions.onEdit(listOf(entry.book.fileId)) }
+            if (entry.isMissing) {
+                MissingVolumeCard(
+                    entry = entry,
+                    box = box,
+                    enabled = !replacing,
+                    onEdit = onEdit,
+                    onUse = { actions.onUseForMissing(entry) }
+                )
+            } else {
+                SameVolumeCard(
+                    entry = entry,
+                    box = box,
+                    enabled = !replacing,
+                    onEdit = onEdit,
+                    onAdd = { actions.onAdd(entry) },
+                    onReplace = { actions.onReplace(entry) }
+                )
+            }
+        }
 
         is ReviewEntry.ExactCopy ->
             CopyCard(entry, box, onIgnore = { actions.onIgnore(entry.book) })

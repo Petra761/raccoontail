@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -42,6 +43,7 @@ import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.UnreadableReason
 import app.raccoontail.flight.coverPlace
+import app.raccoontail.shelf.MISSING_ALPHA
 import app.raccoontail.ui.components.BookCover
 
 // Los libros que asoman de cada caja. Son dibujos: TalkBack lee la etiqueta.
@@ -80,14 +82,29 @@ internal fun BoxScope.SeriesBooks(covers: List<String>, box: ReviewBox?) {
     }
 }
 
-/** El archivo que ya estaba y el nuevo. */
+/** El archivo que ya estaba, o el que falta, y el nuevo. */
 @Composable
 internal fun BoxScope.SameVolumeBooks(entry: ReviewEntry.SameVolume, box: ReviewBox?) {
     val position = Modifier.inBox(0.dp)
     Box(position.movesWith(box, BoxedBook(null, index = 0))) {
-        BookCover(entry.volume.coverPath, Modifier.fillMaxWidth().bookEdge(), entry.seriesTitle)
+        BookCover(
+            path = entry.volume.coverPath,
+            modifier =
+                if (entry.isMissing) {
+                    Modifier
+                        .fillMaxWidth()
+                        .dashedBorder(LocalBookColors.current.onBackgroundSoft)
+                        .alpha(MISSING_ALPHA)
+                } else {
+                    Modifier.fillMaxWidth().bookEdge()
+                },
+            title = entry.seriesTitle
+        )
         CoverBand(
-            text = stringResource(R.string.review_current),
+            text =
+                stringResource(
+                    if (entry.isMissing) R.string.review_missing else R.string.review_current
+                ),
             modifier = Modifier.padding(top = BandTop),
             line = rgb(entry.volume.spineColor ?: PAPER_SPINE)
         )

@@ -3,6 +3,7 @@ package app.raccoontail.volume
 import android.content.res.Configuration
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,8 +31,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -43,11 +46,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
 import app.raccoontail.data.series.FileLocation
 import app.raccoontail.design.BookTheme
+import app.raccoontail.design.ButtonRow
 import app.raccoontail.design.LabelStyle
 import app.raccoontail.design.LocalBookColors
 import app.raccoontail.design.ObiButton
 import app.raccoontail.design.OptionCard
 import app.raccoontail.design.OptionRows
+import app.raccoontail.design.PaperButton
 import app.raccoontail.design.PaperDialog
 import app.raccoontail.design.ShelfBoard
 import app.raccoontail.design.TabSheet
@@ -59,6 +64,8 @@ import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
+import app.raccoontail.domain.formatVolume
+import app.raccoontail.keepReadPermission
 import app.raccoontail.shelf.VolumeStatusSample
 import app.raccoontail.shelf.previewShelf
 import app.raccoontail.shelf.shortNumber
@@ -66,6 +73,8 @@ import app.raccoontail.shelf.statusName
 import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.PaperSlip
 import app.raccoontail.ui.components.Spine
+import app.raccoontail.ui.currentLocale
+import app.raccoontail.ui.formatPercent
 import app.raccoontail.ui.volumeName
 
 /** Lo que haya que mostrar de un tomo, encima de cualquier pantalla. */
@@ -89,6 +98,18 @@ fun VolumeDialogs(
             }
         }
 
+    var volumeToRelink by rememberSaveable { mutableStateOf<Long?>(null) }
+    val resolver = LocalContext.current.contentResolver
+    val bookPicker =
+        rememberLauncherForActivityResult(OpenDocument()) { book ->
+            val volumeId = volumeToRelink
+            volumeToRelink = null
+            if (book != null && volumeId != null) {
+                resolver.keepReadPermission(book)
+                viewModel.relink(volumeId, book.toString())
+            }
+        }
+
     val current = dialog ?: return
     // Cada tomo tiene sus colores, y no siempre son los de la pantalla de detrás.
     BookTheme(rememberBookPalette(current.volume.spineColor, current.volume.accentColor)) {
@@ -98,7 +119,22 @@ fun VolumeDialogs(
             is VolumeDialog.ChooseFile ->
                 ChooseFileSheet(current, viewModel::read, viewModel::closeDialog)
 
-            is VolumeDialog.Missing -> MissingDialog(current, viewModel::closeDialog)
+            is VolumeDialog.Missing ->
+                MissingDialog(
+                    dialog = current,
+                    onRelink = {
+                        volumeToRelink = current.volume.id
+                        bookPicker.launch(BookTypes)
+                    },
+                    onDismiss = viewModel::closeDialog
+                )
+
+            is VolumeDialog.OtherFile ->
+                OtherFileDialog(
+                    dialog = current,
+                    onUse = { viewModel.useOtherFile(current.volume.id, current.file.uri) },
+                    onDismiss = viewModel::closeDialog
+                )
 
             is VolumeDialog.FileInfo -> FilesDialog(current, viewModel::closeDialog)
 
@@ -244,15 +280,38 @@ private fun MenuRow(icon: Int, text: String, onClick: () -> Unit) {
     }
 }
 
-/** El archivo ya no está en su carpeta: dónde estaba y el hueco que deja en la repisa. */
+/** Algunas apps de archivos no saben que un .epub es un libro, y le ponen otro tipo. */
+private val BookTypes = arrayOf("application/epub+zip", "application/octet-stream")
+
+/**
+ * Archivo no encontrado (V10): dónde estaba, el hueco que deja en la repisa y volver a enlazarlo.
+ */
 @Composable
-internal fun MissingDialog(dialog: VolumeDialog.Missing, onDismiss: () -> Unit) {
+internal fun MissingDialog(
+    dialog: VolumeDialog.Missing,
+    onRelink: () -> Unit,
+    onDismiss: () -> Unit
+) {
     val location = dialog.location
     val folder = folderPath(location)
-    InfoDialog(
+    PaperDialog(
         title = stringResource(R.string.missing_title),
         onDismiss = onDismiss,
-        picture = { MissingSpot(dialog.volume, dialog.series) }
+        picture = { MissingSpot(dialog.volume, dialog.series) },
+        buttons = {
+            ButtonRow {
+                PaperButton(
+                    text = stringResource(R.string.action_close),
+                    onClick = onDismiss,
+                    isSmall = true
+                )
+                ObiButton(
+                    text = stringResource(R.string.missing_relink),
+                    onClick = onRelink,
+                    isSmall = true
+                )
+            }
+        }
     ) {
         Text(
             if (folder == null) {
@@ -262,6 +321,46 @@ internal fun MissingDialog(dialog: VolumeDialog.Missing, onDismiss: () -> Unit) 
             }
         )
     }
+}
+
+/** El archivo elegido es otro (V37): en qué punto se sigue y qué pasa con los marcadores. */
+@Composable
+internal fun OtherFileDialog(
+    dialog: VolumeDialog.OtherFile,
+    onUse: () -> Unit,
+    onDismiss: () -> Unit
+) = PaperDialog(
+    title =
+        dialog.volume.number?.let {
+            stringResource(R.string.relink_other_title, formatVolume(it, currentLocale()))
+        } ?: stringResource(R.string.relink_other_title_book),
+    onDismiss = onDismiss,
+    picture = { MissingSpot(dialog.volume, dialog.series) },
+    buttons = {
+        ButtonRow {
+            PaperButton(
+                text = stringResource(R.string.action_cancel),
+                onClick = onDismiss,
+                isSmall = true
+            )
+            ObiButton(
+                text = stringResource(R.string.review_use_this),
+                onClick = onUse,
+                isSmall = true
+            )
+        }
+    }
+) {
+    Text(stringResource(R.string.relink_other, dialog.file.fileName))
+    val point =
+        dialog.file.progression?.let {
+            stringResource(R.string.relink_same_point, formatPercent(it))
+        }
+    val count = dialog.file.bookmarkCount
+    val bookmarks =
+        if (count == 0) null else pluralStringResource(R.plurals.relink_bookmarks, count, count)
+    val rest = listOfNotNull(point, bookmarks)
+    if (rest.isNotEmpty()) Text(rest.joinToString(" "))
 }
 
 /** El hueco del tomo entre sus vecinos. Es un dibujo: TalkBack no lo lee. */

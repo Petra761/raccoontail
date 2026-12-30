@@ -3,21 +3,24 @@ package app.raccoontail.volume
 import android.database.SQLException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.reading.ReadingStatusRepository
 import app.raccoontail.data.reading.StatusChange
+import app.raccoontail.data.review.RelinkRepository
+import app.raccoontail.data.review.RelinkResult
 import app.raccoontail.data.series.CoverChange
 import app.raccoontail.data.series.CoverOptions
 import app.raccoontail.data.series.CoverRepository
 import app.raccoontail.data.series.FileLocation
 import app.raccoontail.data.series.RemoveSeriesRepository
 import app.raccoontail.data.series.SeriesRepository
+import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ShelfFile
 import app.raccoontail.domain.ShelfSeries
 import app.raccoontail.domain.ShelfVolume
 import app.raccoontail.domain.VolumeToOpen
 import app.raccoontail.importing.CoverDownloads
+import app.raccoontail.importing.FullCovers
 import app.raccoontail.reader.VoiceControl
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -62,6 +65,13 @@ sealed interface VolumeDialog {
         val series: ShelfSeries?
     ) : VolumeDialog
 
+    /** El archivo que se eligió para un tomo sin el suyo es otro: se pregunta antes de usarlo. */
+    data class OtherFile(
+        override val volume: ShelfVolume,
+        val series: ShelfSeries,
+        val file: RelinkResult.OtherFile
+    ) : VolumeDialog
+
     data class FileInfo(override val volume: ShelfVolume, val locations: List<FileLocation>) :
         VolumeDialog
 
@@ -104,6 +114,12 @@ sealed interface VolumeMessage {
     data object SeriesRemoved : VolumeMessage
 
     data object SeriesNotRemoved : VolumeMessage
+
+    /** El archivo elegido para un tomo no se puede abrir como libro. */
+    data object NotABook : VolumeMessage
+
+    /** El archivo elegido ya es de otro tomo. */
+    data class OfOtherVolume(val seriesTitle: String, val volumeNumber: Double?) : VolumeMessage
 }
 
 /** Lo que se puede hacer con un tomo. Uno para toda la app: lo usan el estante y la ficha. */
@@ -114,6 +130,8 @@ class VolumeActionsViewModel @Inject constructor(
     private val covers: CoverRepository,
     private val downloads: CoverDownloads,
     private val removals: RemoveSeriesRepository,
+    private val relinks: RelinkRepository,
+    private val fullCovers: FullCovers,
     private val voice: VoiceControl
 ) : ViewModel() {
     private val _dialog = MutableStateFlow<VolumeDialog?>(null)
@@ -249,6 +267,53 @@ class VolumeActionsViewModel @Inject constructor(
         withTimeoutOrNull(VOICE_STOPS) { voice.state.first { it.bookUri == null } }
     }
 
+    /**
+     * Enlaza el tomo [volumeId] con el archivo [uri], que eligió el usuario, y lo abre donde se
+     * quedó. Si no es el que tenía, pregunta.
+     */
+    fun relink(volumeId: Long, uri: String) {
+        closeDialog()
+        viewModelScope.launch {
+            when (val result = relinks.relink(volumeId, uri)) {
+                RelinkResult.Linked -> openRelinked(volumeId)
+
+                is RelinkResult.OtherFile -> {
+                    val series = seriesOf(volumeId) ?: return@launch
+                    val volume = series.volumes.first { it.id == volumeId }
+                    _dialog.value = VolumeDialog.OtherFile(volume, series, result)
+                }
+
+                is RelinkResult.OfOtherVolume ->
+                    _message.value =
+                        VolumeMessage.OfOtherVolume(result.seriesTitle, result.volumeNumber)
+
+                RelinkResult.NotABook -> _message.value = VolumeMessage.NotABook
+            }
+        }
+    }
+
+    /** Usa otro archivo en un tomo sin el suyo, en el mismo punto, y lo abre. */
+    fun useOtherFile(volumeId: Long, uri: String) {
+        closeDialog()
+        viewModelScope.launch {
+            if (relinks.useOtherFile(volumeId, uri)) {
+                openRelinked(volumeId)
+            } else {
+                _message.value = VolumeMessage.NotABook
+            }
+        }
+    }
+
+    /** Lo que se quería era leerlo: se abre sin que haya que tocarlo otra vez. */
+    private suspend fun openRelinked(volumeId: Long) {
+        val series = seriesOf(volumeId) ?: return
+        open(series.volumes.first { it.id == volumeId }, series)
+        fullCovers.load()
+    }
+
+    private suspend fun seriesOf(volumeId: Long): ShelfSeries? =
+        repository.shelf.first().find { series -> series.volumes.any { it.id == volumeId } }
+
     override fun onCleared() = voice.disconnect()
 
     fun undo(message: VolumeMessage) {
@@ -262,7 +327,9 @@ class VolumeActionsViewModel @Inject constructor(
 
                 VolumeMessage.ImageNotOpened,
                 VolumeMessage.SeriesRemoved,
-                VolumeMessage.SeriesNotRemoved -> Unit
+                VolumeMessage.SeriesNotRemoved,
+                VolumeMessage.NotABook,
+                is VolumeMessage.OfOtherVolume -> Unit
             }
         }
     }

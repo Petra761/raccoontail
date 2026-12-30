@@ -10,6 +10,7 @@ import app.raccoontail.data.review.ReviewRepository
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.importing.BookImporter
+import app.raccoontail.importing.FullCovers
 import app.raccoontail.importing.ImportProgress
 import app.raccoontail.importing.LookupScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -46,6 +47,7 @@ class ReviewViewModel @Inject constructor(
     private val review: ReviewRepository,
     private val approvals: ApprovalRepository,
     private val identify: IdentifyRepository,
+    private val fullCovers: FullCovers,
     importer: BookImporter,
     lookups: LookupScheduler
 ) : ViewModel() {
@@ -99,6 +101,27 @@ class ReviewViewModel @Inject constructor(
             } finally {
                 _replacing.value = false
             }
+        }
+    }
+
+    /** Pone el libro en un tomo cuyo archivo no se encuentra, en el mismo punto. */
+    fun useForMissing(entry: ReviewEntry.SameVolume) {
+        if (_replacing.value) return
+        _replacing.value = true
+        boxes.expect(entry, BoxMove.JUMP)
+        viewModelScope.launch {
+            try {
+                val approval = approvals.useForMissing(entry.book.fileId, entry.volume.id)
+                if (approval == null) {
+                    boxes.forget(entry)
+                    _message.value = ReviewMessage.NotReplaced
+                } else {
+                    showApproved(approval)
+                }
+            } finally {
+                _replacing.value = false
+            }
+            fullCovers.load()
         }
     }
 

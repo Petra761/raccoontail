@@ -36,6 +36,8 @@ class ReviewContentTest {
 
     private val boxes = ReviewBoxes()
     private val approved = mutableListOf<Long>()
+    private val used = mutableListOf<ReviewEntry>()
+    private val edited = mutableListOf<List<Long>>()
     private val haru =
         ReviewEntry.SeriesGroup("Haru", null, listOf(book(1, 1.0), book(2, 2.0), book(3, null)))
     private val winter = ReviewEntry.SeriesGroup("Cuaderno de invierno", null, listOf(book(4)))
@@ -122,6 +124,28 @@ class ReviewContentTest {
     }
 
     @Test
+    fun `el tomo que falta se completa con el archivo nuevo`() {
+        val file = ShelfFile(9, "9", "faro_04.epub", "es", true, 0.6, null, 0)
+        val entry =
+            ReviewEntry.SameVolume(
+                book(6, 4.0),
+                "El faro",
+                ShelfVolume(1, 4.0, listOf(file)),
+                file
+            )
+        show(entry)
+
+        compose.onNodeWithText("Es el tomo que te falta, pero otro archivo.").assertExists()
+        compose.onNodeWithText("faltaba: faro_04.epub").assertExists()
+        compose.onNodeWithText("Reemplazar").assertDoesNotExist()
+        compose.onNodeWithText("Usar este").performClick()
+        compose.onNodeWithText("Es otro libro").performClick()
+
+        assertEquals(listOf(entry), used)
+        assertEquals(listOf(listOf(6L)), edited)
+    }
+
+    @Test
     fun `la lista de tomos marca el que no tiene numero`() = volumes()
 
     @Test
@@ -160,7 +184,6 @@ class ReviewContentTest {
     }
 
     private fun volumes() {
-        val edited = mutableListOf<List<Long>>()
         compose.setContent {
             RaccoonTailTheme {
                 ReviewGroupContent(
@@ -204,7 +227,12 @@ class ReviewContentTest {
                     isLookingUp = false,
                     snackbar = SnackbarHostState(),
                     onBack = {},
-                    actions = ReviewActions(onApprove = { approved += it.map(PendingBook::fileId) })
+                    actions =
+                        ReviewActions(
+                            onApprove = { approved += it.map(PendingBook::fileId) },
+                            onEdit = { edited += it },
+                            onUseForMissing = { used += it }
+                        )
                 )
             }
         }

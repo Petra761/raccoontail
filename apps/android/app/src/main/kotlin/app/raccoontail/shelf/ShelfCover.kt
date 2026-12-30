@@ -40,7 +40,7 @@ import app.raccoontail.ui.components.BookCover
 import app.raccoontail.ui.components.ProgressBand
 
 /** Lo que falta se ve a medias. */
-private const val MISSING_ALPHA = 0.5f
+internal const val MISSING_ALPHA = 0.5f
 
 /** Lo que lleva encima una portada del estante. */
 enum class CoverMark {

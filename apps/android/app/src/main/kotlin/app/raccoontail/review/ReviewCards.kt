@@ -224,7 +224,6 @@ internal fun SameVolumeCard(
     onAdd: () -> Unit,
     onReplace: () -> Unit
 ) {
-    val number = entry.book.volumeNumber
     ReviewCard(
         box = box,
         books = { SameVolumeBooks(entry, box) },
@@ -249,14 +248,7 @@ internal fun SameVolumeCard(
             )
         }
     ) {
-        val volume =
-            number?.let {
-                stringResource(R.string.review_volume, formatVolume(it, currentLocale()))
-            }
-        CardTitle(
-            listOfNotNull(entry.seriesTitle, volume, languageTitle(entry.book.language))
-                .joinToString(" · ")
-        )
+        CardTitle(sameVolumeTitle(entry))
         val currentLanguage = languageName(entry.current.language)
         SecondaryText(
             if (currentLanguage == null) {
@@ -268,6 +260,40 @@ internal fun SameVolumeCard(
         FileName(stringResource(R.string.review_current_file, entry.current.fileName))
         FileName(stringResource(R.string.review_new_file, entry.book.fileName))
     }
+}
+
+/** El tomo está en el estante, pero su archivo no se encuentra y este puede ser otra edición. */
+@Composable
+internal fun MissingVolumeCard(
+    entry: ReviewEntry.SameVolume,
+    box: ReviewBox?,
+    enabled: Boolean,
+    onEdit: () -> Unit,
+    onUse: () -> Unit
+) = ReviewCard(
+    box = box,
+    books = { SameVolumeBooks(entry, box) },
+    isEnabled = enabled,
+    buttons = {
+        CardButton(stringResource(R.string.review_other_book), onEdit)
+        CardButton(stringResource(R.string.review_use_this), onUse, isMain = true)
+    }
+) {
+    CardTitle(sameVolumeTitle(entry))
+    SecondaryText(stringResource(R.string.review_missing_volume))
+    FileName(stringResource(R.string.review_missing_file, entry.current.fileName))
+    FileName(stringResource(R.string.review_new_file, entry.book.fileName))
+}
+
+/** "El faro de las seis · tomo 4 · Español" */
+@Composable
+private fun sameVolumeTitle(entry: ReviewEntry.SameVolume): String {
+    val volume =
+        entry.book.volumeNumber?.let {
+            stringResource(R.string.review_volume, formatVolume(it, currentLocale()))
+        }
+    return listOfNotNull(entry.seriesTitle, volume, languageTitle(entry.book.language))
+        .joinToString(" · ")
 }
 
 /** Ignorar una copia no pide confirmación: se puede deshacer y recuperar. */

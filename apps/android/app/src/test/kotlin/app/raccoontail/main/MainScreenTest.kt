@@ -45,6 +45,7 @@ class MainScreenTest {
     private var filters by mutableStateOf(ShelfFilters())
     private var content by mutableStateOf<MainContent>(MainContent.Library())
     private var isReviewOpen = false
+    private var areFoldersOpen = false
 
     @Test
     fun `la solapa de filtros anuncia cuantos hay`() {
@@ -141,6 +142,19 @@ class MainScreenTest {
     }
 
     @Test
+    fun `un estante recuperado pide elegir las carpetas`() {
+        content = MainContent.Library(missingVolumeCount = 42)
+        show()
+
+        compose
+            .onNodeWithText("Elige tus carpetas: faltan los archivos de 42 tomos")
+            .performClick()
+
+        assertTrue(areFoldersOpen)
+        compose.onNodeWithText("Tu estante").assertExists()
+    }
+
+    @Test
     fun `la carpeta sin acceso va antes que los libros nuevos`() {
         content = MainContent.Library(newBookCount = 3, folderWithoutAccess = "Novelas")
         show()
@@ -185,7 +199,8 @@ class MainScreenTest {
                     ),
                 snackbar = remember { SnackbarHostState() },
                 onChooseFolderClick = {},
-                onFoldersClick = {},
+                onUseBackupClick = {},
+                onFoldersClick = { areFoldersOpen = true },
                 onSearchClick = {},
                 onSettingsClick = {},
                 onReviewClick = { isReviewOpen = true }

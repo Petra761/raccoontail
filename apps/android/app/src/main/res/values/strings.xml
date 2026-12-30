@@ -7,6 +7,7 @@
   <!-- Común a varias pantallas -->
   <string name="action_back">Volver</string>
   <string name="action_cancel">Cancelar</string>
+  <string name="action_close">Cerrar</string>
 
   <!-- Libros y tomos. %1$s es el número ya con formato ("4.5"). -->
   <string name="volume_name">Tomo %1$s</string>
@@ -42,6 +43,11 @@
   <string name="main_no_folders_title">Elige dónde guardas tus libros</string>
   <string name="main_no_folders">RaccoonTail lee tus EPUB desde esa carpeta sin moverlos ni cambiarles el nombre.</string>
   <string name="main_choose_folder">Elegir carpeta</string>
+  <string name="main_have_backup">Ya tengo un respaldo</string>
+  <plurals name="main_missing_notice">
+    <item quantity="one">Elige tus carpetas: falta el archivo de %d tomo</item>
+    <item quantity="other">Elige tus carpetas: faltan los archivos de %d tomos</item>
+  </plurals>
   <string name="main_first_scan_title">Revisando «%1$s»</string>
   <string name="main_first_scan">Puedes salir: sigue en segundo plano.</string>
   <!-- %1$d son los ya revisados; %2$d, todos. -->
@@ -173,6 +179,12 @@
   <!-- En la faja de cada portada: el archivo que ya está y el que llega. -->
   <string name="review_current">Actual</string>
   <string name="review_new">Nuevo</string>
+  <!-- El tomo está en el estante, pero su archivo no se encuentra. -->
+  <string name="review_missing_volume">Es el tomo que te falta, pero otro archivo.</string>
+  <string name="review_missing_file">faltaba: %1$s</string>
+  <string name="review_missing">Falta</string>
+  <string name="review_other_book">Es otro libro</string>
+  <string name="review_use_this">Usar este</string>
   <string name="review_add">Agregar</string>
   <string name="review_replace">Reemplazar</string>
   <string name="review_exact_copy">Copia exacta de %1$s</string>
@@ -315,8 +327,21 @@
   <string name="missing_title">No se encuentra el archivo</string>
   <!-- %1$s es el archivo; %2$s, la carpeta. -->
   <string name="missing_text">«%1$s» estaba en %2$s. Tu progreso y tus marcadores siguen guardados.</string>
-  <string name="missing_text_no_folder">«%1$s» ya no está donde lo abriste. Tu progreso y tus marcadores siguen guardados.</string>
+  <string name="missing_text_no_folder">«%1$s» no está en tus carpetas. Tu progreso y tus marcadores siguen guardados.</string>
   <string name="missing_close">Entendido</string>
+  <string name="missing_relink">Volver a enlazar</string>
+  <string name="relink_other_title">¿Usar este archivo en el tomo %1$s?</string>
+  <string name="relink_other_title_book">¿Usar este archivo?</string>
+  <string name="relink_other">«%1$s» no es el mismo que tenías: puede ser otra edición.</string>
+  <!-- %1$s es "38 %". -->
+  <string name="relink_same_point">Sigues en el mismo punto, el %1$s.</string>
+  <plurals name="relink_bookmarks">
+    <item quantity="one">Tu marcador se queda con el archivo anterior, por si vuelve.</item>
+    <item quantity="other">Tus %d marcadores se quedan con el archivo anterior, por si vuelve.</item>
+  </plurals>
+  <string name="relink_not_a_book">Ese archivo no se puede abrir como libro. El tomo sigue como estaba.</string>
+  <!-- %1$s es "El faro de las seis · tomo 3". -->
+  <string name="relink_of_other_volume">Ese archivo ya es de otro tomo: %1$s</string>
   <!-- "Tomo 2: terminado" -->
   <string name="status_changed">%1$s: %2$s</string>
   <plurals name="status_finished_volumes">
@@ -364,6 +389,9 @@
     <item quantity="one">%d archivo</item>
     <item quantity="other">%d archivos</item>
   </plurals>
+  <string name="settings_no_backup">Aún no hay ninguno</string>
+  <!-- %1$s es la fecha: "hoy, 9:40". -->
+  <string name="settings_last_backup">Último: %1$s</string>
   <string name="settings_search_now">Buscar libros nuevos ahora</string>
   <string name="settings_searching">Buscando…</string>
   <string name="settings_nothing_new">No hay libros nuevos</string>
@@ -392,6 +420,59 @@
   <string name="folders_remove_message">Sus libros quedarán como «archivo no encontrado» y conservarán su progreso. Los archivos siguen en la carpeta.</string>
   <string name="folders_already_included">Esa carpeta ya está incluida en «%1$s»</string>
   <string name="folders_no_permission">Android no deja leer esa carpeta. Elige otra.</string>
+
+  <!-- Respaldo -->
+  <string name="backup_title">Respaldo</string>
+  <string name="backup_none_title">Aún no hay ningún respaldo</string>
+  <string name="backup_none">Guarda en un archivo la lista de tus libros, por dónde vas, tus marcadores y tus ajustes. Los libros no se copian.</string>
+  <!-- %1$s es la fecha: "hoy, 9:40". -->
+  <string name="backup_last_title">Último respaldo: %1$s</string>
+  <!-- %1$s es "42 tomos"; %2$s, "9 series". -->
+  <string name="backup_last">Lleva %1$s de %2$s, por dónde vas, tus marcadores y tus ajustes. Los libros no se copian.</string>
+  <plurals name="backup_volumes">
+    <item quantity="one">%d tomo</item>
+    <item quantity="other">%d tomos</item>
+  </plurals>
+  <plurals name="backup_series">
+    <item quantity="one">%d serie</item>
+    <item quantity="other">%d series</item>
+  </plurals>
+  <string name="backup_save">Respaldar ahora</string>
+  <string name="backup_saving">Guardando el respaldo…</string>
+  <string name="backup_use">Usar un respaldo</string>
+  <string name="backup_reading">Leyendo el respaldo…</string>
+  <string name="backup_adding">Sumando el respaldo…</string>
+  <string name="backup_android">Además, Android guarda una copia en tu cuenta de Google, como mucho una vez al día, si tienes activada la copia de seguridad del celular.</string>
+  <string name="backup_saved">Respaldo guardado</string>
+  <string name="backup_not_saved">No se pudo guardar el respaldo. Prueba en otra carpeta.</string>
+  <string name="backup_added">El respaldo ya está en tu biblioteca</string>
+  <string name="backup_not_added">No se pudo sumar el respaldo. Tu biblioteca sigue como estaba.</string>
+  <string name="backup_add_title">¿Sumar este respaldo a tu biblioteca?</string>
+  <string name="backup_add">Sumar</string>
+  <!-- %1$s es "20 de diciembre de 2026, 21:15". -->
+  <string name="backup_date">Es del %1$s.</string>
+  <!-- %1$s es "12 tomos"; %2$s, "3 series". -->
+  <string name="backup_new_volumes">Se agregan %1$s de %2$s.</string>
+  <plurals name="backup_updated_volumes">
+    <item quantity="one">En %d tomo sigues por donde dice el respaldo, que es más reciente.</item>
+    <item quantity="other">En %d tomos sigues por donde dice el respaldo, que es más reciente.</item>
+  </plurals>
+  <plurals name="backup_new_bookmarks">
+    <item quantity="one">Se agrega %d marcador.</item>
+    <item quantity="other">Se agregan %d marcadores.</item>
+  </plurals>
+  <string name="backup_other_changes">Se completan algunos datos de tus libros.</string>
+  <string name="backup_nothing_removed">No se borra nada de lo que ya tienes.</string>
+  <string name="backup_with_settings">Usar también sus ajustes</string>
+  <string name="backup_nothing_new_title">Ya tienes todo lo de este respaldo</string>
+  <string name="backup_nothing_new">Tu biblioteca no cambia.</string>
+  <string name="backup_not_a_backup_title">Este archivo no es un respaldo</string>
+  <string name="backup_not_a_backup">«%1$s» no lo hizo RaccoonTail o está dañado. Los respaldos se llaman «raccoontail-» y la fecha. No cambió nada en tu biblioteca.</string>
+  <string name="backup_too_new_title">Hay que actualizar RaccoonTail</string>
+  <string name="backup_too_new">«%1$s» se hizo con una versión más nueva de la app. Actualízala y elígelo otra vez. No cambió nada en tu biblioteca.</string>
+  <string name="backup_unreadable_title">No se pudo leer el archivo</string>
+  <string name="backup_unreadable">«%1$s» no se deja abrir ahora. Si está en la nube, descárgalo antes de elegirlo. No cambió nada en tu biblioteca.</string>
+  <string name="backup_choose_other">Elegir otro</string>
 
   <!-- Mini reproductor. %1$s es el número de tomo ("4.5"). -->
   <string name="player_reading">Leyendo en voz alta</string>

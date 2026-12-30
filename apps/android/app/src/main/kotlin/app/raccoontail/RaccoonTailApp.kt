@@ -25,6 +25,11 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import app.raccoontail.backup.BackupDialogs
+import app.raccoontail.backup.BackupResultMessage
+import app.raccoontail.backup.BackupScreen
+import app.raccoontail.backup.BackupViewModel
+import app.raccoontail.backup.rememberBackupPicker
 import app.raccoontail.data.catalog.Identification
 import app.raccoontail.design.systemAnimationsEnabled
 import app.raccoontail.domain.PendingBook
@@ -52,6 +57,7 @@ import app.raccoontail.identify.subjectOf
 import app.raccoontail.ignored.IgnoredFilesScreen
 import app.raccoontail.main.MainScreen
 import app.raccoontail.main.MainViewModel
+import app.raccoontail.navigation.BackupRoute
 import app.raccoontail.navigation.Corrections
 import app.raccoontail.navigation.Drawers
 import app.raccoontail.navigation.EditBooksRoute
@@ -288,6 +294,14 @@ fun RaccoonTailApp(
                         val actions = remember(volumeActions) { shelfActions(fromShelf = true) }
                         val chooseFolder = rememberFolderPicker(viewModel::onFolderPicked)
 
+                        // Quien estrena celular empieza por su respaldo.
+                        val backups: BackupViewModel = hiltViewModel()
+                        val backupWork by backups.work.collectAsStateWithLifecycle()
+                        val backupResult by backups.result.collectAsStateWithLifecycle()
+                        val chooseBackup = rememberBackupPicker(backups::read)
+                        BackupResultMessage(backupResult, snackbar, backups::onResultShown)
+                        BackupDialogs(backups, onChooseOther = chooseBackup)
+
                         CompositionLocalProvider(LocalCoverPlaces provides shelfPlaces) {
                             MainScreen(
                                 content = content,
@@ -302,6 +316,8 @@ fun RaccoonTailApp(
                                     ),
                                 snackbar = snackbar,
                                 onChooseFolderClick = chooseFolder,
+                                onUseBackupClick = chooseBackup,
+                                backupWork = backupWork,
                                 onFoldersClick = { drawers.openFolders() },
                                 onSearchClick = { backStack.open(SearchRoute) },
                                 onSettingsClick = { backStack.open(SettingsRoute) },
@@ -481,9 +497,18 @@ fun RaccoonTailApp(
                         SettingsScreen(
                             folderPlaces = drawers.folderPlaces,
                             ignoredPlaces = drawers.ignoredPlaces,
+                            backupPlaces = drawers.backupPlaces,
                             onBack = { backStack.goBack() },
                             onFoldersClick = drawers::openFolders,
-                            onIgnoredClick = drawers::openIgnored
+                            onIgnoredClick = drawers::openIgnored,
+                            onBackupClick = drawers::openBackup
+                        )
+                    }
+                    entry<BackupRoute>(metadata = drawers.backup.metadata) { route ->
+                        BackupScreen(
+                            known = drawers.knownBackup,
+                            entrance = drawers.backup,
+                            onBack = { drawers.close(route) }
                         )
                     }
                     entry<IgnoredFilesRoute>(metadata = drawers.ignored.metadata) { route ->

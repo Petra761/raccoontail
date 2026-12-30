@@ -35,7 +35,8 @@ import app.raccoontail.design.theme.Paper
 
 /** De qué avisa una [NoticeObi]. */
 enum class NoticeKind {
-    NEW_BOOKS,
+    /** Libros por revisar o que esperan sus archivos. */
+    BOOKS,
 
     /** Una carpeta que ya no se puede leer. */
     NO_ACCESS
@@ -53,7 +54,7 @@ fun NoticeObi(kind: NoticeKind, text: String, onClick: () -> Unit, modifier: Mod
     val colors = LocalBookColors.current
     val band =
         when (kind) {
-            NoticeKind.NEW_BOOKS ->
+            NoticeKind.BOOKS ->
                 Modifier.obi(colors.paper, MaterialTheme.colorScheme.tertiary)
 
             NoticeKind.NO_ACCESS -> Modifier.obi(Danger, Color.White.copy(alpha = 0.6f))
@@ -92,7 +93,7 @@ fun NoticeObi(kind: NoticeKind, text: String, onClick: () -> Unit, modifier: Mod
         ) {
             scale(size.width / PictureBox.width, pivot = Offset(0f, size.height)) {
                 when (kind) {
-                    NoticeKind.NEW_BOOKS -> drawPile()
+                    NoticeKind.BOOKS -> drawPile()
                     NoticeKind.NO_ACCESS -> with(folder) { draw() }
                 }
             }
@@ -148,6 +149,6 @@ private class FolderPicture {
 @PiecePreviews
 @Composable
 private fun NoticeObiPreview() = PiecePreview {
-    NoticeObi(NoticeKind.NEW_BOOKS, "3 libros nuevos para revisar", onClick = {})
+    NoticeObi(NoticeKind.BOOKS, "3 libros nuevos para revisar", onClick = {})
     NoticeObi(NoticeKind.NO_ACCESS, "No se puede leer la carpeta «Novelas»", onClick = {})
 }

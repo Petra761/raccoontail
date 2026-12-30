@@ -75,6 +75,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import app.raccoontail.R
+import app.raccoontail.backup.BackupWork
+import app.raccoontail.backup.UseBackupButton
 import app.raccoontail.design.AnimatedLogo
 import app.raccoontail.design.LARGE_TEXT
 import app.raccoontail.design.LabelStyle
@@ -208,7 +210,9 @@ private class SceneMotion(first: Step) {
 internal fun FirstScanScene(
     content: MainContent,
     onChooseFolder: () -> Unit,
+    onUseBackup: () -> Unit,
     modifier: Modifier = Modifier,
+    backupWork: BackupWork? = null,
     farewell: ScanFarewell = remember { ScanFarewell() }
 ) {
     val step = content.step ?: return
@@ -273,6 +277,14 @@ internal fun FirstScanScene(
                     modifier = Modifier.padding(
                         top = 22.dp
                     ).widthIn(max = SpotsWidth).fillMaxWidth()
+                )
+            }
+            if (step == Step.CHOOSE) {
+                UseBackupButton(
+                    text = stringResource(R.string.main_have_backup),
+                    work = backupWork,
+                    onClick = onUseBackup,
+                    modifier = Modifier.padding(top = 10.dp).widthIn(max = SpotsWidth)
                 )
             }
         }
@@ -576,7 +588,7 @@ private class FolderShapes {
 private fun FirstScanScenePreview() {
     RaccoonTailTheme {
         Surface(color = LocalBookColors.current.background) {
-            FirstScanScene(MainContent.FirstScan("Light novels", 40, 124), onChooseFolder = {})
+            FirstScanScene(MainContent.NoFolders, onChooseFolder = {}, onUseBackup = {})
         }
     }
 }

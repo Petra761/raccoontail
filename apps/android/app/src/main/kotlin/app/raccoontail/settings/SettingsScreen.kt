@@ -38,7 +38,10 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
-import app.raccoontail.data.database.IgnoreReason
+import app.raccoontail.backup.BackupStatus
+import app.raccoontail.backup.SUITCASE_ID
+import app.raccoontail.backup.Suitcase
+import app.raccoontail.data.backup.LastBackup
 import app.raccoontail.data.folders.WatchedFolder
 import app.raccoontail.data.review.IgnoredFile
 import app.raccoontail.design.BookTheme
@@ -48,6 +51,7 @@ import app.raccoontail.design.ObiButton
 import app.raccoontail.design.systemAnimationsEnabled
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.design.theme.SectionStyle
+import app.raccoontail.domain.IgnoreReason
 import app.raccoontail.flight.CoverPlaces
 import app.raccoontail.flight.LocalCoverPlaces
 import app.raccoontail.flight.coverPlace
@@ -55,6 +59,8 @@ import app.raccoontail.folders.FolderLook
 import app.raccoontail.folders.MiniFolder
 import app.raccoontail.ignored.IgnoredCover
 import app.raccoontail.ui.components.BackTopBar
+import app.raccoontail.ui.components.relativeTime
+import kotlin.time.Clock
 
 /** Cuántas cosas asoman como mucho de cada cajón. */
 private const val MOST_FOLDERS = 4
@@ -68,30 +74,36 @@ private const val PEEK_TURN = 160
  * Ajustes (V17): un mueble con un cajón para cada cosa. Cada opción llega con la función que la
  * usa.
  *
- * @param folderPlaces y [ignoredPlaces]: dónde está lo que asoma, que sale volando a su pantalla.
+ * @param folderPlaces y las demás: dónde está lo que asoma, que sale volando a su pantalla.
  */
 @Composable
 fun SettingsScreen(
     folderPlaces: CoverPlaces,
     ignoredPlaces: CoverPlaces,
+    backupPlaces: CoverPlaces,
     onBack: () -> Unit,
     onFoldersClick: (List<WatchedFolder>?) -> Unit,
     onIgnoredClick: (List<IgnoredFile>?) -> Unit,
+    onBackupClick: (BackupStatus?) -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val ignored by viewModel.ignored.collectAsStateWithLifecycle()
+    val backup by viewModel.backup.collectAsStateWithLifecycle()
     val search by viewModel.search.collectAsStateWithLifecycle()
     SettingsContent(
         folders = folders,
         ignored = ignored,
+        backup = backup,
         search = search,
         onBack = onBack,
         onFoldersClick = { onFoldersClick(folders) },
         onIgnoredClick = { onIgnoredClick(ignored) },
+        onBackupClick = { onBackupClick(backup) },
         onSearchNow = viewModel::onSearchNow,
         folderPlaces = folderPlaces,
-        ignoredPlaces = ignoredPlaces
+        ignoredPlaces = ignoredPlaces,
+        backupPlaces = backupPlaces
     )
 }
 
@@ -99,13 +111,16 @@ fun SettingsScreen(
 internal fun SettingsContent(
     folders: List<WatchedFolder>?,
     ignored: List<IgnoredFile>?,
+    backup: BackupStatus?,
     search: SearchStatus,
     onBack: () -> Unit,
     onFoldersClick: () -> Unit,
     onIgnoredClick: () -> Unit,
+    onBackupClick: () -> Unit,
     onSearchNow: () -> Unit,
     folderPlaces: CoverPlaces? = null,
-    ignoredPlaces: CoverPlaces? = null
+    ignoredPlaces: CoverPlaces? = null,
+    backupPlaces: CoverPlaces? = null
 ) = BookTheme(palette = null) {
     val colors = LocalBookColors.current
     val scroll = rememberScrollState()
@@ -136,6 +151,9 @@ internal fun SettingsContent(
                 }
                 CompositionLocalProvider(LocalCoverPlaces provides ignoredPlaces) {
                     IgnoredDrawer(ignored, onIgnoredClick)
+                }
+                CompositionLocalProvider(LocalCoverPlaces provides backupPlaces) {
+                    BackupDrawer(backup, onBackupClick)
                 }
             }
             // Sin carpetas no hay dónde buscar.
@@ -194,6 +212,25 @@ private fun IgnoredDrawer(files: List<IgnoredFile>?, onClick: () -> Unit) = Draw
                     .coverPlace(file.fileId)
         )
     }
+}
+
+@Composable
+private fun BackupDrawer(backup: BackupStatus?, onClick: () -> Unit) = Drawer(
+    name = stringResource(R.string.backup_title),
+    status =
+        when (val last = backup?.last) {
+            null -> if (backup == null) "" else stringResource(R.string.settings_no_backup)
+            else -> stringResource(R.string.settings_last_backup, relativeTime(last.at))
+        },
+    onClick = onClick
+) {
+    // Todavía no se sabe si hay alguno.
+    if (backup == null) return@Drawer
+    Suitcase(
+        isFull = backup.last != null,
+        // Su parte de abajo queda dentro del cajón.
+        modifier = Modifier.offset(y = 22.dp).width(104.dp).coverPlace(SUITCASE_ID)
+    )
 }
 
 /** Las carpetas se asoman por turnos mientras se buscan libros en ellas. */
@@ -269,11 +306,13 @@ private fun SettingsPreview() {
                     WatchedFolder(1, "", "Light novels", true, 124, null),
                     WatchedFolder(2, "", "Novelas", false, 0, null)
                 ),
+            backup = BackupStatus(LastBackup(Clock.System.now(), 42, 9)),
             ignored = IgnoreReason.entries.map { IgnoredFile(it.ordinal.toLong(), "a.epub", it) },
             search = SearchStatus.Finished(newBookCount = 3),
             onBack = {},
             onFoldersClick = {},
             onIgnoredClick = {},
+            onBackupClick = {},
             onSearchNow = {}
         )
     }

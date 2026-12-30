@@ -213,7 +213,7 @@ private fun LazyListScope.results(
     if (results.pendingCount > 0) {
         item(key = "pending") {
             NoticeObi(
-                kind = NoticeKind.NEW_BOOKS,
+                kind = NoticeKind.BOOKS,
                 text =
                     pluralStringResource(
                         R.plurals.search_pending,

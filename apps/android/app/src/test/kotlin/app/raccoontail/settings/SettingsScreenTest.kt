@@ -11,10 +11,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import app.raccoontail.data.database.IgnoreReason
+import app.raccoontail.backup.BackupStatus
 import app.raccoontail.data.folders.WatchedFolder
 import app.raccoontail.data.review.IgnoredFile
 import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.domain.IgnoreReason
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -36,10 +37,11 @@ class SettingsScreenTest {
 
         drawer("Carpetas", "2 carpetas").performClick()
         drawer("Archivos ignorados", "1 archivo").performClick()
+        drawer("Respaldo", "Aún no hay ninguno").performClick()
 
-        assertEquals(listOf("carpetas", "ignorados"), opened)
-        // Los dos cajones, volver y buscar: nada más se toca.
-        compose.onAllNodes(hasClickAction()).assertCountEquals(4)
+        assertEquals(listOf("carpetas", "ignorados", "respaldo"), opened)
+        // Los tres cajones, volver y buscar: nada más se toca.
+        compose.onAllNodes(hasClickAction()).assertCountEquals(5)
     }
 
     @Test
@@ -82,10 +84,12 @@ class SettingsScreenTest {
                     folders =
                         List(folders) { WatchedFolder(it + 1L, "$it", "LN $it", true, 3, null) },
                     ignored = List(ignored) { IgnoredFile(it + 1L, "a", IgnoreReason.REPLACED) },
+                    backup = BackupStatus(last = null),
                     search = search,
                     onBack = {},
                     onFoldersClick = { opened += "carpetas" },
                     onIgnoredClick = { opened += "ignorados" },
+                    onBackupClick = { opened += "respaldo" },
                     onSearchNow = {}
                 )
             }

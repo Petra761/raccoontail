@@ -1,6 +1,7 @@
 package app.raccoontail.navigation
 
 import androidx.navigation3.runtime.NavKey
+import app.raccoontail.backup.BackupStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -17,6 +18,18 @@ class DrawersTest {
 
         assertEquals(listOf(MainRoute, SettingsRoute), backStack)
         assertEquals(true, drawers.folders.isFlying)
+    }
+
+    @Test
+    fun `la maleta tambien regresa a su cajon`() {
+        val drawers = Drawers(backStack) { true }
+        drawers.openBackup(BackupStatus(last = null))
+        assertEquals(listOf(MainRoute, SettingsRoute, BackupRoute), backStack)
+
+        drawers.close(BackupRoute)
+
+        assertEquals(listOf(MainRoute, SettingsRoute), backStack)
+        assertEquals(true, drawers.backup.isFlying)
     }
 
     @Test

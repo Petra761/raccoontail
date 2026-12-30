@@ -87,7 +87,7 @@ class PaperPiecesTest {
     @Test
     fun `la faja de aviso se toca entera`() {
         var clicks = 0
-        show { NoticeObi(NoticeKind.NEW_BOOKS, "3 libros nuevos", onClick = { clicks++ }) }
+        show { NoticeObi(NoticeKind.BOOKS, "3 libros nuevos", onClick = { clicks++ }) }
 
         compose.onNodeWithText("3 libros nuevos").assertHeightIsAtLeast(48.dp).performClick()
 

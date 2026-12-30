@@ -23,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -126,11 +125,16 @@ internal fun EditBooksContent(
         val scroll = rememberScrollState()
         val isScrolled by remember { derivedStateOf { scroll.canScrollBackward } }
         val locale = currentLocale()
-        var form by rememberSaveable(books.isEmpty(), stateSaver = BookFormSaver) {
-            mutableStateOf(
-                if (books.isEmpty()) EmptyForm else bookForm(books, locale)
-            )
-        }
+        // Se crea con los libros ya leídos. Si Android cerró la app, tardan un poco en llegar, y
+        // entonces se recupera lo que se había escrito.
+        val form =
+            if (books.isEmpty()) {
+                null
+            } else {
+                rememberSaveable(stateSaver = BookFormSaver) {
+                    mutableStateOf(bookForm(books, locale))
+                }
+            }
         Scaffold(
             // El fondo lo pone quien trae los libros volando.
             containerColor = Color.Transparent,
@@ -145,28 +149,26 @@ internal fun EditBooksContent(
                 }
             },
             bottomBar = {
-                if (books.isNotEmpty()) SaveBar(form.canSave) { onSave(form) }
+                if (form != null) SaveBar(form.value.canSave) { onSave(form.value) }
             }
         ) { innerPadding ->
-            if (books.isEmpty()) return@Scaffold
+            if (form == null) return@Scaffold
             Column(Modifier.fillMaxSize().formArea(innerPadding).verticalScroll(scroll)) {
                 Stage {
                     StagePlace {
                         BookStack(
                             covers = books.take(MOST_ON_STAGE).map(::SubjectCover),
-                            title = form.title,
+                            title = form.value.title,
                             coverWidth = StageCoverWidth,
                             step = StageStep
                         )
                     }
                 }
-                Fields(books, form, { form = it }, onSearchInCatalog)
+                Fields(books, form.value, { form.value = it }, onSearchInCatalog)
             }
         }
     }
 }
-
-private val EmptyForm = BookForm("", SeriesKind.OTHER, "", "")
 
 @Composable
 private fun Fields(

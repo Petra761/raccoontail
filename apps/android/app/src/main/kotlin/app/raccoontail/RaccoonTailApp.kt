@@ -159,11 +159,13 @@ fun RaccoonTailApp(
     val voicePlaces = remember { CoverPlaces(lastTouch) }
 
     /**
-     * Abre el libro con su portada. Los que no están en la biblioteca entran como una hoja.
+     * Abre el libro con su portada. Los que no están en la biblioteca entran como una hoja. Si ya
+     * se está leyendo, como al tocar la notificación de la voz, no cambia nada.
      *
      * @param isFromPlayer se tocó en el mini reproductor.
      */
     fun openReader(bookUri: String, isFromPlayer: Boolean = false) {
+        if (backStack.last() == ReaderRoute(bookUri)) return bookFlight.keepReading()
         openBook.prepare(bookUri)
         scope.launch {
             val showReader = { backStack.openInsteadOfCurrentBook(ReaderRoute(bookUri)) }
@@ -506,7 +508,10 @@ fun RaccoonTailApp(
     FlyingBook(
         state = bookFlight,
         lyingBook = { voice?.let { LyingBook(it) } },
-        onCancelReader = { backStack.goBack() }
+        onCancel = { isReaderOpen ->
+            openBook.forget()
+            if (isReaderOpen) backStack.goBack()
+        }
     )
 }
 

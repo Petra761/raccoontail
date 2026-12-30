@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.lifecycle.viewModelScope
 import app.raccoontail.data.book.BookOpener
+import app.raccoontail.data.book.OpenBookResult
 import app.raccoontail.data.book.testBookFinder
 import app.raccoontail.data.book.writeTestEpub
 import app.raccoontail.data.database.BookFileEntity
@@ -116,6 +117,32 @@ class ReaderViewModelTest {
         upcomingBook.prepare(bookUri)
 
         assertEquals("Libro de prueba", openBook().reading().title)
+    }
+
+    @Test
+    fun `un libro que fallo al prepararlo se vuelve a intentar`() = readerTest {
+        val file = File(folder.root, "tarde.epub")
+        val uri = Uri.fromFile(file).toString()
+        upcomingBook.prepare(uri)
+        // Lo que tarda en fallar.
+        delay(1.seconds)
+        writeTestEpub(file)
+
+        upcomingBook.prepare(uri)
+
+        assertTrue(upcomingBook.open(uri) is OpenBookResult.Opened)
+    }
+
+    @Test
+    fun `lo preparado se olvida si al final no se lee`() = readerTest {
+        val file = File(folder.root, "se-borra.epub").also(::writeTestEpub)
+        val uri = Uri.fromFile(file).toString()
+        upcomingBook.prepare(uri)
+        delay(1.seconds)
+        upcomingBook.forget()
+        file.delete()
+
+        assertTrue(upcomingBook.open(uri) is OpenBookResult.Failed)
     }
 
     @Test

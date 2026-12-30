@@ -100,6 +100,47 @@ class BookFlightTest {
     }
 
     @Test
+    fun `otro libro pedido durante la apertura se abre directamente`() {
+        start()
+        flight.open(book)
+        frames(5)
+
+        val other = BookInLibrary(series, series.volumes.first { it != series.currentVolume })
+        flight.open(other) { screens += "otro lector" }
+        frames(60)
+
+        assertEquals(listOf("otro lector"), screens)
+        assertEquals(BookFlight.None, flight.flight)
+    }
+
+    @Test
+    fun `un libro pedido mientras se cierra el lector tambien se abre`() {
+        start()
+        flight.close(book, { CoverPlaces() }, { null }) { screens += "estante" }
+        frames(28)
+        assertEquals(listOf("estante"), screens)
+        assertTrue(flight.flight is BookFlight.Closing)
+
+        flight.open(book)
+
+        assertEquals(listOf("estante", "lector"), screens)
+        assertEquals(BookFlight.None, flight.flight)
+    }
+
+    @Test
+    fun `si se pide el libro que se esta cerrando su lector se queda`() {
+        start()
+        flight.close(book, { CoverPlaces() }, { null }) { screens += "estante" }
+        frames(5)
+
+        flight.keepReading()
+        frames(60)
+
+        assertEquals(emptyList<String>(), screens)
+        assertEquals(BookFlight.None, flight.flight)
+    }
+
+    @Test
     fun `atras corta la apertura en cualquier momento`() {
         start()
 

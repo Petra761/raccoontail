@@ -1,6 +1,10 @@
 package app.raccoontail.edit
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -9,6 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -84,6 +89,27 @@ class EditBooksScreenTest {
         compose.onNodeWithContentDescription("Tomo").assertDoesNotExist()
     }
 
+    @Test
+    fun `lo escrito se conserva aunque Android cierre la app`() {
+        val restoration = StateRestorationTester(compose)
+        // Al volver, los libros tardan un poco en leerse otra vez.
+        lateinit var books: MutableState<List<PendingBook>>
+        var isBack = false
+        restoration.setContent {
+            books = remember { mutableStateOf(if (isBack) emptyList() else listOf(book(1))) }
+            Content(books.value)
+        }
+        compose.onNodeWithContentDescription(TITLE).performTextReplacement("El faro")
+
+        isBack = true
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithContentDescription(TITLE).assertDoesNotExist()
+        books.value = listOf(book(1))
+
+        compose.onNodeWithText("Guardar").performClick()
+        assertEquals("El faro", saved.single().title)
+    }
+
     /** La repisa, sin la barra de encima ni los campos de debajo. */
     private fun cover(): Bitmap {
         val screen = compose.onRoot().captureToImage().asAndroidBitmap()
@@ -99,16 +125,17 @@ class EditBooksScreenTest {
         kind = SeriesKind.LIGHT_NOVEL
     )
 
-    private fun show(vararg books: PendingBook) = compose.setContent {
-        RaccoonTailTheme {
-            EditBooksContent(
-                books = books.toList(),
-                colors = null,
-                onClose = {},
-                onSearchInCatalog = {},
-                onSave = { saved += it }
-            )
-        }
+    private fun show(vararg books: PendingBook) = compose.setContent { Content(books.toList()) }
+
+    @Composable
+    private fun Content(books: List<PendingBook>) = RaccoonTailTheme {
+        EditBooksContent(
+            books = books,
+            colors = null,
+            onClose = {},
+            onSearchInCatalog = {},
+            onSave = { saved += it }
+        )
     }
 
     private companion object {

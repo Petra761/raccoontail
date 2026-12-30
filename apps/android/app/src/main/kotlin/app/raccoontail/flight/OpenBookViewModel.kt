@@ -17,6 +17,9 @@ class OpenBookViewModel @Inject constructor(
     /** Empieza a leer el archivo, para que esté listo cuando la portada llene la pantalla. */
     fun prepare(bookUri: String) = upcoming.prepare(bookUri)
 
+    /** No se llegó a entrar en el lector. */
+    fun forget() = upcoming.forget()
+
     /** El tomo de [bookUri], o `null` si no está en la biblioteca. */
     suspend fun find(bookUri: String): BookInLibrary? = series.observeBook(bookUri).first()
 }

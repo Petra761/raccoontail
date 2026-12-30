@@ -122,15 +122,22 @@ class BookFlightState(private val scope: CoroutineScope, private val hasAnimatio
     private var openedFrom = Offset.Zero
 
     /**
-     * Abre [book] desde su portada en [places]. Si ya hay un libro en camino, no hace nada.
+     * Abre [book] desde su portada en [places]. Si ya hay otro libro en camino, lo deja y pasa
+     * directamente al lector; si es el mismo (doble toque), no hace nada.
      *
      * @param lying el libro tumbado del mini reproductor, si es el que se tocó: se pone de pie
      *   antes de crecer.
      * @param showReader pone el lector. Se llama cuando el libro ya tapa la pantalla.
      */
     fun open(book: BookInLibrary, places: CoverPlaces, lying: CoverPlace?, showReader: () -> Unit) {
-        if (flight != BookFlight.None) return
+        val current = flight
+        val isSameBook = current.book?.volume?.id == book.volume.id
+        if (isSameBook && current !is BookFlight.Closing) return
         openedFrom = places.lastTouch.position
+        if (current != BookFlight.None) {
+            cancel()
+            return showReader()
+        }
         if (!hasAnimations()) return showReader()
         isPageReady = false
         flight = BookFlight.Opening(book)
@@ -202,6 +209,11 @@ class BookFlightState(private val scope: CoroutineScope, private val hasAnimatio
                 }
                 land()
             }
+    }
+
+    /** Se vuelve a pedir el libro que se está leyendo: si su lector se estaba cerrando, se queda. */
+    fun keepReading() {
+        if (flight is BookFlight.Closing && isReaderBelow) cancel()
     }
 
     /** Corta la animación. Devuelve `true` si el lector ya estaba debajo y hay que cerrarlo. */

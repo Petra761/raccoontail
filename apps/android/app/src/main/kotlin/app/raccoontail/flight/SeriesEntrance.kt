@@ -76,6 +76,7 @@ class SeriesEntrance(private val places: CoverPlaces) {
     internal var isFlying by mutableStateOf(false)
         private set
 
+    private var isLeaving = false
     private var volumeId = -1L
     private var touch = Offset.Zero
     private var source: CoverPlace? = null
@@ -90,16 +91,22 @@ class SeriesEntrance(private val places: CoverPlaces) {
     fun enter(volumeId: Long, animates: Boolean) {
         this.volumeId = volumeId
         touch = places.lastTouch.position
+        isLeaving = false
         isFlying = animates
         if (animates) findSource()
     }
 
-    /** Antes de cerrarla con la flecha. Si su portada no se ve, se va como una hoja. */
+    /**
+     * Antes de cerrarla con la flecha. Si su portada no se ve, se va como una hoja. Con la ficha
+     * ya saliendo (doble toque) no hace nada: el tomo sigue hacia su sitio.
+     */
     fun leave(volumeId: Long, animates: Boolean) {
+        if (isLeaving) return
         this.volumeId = volumeId
         source = null
         sourceBounds = null
         isFlying = animates && landing?.isAttached == true
+        isLeaving = isFlying
     }
 
     internal fun findSource() {
@@ -111,6 +118,7 @@ class SeriesEntrance(private val places: CoverPlaces) {
         source?.isHidden = false
         source = null
         isFlying = false
+        isLeaving = false
     }
 
     /** Dónde va el tomo, o `null` si la ficha todavía no se ha colocado. */

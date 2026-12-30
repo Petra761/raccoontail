@@ -82,17 +82,18 @@ private const val SPINE_THICKNESS = 0.34f
  * El libro que va o viene del lector, encima de toda la app. Ver [BookFlightState].
  *
  * @param lyingBook dibuja el libro tumbado del mini reproductor.
+ * @param onCancel se pulsó atrás a medio camino. Si el lector ya está abierto, hay que cerrarlo.
  */
 @Composable
 fun FlyingBook(
     state: BookFlightState,
     lyingBook: @Composable () -> Unit,
-    onCancelReader: () -> Unit
+    onCancel: (isReaderOpen: Boolean) -> Unit
 ) {
     val book = state.flight.book ?: return
     val palette = rememberBookPalette(book.volume.spineColor, book.volume.accentColor)
     var screen by remember { mutableStateOf(IntSize.Zero) }
-    BackHandler { if (state.cancel()) onCancelReader() }
+    BackHandler { onCancel(state.cancel()) }
     BookTheme(palette) {
         val background = MaterialTheme.colorScheme.background
         Box(

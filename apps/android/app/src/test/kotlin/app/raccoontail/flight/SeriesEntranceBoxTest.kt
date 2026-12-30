@@ -80,6 +80,26 @@ class SeriesEntranceBoxTest {
     }
 
     @Test
+    fun `con dos toques en volver el tomo tambien vuelve a su sitio`() {
+        show()
+        open(animates = true)
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+
+        compose.runOnIdle {
+            entrance.leave(BOOK, animates = true)
+            backStack.removeAt(1)
+        }
+        frames(6)
+        assertTrue(checkNotNull(places.find(BOOK)).isHidden)
+        compose.runOnIdle { entrance.leave(BOOK, animates = true) }
+        frames(40)
+
+        assertFalse(entrance.isFlying)
+        assertFalse(checkNotNull(places.find(BOOK)).isHidden)
+    }
+
+    @Test
     fun `sin animaciones la ficha aparece entera`() {
         speed = 0f
         show()

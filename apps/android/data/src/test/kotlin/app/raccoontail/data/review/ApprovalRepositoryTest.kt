@@ -6,12 +6,12 @@ import app.raccoontail.data.book.BookOpener
 import app.raccoontail.data.book.toLocator
 import app.raccoontail.data.book.writeTestEpub
 import app.raccoontail.data.database.BookmarkEntity
-import app.raccoontail.data.database.CoverSource
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.ReadingProgressEntity
 import app.raccoontail.data.database.fileRow
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.series.SeriesRepository
+import app.raccoontail.domain.CoverSource
+import app.raccoontail.domain.IgnoreReason
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.SeriesKind
@@ -41,7 +41,11 @@ class ApprovalRepositoryTest {
     private val database = testDatabase(RuntimeEnvironment.getApplication())
     private val review = ReviewRepository(database, Clock.System)
     private val approvals =
-        ApprovalRepository(database, BookOpener(RuntimeEnvironment.getApplication()), Clock.System)
+        ApprovalRepository(
+            database,
+            SameProgress(BookOpener(RuntimeEnvironment.getApplication())),
+            Clock.System
+        )
     private val seriesRepository = SeriesRepository(database)
     private val test = TestReview(database, RuntimeEnvironment.getApplication())
 
@@ -255,6 +259,32 @@ class ApprovalRepositoryTest {
         assertFalse(approvals.replace(new, old, before.single().volumes.single().id))
 
         assertEquals(before, shelf())
+        assertEquals(new, review.pending.first().single().fileId)
+    }
+
+    @Test
+    fun `un archivo nuevo del tomo que falta sigue donde iba y el otro se queda`() = runBlocking {
+        val missing = test.import("a.epub", volume("Overlord", 1.0))
+        saveProgress(missing, progression = 0.6)
+        database.bookmarkDao().insert(bookmark(missing))
+        approveReady()
+        test.files.markMissing(test.folderId, foundUris = emptySet())
+        val new = importRealBook("nuevo.epub", volume("Overlord", 1.0))
+        val entry = review.entries.first().single() as ReviewEntry.SameVolume
+        assertTrue(entry.isMissing)
+        val before = shelf()
+
+        val approval = checkNotNull(approvals.useForMissing(new, entry.volume.id))
+
+        val volume = shelf().single().volumes.single()
+        assertEquals(setOf(missing, new), volume.files.map { it.fileId }.toSet())
+        assertEquals(new, volume.lastReadFileId)
+        assertEquals(0.6, database.readingProgressDao().byFile(new)?.progression)
+        assertEquals(1, database.bookmarkDao().byFile(missing).size)
+
+        approvals.undo(approval)
+        assertEquals(before, shelf())
+        assertNull(database.readingProgressDao().byFile(new))
         assertEquals(new, review.pending.first().single().fileId)
     }
 

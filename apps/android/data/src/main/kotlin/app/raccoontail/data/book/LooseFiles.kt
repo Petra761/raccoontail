@@ -53,8 +53,15 @@ class LooseFiles @Inject constructor(
         )
     }
 
+    /** Cómo se llama el archivo [bookUri], para mostrarlo. */
+    suspend fun nameOf(bookUri: String): String =
+        withContext(Dispatchers.IO) { queryDetails(bookUri.toUri()) }?.name ?: nameIn(bookUri)
+
+    private fun nameIn(bookUri: String) =
+        bookUri.toUri().lastPathSegment?.substringAfterLast('/') ?: bookUri
+
     private fun newFile(bookUri: String): BookFileEntity {
-        val name = bookUri.toUri().lastPathSegment?.substringAfterLast('/') ?: bookUri
+        val name = nameIn(bookUri)
         return BookFileEntity(
             documentUri = bookUri,
             relativePath = name,

@@ -8,12 +8,12 @@ import android.net.Uri
 import android.provider.DocumentsContract.Document
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.fileRow
 import app.raccoontail.data.database.progressRow
 import app.raccoontail.data.database.seriesRow
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.database.volumeRow
+import app.raccoontail.domain.IgnoreReason
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant

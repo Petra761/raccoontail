@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import app.raccoontail.domain.IgnoreReason
 import kotlin.time.Instant
 
 @Dao
@@ -28,6 +29,13 @@ interface BookFileDao {
     /** Si otro archivo estuvo antes en esa dirección, manda el último. */
     @Upsert
     suspend fun savePreviousAddress(address: PreviousAddressEntity)
+
+    @Query("SELECT * FROM book_file WHERE volume_id = :volumeId")
+    suspend fun ofVolume(volumeId: Long): List<BookFileEntity>
+
+    /** Todos los que tienen huella, de más a menos útil si hay copias. */
+    @Query("SELECT * FROM book_file WHERE fingerprint IS NOT NULL ORDER BY $MOST_VALUABLE_FIRST")
+    suspend fun allWithFingerprint(): List<BookFileEntity>
 
     @Query("DELETE FROM book_file WHERE id = :fileId")
     suspend fun delete(fileId: Long)

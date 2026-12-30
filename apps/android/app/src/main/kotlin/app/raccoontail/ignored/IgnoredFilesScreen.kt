@@ -45,7 +45,6 @@ import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.raccoontail.R
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.review.IgnoredFile
 import app.raccoontail.design.BookTheme
 import app.raccoontail.design.LARGE_TEXT
@@ -56,6 +55,7 @@ import app.raccoontail.design.ShelfBoard
 import app.raccoontail.design.emptySpot
 import app.raccoontail.design.theme.RaccoonTailTheme
 import app.raccoontail.design.theme.WorkTitleStyle
+import app.raccoontail.domain.IgnoreReason
 import app.raccoontail.flight.BooksEntrance
 import app.raccoontail.flight.BooksEntranceBox
 import app.raccoontail.flight.appearsAfterBooks

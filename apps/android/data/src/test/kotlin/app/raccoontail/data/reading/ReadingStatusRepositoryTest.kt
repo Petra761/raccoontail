@@ -9,6 +9,7 @@ import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.ReadingStatus.FINISHED
 import app.raccoontail.domain.ReadingStatus.PENDING
 import app.raccoontail.domain.ReadingStatus.READING
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -27,7 +28,7 @@ class ReadingStatusRepositoryTest {
     private val database = testDatabase(RuntimeEnvironment.getApplication())
     private val dao = database.seriesDao()
     private val progress = database.readingProgressDao()
-    private val statuses = ReadingStatusRepository(database)
+    private val statuses = ReadingStatusRepository(database, Clock.System)
 
     @After
     fun closeDatabase() = database.close()
@@ -211,6 +212,20 @@ class ReadingStatusRepositoryTest {
 
         assertEquals(READING, volumes.status(1))
         assertEquals(120_000L, progress.byFile(fileOf(1))?.activeReadingMs)
+    }
+
+    @Test
+    fun `se guarda cuando cambio el estado y deshacer devuelve la fecha`() = runBlocking {
+        val volumes = seriesWith(PENDING)
+        val before = Clock.System.now()
+
+        val change = statuses.setStatus(volumes[0], FINISHED)
+
+        // Se guarda en milisegundos.
+        val changedAt = checkNotNull(dao.volume(volumes[0])?.statusChangedAt)
+        assertTrue(changedAt >= before - 1.seconds)
+        statuses.undo(change)
+        assertEquals(null, dao.volume(volumes[0])?.statusChangedAt)
     }
 
     @Test

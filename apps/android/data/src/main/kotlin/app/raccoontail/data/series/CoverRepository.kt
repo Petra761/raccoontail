@@ -3,9 +3,9 @@ package app.raccoontail.data.series
 import androidx.room.withTransaction
 import app.raccoontail.data.catalog.SavedWork
 import app.raccoontail.data.catalog.toSavedWork
-import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.review.CoverFiles
+import app.raccoontail.domain.CoverSource
 import javax.inject.Inject
 import kotlin.time.Clock
 

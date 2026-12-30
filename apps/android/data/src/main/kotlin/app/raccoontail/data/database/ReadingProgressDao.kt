@@ -15,6 +15,21 @@ interface ReadingProgressDao {
     @Query("SELECT * FROM reading_progress WHERE file_id = :fileId")
     suspend fun byFile(fileId: Long): ReadingProgressEntity?
 
+    /** Por dónde se iba en el último archivo que se leyó de ese tomo. */
+    @Query(
+        """
+        SELECT reading_progress.* FROM reading_progress
+        JOIN book_file ON book_file.id = file_id
+        WHERE volume_id = :volumeId
+        ORDER BY updated_at DESC
+        LIMIT 1
+        """
+    )
+    suspend fun latestOfVolume(volumeId: Long): ReadingProgressEntity?
+
+    @Query("SELECT * FROM reading_progress")
+    suspend fun all(): List<ReadingProgressEntity>
+
     @Query("DELETE FROM reading_progress WHERE file_id IN (:fileIds)")
     suspend fun delete(fileIds: List<Long>)
 

@@ -22,6 +22,7 @@ import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
 import java.io.File
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -79,7 +80,7 @@ class ReaderViewModelTest {
     private val positions =
         testReadingPositions(RuntimeEnvironment.getApplication(), database = database)
 
-    private val statuses = ReadingStatusRepository(database)
+    private val statuses = ReadingStatusRepository(database, Clock.System)
     private val bookmarks = testBookmarks(RuntimeEnvironment.getApplication(), database)
     private val settings by lazy {
         ReaderSettingsRepository(

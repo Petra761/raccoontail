@@ -55,6 +55,29 @@ class CoverFiles @Inject constructor(@param:ApplicationContext private val conte
             .map { it.path }
     }
 
+    /**
+     * Guarda la portada [image] de un respaldo para el tomo [volumeId] y devuelve dónde quedó.
+     *
+     * @param chosenAt cuándo la eligió el usuario; `null` si es la miniatura de una de la app.
+     */
+    suspend fun saveFromBackup(image: File, volumeId: Long, chosenAt: Instant?): String =
+        withContext(Dispatchers.IO) {
+            val name =
+                if (chosenAt == null) {
+                    "$THUMBNAIL_PREFIX$volumeId"
+                } else {
+                    "${userPrefix(volumeId)}${chosenAt.toEpochMilliseconds()}"
+                }
+            image.copyTo(file(name), overwrite = true).path
+        }
+
+    /** Cuándo eligió el usuario la imagen [path]: lo dice su nombre. */
+    fun chosenAt(path: String): Instant? = File(path)
+        .nameWithoutExtension
+        .substringAfterLast('_')
+        .toLongOrNull()
+        ?.let(Instant::fromEpochMilliseconds)
+
     suspend fun delete(paths: List<String>) = withContext(Dispatchers.IO) {
         paths.forEach { File(it).delete() }
     }
@@ -80,4 +103,9 @@ class CoverFiles @Inject constructor(@param:ApplicationContext private val conte
     private val folder get() = File(context.filesDir, "covers")
 
     private fun file(fingerprint: String) = File(folder, "${fingerprint.replace('/', '_')}.jpg")
+
+    companion object {
+        /** Empieza así el nombre de las portadas reducidas que trae un respaldo. */
+        const val THUMBNAIL_PREFIX = "miniature_"
+    }
 }

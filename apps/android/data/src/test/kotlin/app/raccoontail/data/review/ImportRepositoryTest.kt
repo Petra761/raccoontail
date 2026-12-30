@@ -2,8 +2,8 @@ package app.raccoontail.data.review
 
 import android.graphics.Bitmap
 import app.raccoontail.data.book.BookDetails
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.testDatabase
+import app.raccoontail.domain.IgnoreReason
 import app.raccoontail.domain.PendingBook
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.SeriesKind

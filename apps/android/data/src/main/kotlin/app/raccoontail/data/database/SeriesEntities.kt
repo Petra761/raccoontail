@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.TitleType
@@ -86,6 +87,9 @@ data class SeriesAuthorEntity(
  *
  * [spineColor] y [accentColor] salen de la portada y se calculan juntos: quien cambie
  * [coverPath] tiene que dejar [spineColor] en `null`, que significa "sin calcular".
+ *
+ * [statusChangedAt] es `null` en los tomos que cambiaron de estado antes de que se guardara
+ * la fecha, y en los que nunca cambiaron.
  */
 @Entity(
     tableName = "volume",
@@ -118,6 +122,7 @@ data class VolumeEntity(
     val readingStatus: ReadingStatus = ReadingStatus.PENDING,
     @ColumnInfo(name = "status_set_manually", defaultValue = "0")
     val statusSetManually: Boolean = false,
+    @ColumnInfo(name = "status_changed_at") val statusChangedAt: Instant? = null,
     @ColumnInfo(name = "last_read_file_id") val lastReadFileId: Long? = null,
     @ColumnInfo(name = "created_at") val createdAt: Instant
 )

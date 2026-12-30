@@ -6,13 +6,13 @@ import android.graphics.Color
 import android.net.Uri
 import app.raccoontail.data.catalog.CatalogRepository
 import app.raccoontail.data.catalog.MAKEINE
-import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.database.fileRow
 import app.raccoontail.data.database.seriesRow
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.database.volumeRow
 import app.raccoontail.data.review.CoverFiles
+import app.raccoontail.domain.CoverSource
 import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.time.Clock

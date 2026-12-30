@@ -86,6 +86,9 @@ sealed interface ReviewEntry {
     ) : ReviewEntry {
         /** Lo más probable es que [book] sea una versión mejor, y no otro idioma. */
         val isSameLanguage: Boolean get() = sameLanguage(book.language, current.language)
+
+        /** El tomo está en el estante, pero ninguno de sus archivos se encuentra. */
+        val isMissing: Boolean get() = volume.availableFiles.isEmpty()
     }
 
     /**

@@ -40,6 +40,17 @@ interface BookmarkDao {
     @Query("SELECT * FROM bookmark WHERE file_id = :fileId")
     suspend fun byFile(fileId: Long): List<BookmarkEntity>
 
+    @Query(
+        """
+        SELECT COUNT(*) FROM bookmark JOIN book_file ON book_file.id = bookmark.file_id
+        WHERE volume_id = :volumeId
+        """
+    )
+    suspend fun countOfVolume(volumeId: Long): Int
+
+    @Query("SELECT * FROM bookmark ORDER BY id")
+    suspend fun all(): List<BookmarkEntity>
+
     /** Pasa los marcadores de un archivo a otro igual. */
     @Query("UPDATE bookmark SET file_id = :toFileId WHERE file_id = :fromFileId")
     suspend fun moveAll(fromFileId: Long, toFileId: Long)

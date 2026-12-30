@@ -4,9 +4,9 @@ import androidx.room.withTransaction
 import app.raccoontail.data.book.LooseFiles
 import app.raccoontail.data.book.toLocator
 import app.raccoontail.data.database.BookFileEntity
-import app.raccoontail.data.database.IgnoreReason
 import app.raccoontail.data.database.RaccoonTailDatabase
 import app.raccoontail.data.database.ReadingProgressEntity
+import app.raccoontail.domain.IgnoreReason
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Clock

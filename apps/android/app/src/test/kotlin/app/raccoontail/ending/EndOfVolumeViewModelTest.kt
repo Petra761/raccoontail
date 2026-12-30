@@ -8,6 +8,7 @@ import app.raccoontail.data.series.SeriesRepository
 import app.raccoontail.domain.ReadingStatus
 import app.raccoontail.domain.SeriesKind
 import kotlin.coroutines.ContinuationInterceptor
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
@@ -55,7 +56,7 @@ class EndOfVolumeViewModelTest {
             EndOfVolumeViewModel(
                 first,
                 SeriesRepository(database),
-                ReadingStatusRepository(database)
+                ReadingStatusRepository(database, Clock.System)
             )
 
         withTimeout(5.seconds) {

@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * adapta los datos que el usuario ya tiene. Sin ella, la app no abriría.
  */
 @Database(
-    version = 6,
+    version = 7,
     entities = [
         WatchedFolderEntity::class,
         BookFileEntity::class,
@@ -42,7 +42,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         // Añade series.is_favorite y volume.spine_color.
         AutoMigration(from = 4, to = 5),
         // Añade volume.accent_color.
-        AutoMigration(from = 5, to = 6, spec = RecalculateCoverColors::class)
+        AutoMigration(from = 5, to = 6, spec = RecalculateCoverColors::class),
+        // Añade volume.status_changed_at.
+        AutoMigration(from = 6, to = 7)
     ]
 )
 @TypeConverters(Converters::class)

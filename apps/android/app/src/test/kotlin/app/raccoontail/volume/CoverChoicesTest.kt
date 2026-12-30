@@ -9,10 +9,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.raccoontail.data.catalog.MAKEINE
 import app.raccoontail.data.catalog.SavedWork
-import app.raccoontail.data.database.CoverSource
 import app.raccoontail.data.series.CoverOptions
 import app.raccoontail.data.series.FileCover
 import app.raccoontail.design.theme.RaccoonTailTheme
+import app.raccoontail.domain.CoverSource
 import app.raccoontail.shelf.previewShelf
 import org.junit.Assert.assertEquals
 import org.junit.Rule

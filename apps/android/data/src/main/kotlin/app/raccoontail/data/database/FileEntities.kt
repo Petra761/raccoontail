@@ -6,6 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import app.raccoontail.domain.BookFormat
+import app.raccoontail.domain.IgnoreReason
 import kotlin.time.Instant
 
 // Cada clase es una tabla y cada propiedad, una columna. Qué significa cada una está en

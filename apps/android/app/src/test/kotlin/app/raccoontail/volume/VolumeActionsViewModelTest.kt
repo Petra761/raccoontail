@@ -17,9 +17,9 @@ import app.raccoontail.data.review.RelinkResult
 import app.raccoontail.data.review.testRelinks
 import app.raccoontail.data.series.CoverRepository
 import app.raccoontail.data.series.FileLocation
+import app.raccoontail.data.series.IncompleteCoverRepository
 import app.raccoontail.data.series.RemoveSeriesRepository
 import app.raccoontail.data.series.SeriesRepository
-import app.raccoontail.data.series.ThumbnailRepository
 import app.raccoontail.domain.BookFormat
 import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.ReadingStatus
@@ -89,7 +89,7 @@ class VolumeActionsViewModelTest {
             RemoveSeriesRepository(database, coverFiles, Clock.System),
             testRelinks(context, database),
             FullCovers(
-                ThumbnailRepository(database, coverFiles, catalog),
+                IncompleteCoverRepository(database, coverFiles, catalog),
                 BookDetailsReader(BookOpener(context)),
                 downloads
             ),

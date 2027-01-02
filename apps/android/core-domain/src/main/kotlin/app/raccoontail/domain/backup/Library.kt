@@ -64,7 +64,7 @@ data class LibraryVolume(
 /**
  * @property image nombre de la imagen dentro del respaldo.
  * @property chosenAt cuándo la eligió el usuario; `null` si la puso la app.
- * @property path dónde está la imagen en este celular.
+ * @property path dónde está la imagen en este celular, o `null` si no vino en el respaldo.
  */
 @Serializable
 data class LibraryCover(

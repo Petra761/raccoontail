@@ -20,7 +20,7 @@ import app.raccoontail.data.folders.WatchedFolderRepository
 import app.raccoontail.data.review.CoverFiles
 import app.raccoontail.data.review.ImportRepository
 import app.raccoontail.data.review.ReviewRepository
-import app.raccoontail.data.series.ThumbnailRepository
+import app.raccoontail.data.series.IncompleteCoverRepository
 import app.raccoontail.domain.CatalogSource
 import app.raccoontail.domain.ReviewEntry
 import app.raccoontail.domain.UnreadableReason
@@ -54,7 +54,7 @@ class BookImporterTest {
             ImportRepository(database, CoverFiles(context), Clock.System),
             BookDetailsReader(BookOpener(context)),
             FullCovers(
-                ThumbnailRepository(
+                IncompleteCoverRepository(
                     database,
                     CoverFiles(context),
                     CatalogRepository(database, CoverFiles(context), Clock.System)

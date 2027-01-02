@@ -9,6 +9,7 @@ import app.raccoontail.domain.backup.BACKUP_FORMAT
 import app.raccoontail.domain.backup.Backup
 import app.raccoontail.domain.backup.Library
 import app.raccoontail.domain.backup.LibraryCover
+import app.raccoontail.domain.backup.LibraryVolume
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
@@ -22,6 +23,7 @@ import java.util.zip.ZipException
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
+import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -74,27 +76,35 @@ class BackupArchive @Inject constructor(@param:ApplicationContext private val co
     /**
      * Escribe [backup] en [output] y lo cierra.
      *
-     * @param maxImageBytes si las portadas pesan más, van solo las que eligió el usuario; y si
-     *   tampoco caben, ninguna.
+     * @param maxImageBytes cuánto pueden pesar las portadas. Van las que quepan: primero las que
+     *   eligió el usuario, que no se recuperan solas, y luego las de lo último que se leyó.
      */
     suspend fun write(backup: Backup, output: OutputStream, maxImageBytes: Long? = null) =
         withContext(Dispatchers.IO) {
-            val covers = backup.library.volumes.mapNotNull { it.cover }
-            val images = covers.mapNotNull { cover -> imageOf(cover)?.let { cover to it } }
-            val chosen = images.filter { (cover, _) -> cover.source == CoverSource.USER }
-            val fitting =
-                listOf(images, chosen, emptyList()).first { option ->
-                    maxImageBytes == null || option.sumOf { it.second.length() } <= maxImageBytes
-                }
             ZipOutputStream(output.buffered()).use { zip ->
                 zip.putNextEntry(ZipEntry(DATA))
                 zip.write(textOf(backup).toByteArray())
-                for ((cover, image) in fitting) {
+                var bytesLeft = maxImageBytes ?: Long.MAX_VALUE
+                for (cover in backup.library.coversByImportance()) {
+                    val image = imageOf(cover) ?: continue
+                    bytesLeft -= image.length()
+                    if (bytesLeft < 0) break
                     zip.putNextEntry(ZipEntry(COVERS + cover.image))
                     image.inputStream().use { it.copyTo(zip) }
                 }
             }
         }
+
+    private fun Library.coversByImportance(): List<LibraryCover> = volumes
+        .sortedWith(
+            compareByDescending<LibraryVolume> { it.cover?.source == CoverSource.USER }
+                .thenByDescending { it.lastReadAt ?: Instant.DISTANT_PAST }
+                .thenByDescending { it.addedAt }
+        ).mapNotNull { it.cover }
+
+    private val LibraryVolume.lastReadAt get() = files.mapNotNull {
+        it.progress?.updatedAt
+    }.maxOrNull()
 
     /** La imagen que va en el respaldo, o `null` si ya no está. */
     private fun imageOf(cover: LibraryCover): File? {
@@ -178,25 +188,35 @@ class BackupArchive @Inject constructor(@param:ApplicationContext private val co
         BackupReadResult.NotABackup
     }
 
-    /** Dice dónde quedó cada portada y quita las que no venían. */
+    /**
+     * Dice dónde quedó cada portada. De las que no venían queda el origen, para ponerlas cuando
+     * aparezca el archivo. Una que eligió el usuario ya no existe: su tomo vuelve a la del
+     * archivo.
+     */
     private fun Library.withImages(folder: File) = copy(
         series =
             series.map { one ->
                 one.copy(
                     volumes =
                         one.volumes.map { volume ->
-                            val image =
-                                volume.cover
-                                    ?.takeIf { IMAGE_NAME.matches(COVERS + it.image) }
-                                    ?.let { File(folder, it.image) }
-                                    ?.takeIf { it.exists() }
-                            volume.copy(
-                                cover = image?.let { volume.cover?.copy(path = it.path) }
-                            )
+                            volume.copy(cover = volume.cover?.withImage(folder))
                         }
                 )
             }
     )
+
+    private fun LibraryCover.withImage(folder: File): LibraryCover {
+        val file =
+            image
+                .takeIf { IMAGE_NAME.matches(COVERS + it) }
+                ?.let { File(folder, it) }
+                ?.takeIf { it.exists() }
+        return when {
+            file != null -> copy(path = file.path)
+            source == CoverSource.USER -> copy(source = CoverSource.FILE, chosenAt = null)
+            else -> this
+        }
+    }
 
     /** Es `null` si pesa más que [limit]. */
     private fun InputStream.readAtMost(limit: Int): ByteArray? {

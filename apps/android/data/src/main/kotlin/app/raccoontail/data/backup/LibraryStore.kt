@@ -98,19 +98,23 @@ class LibraryStore @Inject constructor(
         isStatusManual = statusSetManually,
         statusChangedAt = statusChangedAt,
         lastReadFile = volumeFiles.find { it.localId == lastReadFileId }?.fingerprint,
-        cover =
-            coverPath?.let { path ->
-                val source = coverSource ?: CoverSource.FILE
-                LibraryCover(
-                    image = "$id.jpg",
-                    source = source,
-                    chosenAt = if (source == CoverSource.USER) covers.chosenAt(path) else null,
-                    path = path
-                )
-            },
+        cover = libraryCover(),
         files = volumeFiles,
         localId = id
     )
+
+    private fun VolumeEntity.libraryCover(): LibraryCover? {
+        val path = coverPath
+        // Sin imagen pero con origen: es la de un respaldo en el que no cabía, y aún se espera.
+        if (path == null && coverSource == null) return null
+        val source = coverSource ?: CoverSource.FILE
+        return LibraryCover(
+            image = "$id.jpg",
+            source = source,
+            chosenAt = path?.takeIf { source == CoverSource.USER }?.let(covers::chosenAt),
+            path = path
+        )
+    }
 
     /**
      * Guarda [merged], que salió de sumar algo a [local]. Solo escribe lo que cambió, y nunca
@@ -196,11 +200,11 @@ class LibraryStore @Inject constructor(
         val cover = one.cover
         val image = cover?.path
         series.update(
-            if (cover == known?.cover || image == null) {
+            if (cover == null || cover == known?.cover) {
                 withDetails
             } else {
                 withDetails.copy(
-                    coverPath = covers.saveFromBackup(File(image), id, cover.chosenAt),
+                    coverPath = image?.let { covers.saveFromBackup(File(it), id, cover.chosenAt) },
                     coverSource = cover.source,
                     spineColor = null
                 )

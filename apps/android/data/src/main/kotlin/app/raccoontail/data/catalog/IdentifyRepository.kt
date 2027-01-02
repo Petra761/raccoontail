@@ -397,7 +397,7 @@ class IdentifyRepository @Inject constructor(
     private suspend fun replaceCatalogCovers(seriesId: Long, coverPath: String?) {
         val volumes = series.shelf().first { it.series.id == seriesId }.volumes.map { it.volume }
         volumes
-            .filter { it.coverPath == null || it.coverSource == CoverSource.CATALOG }
+            .filter { it.coverSource == null || it.coverSource == CoverSource.CATALOG }
             .forEach {
                 series.update(
                     it.copy(

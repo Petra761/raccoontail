@@ -1,20 +1,25 @@
 package app.raccoontail.data.backup
 
 import android.graphics.Bitmap
+import app.raccoontail.domain.BookFormat
 import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.SeriesKind
 import app.raccoontail.domain.backup.Backup
 import app.raccoontail.domain.backup.Library
 import app.raccoontail.domain.backup.LibraryCover
+import app.raccoontail.domain.backup.LibraryFile
+import app.raccoontail.domain.backup.LibraryProgress
 import app.raccoontail.domain.backup.LibrarySeries
 import app.raccoontail.domain.backup.LibraryVolume
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -81,7 +86,7 @@ class BackupArchiveTest {
 
         val result = read(zip("respaldo.json" to text, "portadas/../../fuera.jpg" to "x"))
 
-        assertNull((result as BackupReadResult.Read).backup.library.volumes.single().cover)
+        assertNull(onlyCover(result)?.path)
         assertTrue(context.cacheDir.walk().none { it.name == "fuera.jpg" })
     }
 
@@ -92,17 +97,45 @@ class BackupArchiveTest {
 
         val result = read(zip("respaldo.json" to text, "portadas/1.jpg" to "no soy una imagen"))
 
-        assertNull((result as BackupReadResult.Read).backup.library.volumes.single().cover)
+        // La que eligió el usuario ya no está: el tomo vuelve a la de su archivo.
+        assertEquals(LibraryCover("1.jpg", CoverSource.FILE), onlyCover(result))
     }
 
     @Test
-    fun `si no caben todas las portadas quedan las elegidas y luego ninguna`() {
+    fun `si no caben todas las portadas van primero las elegidas`() {
         val backup = Backup(createdAt = someDay, library = libraryWithCovers())
         val chosenBytes = File(checkNotNull(backup.library.volumes.last().cover?.path)).length()
 
         assertEquals(listOf(1.0, 2.0), numbersWithCover(write(backup)))
         assertEquals(listOf(2.0), numbersWithCover(write(backup, maxImageBytes = chosenBytes)))
         assertEquals(emptyList<Double>(), numbersWithCover(write(backup, maxImageBytes = 10)))
+    }
+
+    @Test
+    fun `de las demas van las de lo ultimo que se leyo`() {
+        val volumes =
+            series(
+                LibraryCover("1.jpg", CoverSource.FILE, path = image()),
+                LibraryCover("2.jpg", CoverSource.FILE, path = image()),
+                LibraryCover("3.jpg", CoverSource.CATALOG, path = image())
+            ).volumes.mapIndexed { index, volume ->
+                // El 2 no se ha leído, y el 3 es lo último.
+                if (index == 1) volume else volume.copy(files = listOf(fileReadAt(index.toLong())))
+            }
+        val library = Library(listOf(series().copy(volumes = volumes)))
+        val backup = Backup(createdAt = someDay, library = library)
+        val oneImage = imageSizes(write(backup)).max()
+
+        assertEquals(listOf(3.0), numbersWithCover(write(backup, maxImageBytes = oneImage)))
+        assertEquals(
+            listOf(1.0, 3.0),
+            numbersWithCover(write(backup, maxImageBytes = oneImage * 2))
+        )
+        val covers = (read(write(backup, 0)) as BackupReadResult.Read).backup.library.volumes
+        assertEquals(
+            listOf(CoverSource.FILE, CoverSource.FILE, CoverSource.CATALOG),
+            covers.map { it.cover?.source }
+        )
     }
 
     @Test
@@ -113,8 +146,34 @@ class BackupArchiveTest {
 
     private fun numbersWithCover(bytes: ByteArray) =
         (read(bytes) as BackupReadResult.Read).backup.library.volumes
-            .filter { it.cover != null }
+            .filter { it.cover?.path != null }
             .map { it.number }
+
+    private fun onlyCover(result: BackupReadResult) =
+        (result as BackupReadResult.Read).backup.library.volumes
+            .single()
+            .cover
+
+    private fun imageSizes(zip: ByteArray): List<Long> {
+        val file = folder.newFile().apply { writeBytes(zip) }
+        return ZipFile(file).use { opened ->
+            opened.entries().toList().filter { it.name.endsWith(".jpg") }.map { it.size }
+        }
+    }
+
+    private fun fileReadAt(seconds: Long) = LibraryFile(
+        fingerprint = "huella-$seconds",
+        name = "libro.epub",
+        format = BookFormat.EPUB,
+        sizeBytes = 1,
+        addedAt = someDay,
+        progress =
+            LibraryProgress(
+                position = JsonObject(emptyMap()),
+                progression = 0.5,
+                updatedAt = Instant.fromEpochSeconds(seconds)
+            )
+    )
 
     private fun libraryWithCovers() = Library(
         listOf(

@@ -87,7 +87,7 @@ flowchart LR
 ```
 
 - Se suma solo si la biblioteca está vacía. No pregunta: no hay nada que combinar.
-- Android no copia nada si se pasa de 25 MB. Cerca del límite, el archivo automático deja fuera primero las miniaturas y luego las portadas elegidas a mano. El exportado siempre las lleva.
+- Android no copia nada si se pasa de 25 MB. El archivo automático lleva hasta 20 MB de portadas: primero las elegidas a mano, que no se recuperan solas, y luego las de lo último que se leyó, hasta donde quepan. El exportado las lleva siempre todas.
 - La pantalla no afirma que la copia de Google funcione, porque la app no puede saberlo.
 
 ## Volver a enlazar
@@ -121,7 +121,16 @@ flowchart LR
 
 El documento aprobado el 20-12-2026 las dejaba fuera porque "se recuperan solas" del EPUB. Pero en un celular nuevo el EPUB todavía no está, así que esos tomos saldrían sin portada justo cuando más ayuda reconocerlos. En la copia del 24-12-2026, los 5 tomos tenían la portada del archivo.
 
-El respaldo incluye una miniatura de 240 puntos de ancho, que se cambia por la portada completa al enlazar el archivo. Reducir las 6 portadas de esa copia dio 22 KB de promedio, unos 900 tomos en 20 MB. La muestra es pequeña: falta medirlo con una colección grande.
+El respaldo incluye una miniatura de 240 puntos de ancho, que se cambia por la portada completa al enlazar el archivo.
+
+**Medido el 02-01-2027** en la PC, con el código de la app y bibliotecas simuladas a partir de la copia del 24-12-2026. Corrige la primera estimación (22 KB y unos 900 tomos), que incluía una portada mucho más pequeña que las demás:
+
+- Una miniatura pesa 30 KB de media, y los datos de cada tomo, 0,4 KB ya comprimidos.
+- Las miniaturas caben en el respaldo automático hasta unos 650 tomos. Si además el 10 % lleva una portada elegida a mano, que va entera, hasta unos 500.
+- Pasado ese punto van las que quepan. Con 3000 tomos, el automático pesa 21 MB y el exportado, 92 MB; con un 10 % de portadas elegidas a mano, 21,1 MB y 119 MB.
+- Del tomo cuya portada no cabía se guarda de dónde venía: del archivo o del catálogo. Así la app la repone al elegir las carpetas o al descargarla. Si era una elegida a mano, el tomo vuelve a la de su archivo.
+
+La muestra sigue siendo pequeña: 5 portadas y 5 ilustraciones a color, repetidas.
 
 ## Fuera de alcance
 

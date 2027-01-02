@@ -201,7 +201,7 @@ Table volume {
   number real [note: 'Double?. Número de tomo; real para admitir tomos como 1.5. Vacío en un libro suelto, que es una serie con un solo tomo sin número']
   title text [note: 'String?. Título propio del tomo, si lo tiene']
   cover_path text [note: 'String?. Portada elegida, en la carpeta privada de la app']
-  cover_source text [note: 'CoverSource?: FILE, CATALOG, USER']
+  cover_source text [note: 'CoverSource?: FILE, CATALOG, USER. Con cover_path vacío: de dónde venía la portada que no cabía en un respaldo, y se espera']
   spine_color integer [note: 'Int?. Color del lomo, 0xRRGGBB, sacado de la portada. Vacío: sin calcular. Al cambiar cover_path se vacía']
   accent_color integer [note: 'Int?. Segundo color de la portada, 0xRRGGBB, de otro tono que el lomo. Se calcula junto a spine_color. Vacío: no hay']
   reading_status text [not null, default: 'PENDING', note: 'ReadingStatus: PENDING, READING, FINISHED']

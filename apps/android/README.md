@@ -149,7 +149,7 @@ El diseño está en [Diseño del respaldo y la recuperación](../../docs/superpo
 - El formato (`Backup`) y las reglas para sumar dos bibliotecas (`mergeLibraries`) están en `core-domain`, sin nada de Android.
 - En el módulo `data`, `BackupArchive` escribe y lee el zip, `LibraryStore` lleva la colección a la base de datos y la trae, y `BackupRepository` reúne todo.
 - `AutomaticBackups`, en `app`, deja el respaldo en la carpeta privada `auto-backup/` al salir de la app y una vez al día. Android copia solo esa carpeta: lo dice `res/xml/data_extraction_rules.xml`.
-- `RelinkRepository` enlaza un tomo con el archivo que elige el usuario, y `FullCovers`, del módulo `importing`, cambia las miniaturas recuperadas por la portada completa.
+- `RelinkRepository` enlaza un tomo con el archivo que elige el usuario, y `FullCovers`, del módulo `importing`, cambia las miniaturas recuperadas por la portada completa. También pone la de los tomos cuya miniatura no cabía: tienen `cover_source` pero no `cover_path`.
 - **Al agregar un dato que no se quiera perder:** sumarlo a `Library`, a `mergeLibraries` y a `LibraryStore`.
 
 ## Base de datos

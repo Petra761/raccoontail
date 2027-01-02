@@ -234,7 +234,7 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 - Falta probar en el celular del usuario (Android 14) que el respaldo automático de Android recupera los datos de una app instalada sin Google Play. La documentación dice que la recuperación ocurre al instalar, también con `adb install`, pero no se probó.
 - Falta comprobar que el usuario tiene activado el respaldo de Google en su celular. Sin eso, el enfoque B no hace nada.
 - Las condiciones exactas del respaldo automático (quieto, con wifi, cargando, cada cuánto) varían según la fuente y el fabricante del celular. Hay que observarlo en el celular real.
-- Falta medir cuánto ocupa el respaldo con una colección grande, para confirmar que cabe en los 25 MB.
+- El tamaño se midió en la PC el 02-01-2027, con bibliotecas simuladas de 100 a 3000 tomos: el respaldo automático nunca pasó de 21,2 MB. Las cifras están en [Diseño del respaldo y la recuperación](./superpowers/specs/2026-12-29-respaldo-y-recuperacion-design.md#miniaturas-de-las-portadas).
 - Falta confirmar, para el enfoque C, que una web del mismo proyecto de Google Cloud puede leer la carpeta privada que creó la app de Android. No se verificó.
 - En un foro de Google hay una pregunta sin respuesta oficial sobre si usar la carpeta privada de Drive para respaldo y sincronización requiere un permiso especial según las condiciones de uso. Hay que revisarlo antes de construir el enfoque C.
 - La regla "gana el más reciente" depende de que la hora de los dos aparatos sea correcta. Una fecha del futuro cuenta como el momento de sumar el respaldo; un reloj atrasado no se puede detectar.

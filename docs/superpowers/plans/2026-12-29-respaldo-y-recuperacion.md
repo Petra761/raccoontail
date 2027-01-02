@@ -65,5 +65,6 @@ En `data`, paquete `backup`.
 ## Tarea 6: comprobación y documentos
 
 - [x] `./gradlew build` completo.
-- [ ] En el celular: desinstalar y recuperar; exportar e importar entre dos bibliotecas; claro, oscuro, letra grande y sin animaciones.
+- [x] En el celular: desinstalar y recuperar; exportar e importar entre dos bibliotecas.
+- [ ] En el celular: claro, oscuro, letra grande y sin animaciones.
 - [x] Documentos, diagrama de la base de datos y `CHANGELOG.md`.

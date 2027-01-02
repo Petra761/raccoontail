@@ -94,7 +94,7 @@ Opciones de dónde guardar el respaldo:
 Lo que pesa en cada uno:
 
 - **A** no depende de nada externo y su formato lo reutilizan C y la web. Necesita que el usuario se acuerde de exportar.
-- **B** guarda como máximo 25 MB por app y conserva solo la copia más reciente. No se puede usar desde la web. La documentación indica que la recuperación funciona también con apps instaladas sin Google Play, pero hay que probarlo (ver pendientes).
+- **B** guarda como máximo 25 MB por app y conserva solo la copia más reciente. No se puede usar desde la web. La recuperación funciona también con apps instaladas sin Google Play: probado el 02-01-2027 con el almacén de pruebas de Android; falta verlo con una cuenta de Google (ver pendientes).
 - **C**: para uso personal, Google no exige revisar la app si solo pide su carpeta privada en Drive, porque ese permiso es "no sensible". Mientras la configuración de Google esté en modo "pruebas", el permiso caduca a los 7 días, así que hay que pasarla a "producción".
 - **D**: la app oficial de Syncthing para Android dejó de publicarse en diciembre de 2024. Sigue una versión comunitaria (Syncthing-Fork) cuyo mantenimiento ha sido irregular.
 - **E** queda abierta por si la sincronización termina necesitando un servidor. [Arquitectura](./arquitectura.md) ya deja `apps/api/` reservada para ese caso.
@@ -231,8 +231,9 @@ Cada uno se trata en una sesión aparte, según la regla de una sesión por tema
 
 ## Pendientes y datos sin verificar
 
-- Falta probar en el celular del usuario (Android 14) que el respaldo automático de Android recupera los datos de una app instalada sin Google Play. La documentación dice que la recuperación ocurre al instalar, también con `adb install`, pero no se probó.
-- Falta comprobar que el usuario tiene activado el respaldo de Google en su celular. Sin eso, el enfoque B no hace nada.
+- El respaldo automático se probó el 02-01-2027 en un celular con Android 14, con una copia de la app instalada con `adb install`. Al desinstalarla y reinstalarla, Android devolvió los datos durante la instalación y el estante volvió al abrirla: 185 tomos de 63 series, con su avance, marcadores, portadas y ajustes, idénticos a los de antes. Se usó el almacén de pruebas de Android, que guarda la copia en el propio celular. Falta verlo con una cuenta de Google, que es por donde pasará la copia real.
+- El enfoque B no hace nada si la copia de seguridad del celular está apagada, y puede estarlo sin que el usuario lo sepa: lo estaba en el celular de la prueba. La pantalla Respaldo dice que depende de ella, pero no si está encendida.
+- Sumar un respaldo a una biblioteca con libros se probó ese mismo día en el mismo celular: los 183 tomos de la copia de prueba sobre una biblioteca inventada de 7, con 5 en común. Quedaron los 185 distintos, con el avance más reciente de cada archivo, los marcadores de las dos, la serie favorita y la portada elegida a mano. Sumarlo otra vez no cambió nada.
 - Las condiciones exactas del respaldo automático (quieto, con wifi, cargando, cada cuánto) varían según la fuente y el fabricante del celular. Hay que observarlo en el celular real.
 - El tamaño se midió en la PC el 02-01-2027, con bibliotecas simuladas de 100 a 3000 tomos: el respaldo automático nunca pasó de 21,2 MB. Las cifras están en [Diseño del respaldo y la recuperación](./superpowers/specs/2026-12-29-respaldo-y-recuperacion-design.md#miniaturas-de-las-portadas).
 - Falta confirmar, para el enfoque C, que una web del mismo proyecto de Google Cloud puede leer la carpeta privada que creó la app de Android. No se verificó.

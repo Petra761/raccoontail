@@ -227,6 +227,15 @@ class LibraryMergeTest {
     }
 
     @Test
+    fun `una portada sin su imagen no quita la que hay`() {
+        val withImage = LibraryCover("1.jpg", CoverSource.FILE, path = "/1.jpg")
+        val chosenWithoutImage = LibraryCover("2.jpg", CoverSource.USER, at(5))
+
+        assertEquals(withImage, mergedCover(withImage, chosenWithoutImage))
+        assertEquals(withImage, mergedCover(chosenWithoutImage, withImage))
+    }
+
+    @Test
     fun `es favorita si lo era en cualquiera de los dos`() {
         val plain = series("Overlord", volume(1.0, file("a")))
         val favorite = plain.copy(isFavorite = true)

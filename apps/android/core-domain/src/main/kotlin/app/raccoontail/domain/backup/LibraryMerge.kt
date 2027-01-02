@@ -184,9 +184,15 @@ private fun LibraryVolume.hasNewerStatusThan(other: LibraryVolume): Boolean {
     }
 }
 
-/** Una elegida por el usuario gana a las demás; entre dos elegidas, la última. */
+/**
+ * Una elegida por el usuario gana a las demás; entre dos elegidas, la última. La que no trae su
+ * imagen pierde siempre frente a una que sí.
+ */
 private fun latestCover(local: LibraryCover?, incoming: LibraryCover?): LibraryCover? {
     if (local == null || incoming == null) return local ?: incoming
+    if ((local.path == null) != (incoming.path == null)) {
+        return if (local.path == null) incoming else local
+    }
     val incomingWins =
         incoming.source == CoverSource.USER &&
             (local.source != CoverSource.USER || incoming.chosenOrPast > local.chosenOrPast)

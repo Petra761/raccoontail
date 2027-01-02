@@ -181,11 +181,14 @@ interface SeriesDao {
     @Query("DELETE FROM series WHERE id = :seriesId")
     suspend fun delete(seriesId: Long): Int
 
-    /** Pone la portada de la obra a los tomos que no tienen ninguna o solo su miniatura. */
+    /**
+     * Pone la portada de la obra a los tomos que no tienen ninguna y completa las que venían de
+     * ella. Los que esperan la de su archivo se quedan esperando.
+     */
     @Query(
         """
         UPDATE volume SET cover_path = :path, cover_source = 'CATALOG', spine_color = NULL
-        WHERE (cover_path IS NULL OR (cover_source = 'CATALOG' AND $IS_THUMBNAIL))
+        WHERE ((cover_path IS NULL AND cover_source IS NULL) OR (cover_source = 'CATALOG' AND $IS_INCOMPLETE))
             AND series_id IN (SELECT id FROM series WHERE catalog_entry_id = :entryId)
         """
     )
@@ -255,24 +258,27 @@ interface SeriesDao {
     @Query("UPDATE volume SET last_read_file_id = :toFileId WHERE last_read_file_id = :fromFileId")
     suspend fun replaceLastReadFile(fromFileId: Long, toFileId: Long)
 
-    /** Cambia la miniatura de un tomo por [path]. Si ya lleva otra portada, no hace nada. */
+    /** Completa la portada de un tomo con [path]. Si ya lleva otra, no hace nada. */
     @Query(
         """
         UPDATE volume SET cover_path = :path, spine_color = NULL
-        WHERE id = :volumeId AND $IS_THUMBNAIL
+        WHERE id = :volumeId AND $IS_INCOMPLETE
         """
     )
-    suspend fun replaceThumbnail(volumeId: Long, path: String)
+    suspend fun completeCover(volumeId: Long, path: String)
 
     @Query("SELECT catalog_entry_id FROM series WHERE id = :seriesId")
     suspend fun catalogEntryId(seriesId: Long): Long?
 
-    /** Los tomos recuperados de un respaldo que aún llevan la miniatura de su portada. */
-    @Query("SELECT * FROM volume WHERE $IS_THUMBNAIL")
-    suspend fun withThumbnail(): List<VolumeEntity>
+    /** Los tomos recuperados de un respaldo que aún esperan su portada completa. */
+    @Query("SELECT * FROM volume WHERE $IS_INCOMPLETE")
+    suspend fun withIncompleteCover(): List<VolumeEntity>
 
     private companion object {
-        // El guion bajo es un comodín de LIKE: GLOB no lo confunde.
-        const val IS_THUMBNAIL = "cover_path GLOB '*/${CoverFiles.THUMBNAIL_PREFIX}*'"
+        // Lleva la miniatura, o nada si no cabía en el respaldo: entonces solo se sabe de dónde
+        // venía. El guion bajo es un comodín de LIKE: GLOB no lo confunde.
+        const val IS_INCOMPLETE =
+            "(cover_path GLOB '*/${CoverFiles.THUMBNAIL_PREFIX}*' " +
+                "OR (cover_path IS NULL AND cover_source IS NOT NULL))"
     }
 }

@@ -14,7 +14,7 @@ import app.raccoontail.data.database.SeriesEntity
 import app.raccoontail.data.database.VolumeEntity
 import app.raccoontail.data.database.testDatabase
 import app.raccoontail.data.review.CoverFiles
-import app.raccoontail.data.series.ThumbnailRepository
+import app.raccoontail.data.series.IncompleteCoverRepository
 import app.raccoontail.domain.BookFormat
 import app.raccoontail.domain.CoverSource
 import app.raccoontail.domain.SeriesKind
@@ -25,6 +25,7 @@ import kotlin.time.Instant
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -49,7 +50,7 @@ class FullCoversTest {
     private val internet = FakeCovers(image(FULL, Bitmap.CompressFormat.JPEG))
     private val covers =
         FullCovers(
-            ThumbnailRepository(database, files, catalog),
+            IncompleteCoverRepository(database, files, catalog),
             BookDetailsReader(BookOpener(context)),
             CoverDownloads(internet.client, catalog)
         )
@@ -83,6 +84,23 @@ class FullCoversTest {
 
         assertEquals(FULL, coverWidth(second))
         assertEquals(1, internet.downloads)
+    }
+
+    @Test
+    fun `la que no cabia en el respaldo tambien vuelve`() = runBlocking {
+        val fromFile = addVolume(CoverSource.FILE)
+        val fromCatalog = addVolume(CoverSource.CATALOG)
+        database.seriesDao().updateCover(fromFile, path = null, CoverSource.FILE)
+        database.seriesDao().updateCover(fromCatalog, path = null, CoverSource.CATALOG)
+
+        covers.load()
+        // Son de la misma obra, pero esta espera la de su archivo.
+        assertNull(database.seriesDao().volume(fromFile)?.coverPath)
+        assertEquals(FULL, coverWidth(fromCatalog))
+
+        addFile(fromFile, FilePresence.PRESENT)
+        covers.load()
+        assertEquals(FULL, coverWidth(fromFile))
     }
 
     private suspend fun addVolume(source: CoverSource): Long {

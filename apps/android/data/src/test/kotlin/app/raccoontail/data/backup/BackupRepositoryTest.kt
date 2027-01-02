@@ -180,7 +180,27 @@ class BackupRepositoryTest {
         val chosen = covers.getValue(2.0)
         assertEquals(CoverSource.USER, chosen.source)
         assertEquals(600, widthOf(chosen.path))
-        assertEquals(listOf(1.0), newDatabase.seriesDao().withThumbnail().map { it.number })
+        assertEquals(listOf(1.0), newDatabase.seriesDao().withIncompleteCover().map { it.number })
+    }
+
+    @Test
+    fun `la portada que no cabia en el respaldo se sigue esperando`() = runBlocking {
+        fillOldPhone()
+        zip.outputStream().let { old.archive.write(old.repository.current(), it, 0) }
+        val backup = (new.repository.read(uri(zip)) as BackupReadResult.Read).backup
+
+        new.repository.add(backup, withSettings = false)
+
+        val waiting = newDatabase.seriesDao().withIncompleteCover()
+        assertEquals(listOf(1.0, 2.0), waiting.map { it.number }.sortedBy { it })
+        assertTrue(waiting.all { it.coverPath == null && it.coverSource == CoverSource.FILE })
+        assertTrue(new.repository.summarize(backup).changesNothing)
+
+        // Uno que sí trae las imágenes las pone, y el que no las trae no las quita.
+        moveToNewPhone()
+        assertEquals(600, widthOf(coverPath(2.0)))
+        new.repository.add(backup, withSettings = false)
+        assertEquals(600, widthOf(coverPath(2.0)))
     }
 
     @Test
@@ -325,6 +345,9 @@ class BackupRepositoryTest {
     private fun Library.asText() = old.archive.textOf(
         Backup(createdAt = Instant.fromEpochSeconds(0), library = this)
     )
+
+    private suspend fun coverPath(number: Double) =
+        new.library.read().volumes.single { it.number == number }.cover?.path
 
     private fun bitmap(width: Int) =
         Bitmap.createBitmap(width, width * 3 / 2, Bitmap.Config.ARGB_8888)
